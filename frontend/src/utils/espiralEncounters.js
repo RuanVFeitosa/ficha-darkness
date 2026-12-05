@@ -48,15 +48,63 @@ export function readEspiralEncounters(storage, storageKey = ESPIRAL_ENCOUNTERS_K
   return data.records.map(normalizeEspiralEncounter);
 }
 
-export function writeEspiralEncounter(storage, record, storageKey = ESPIRAL_ENCOUNTERS_KEY) {
-  const records = readEspiralEncounters(storage, storageKey);
+
+export function writeEspiralEncounter(
+  storage,
+  record,
+  storageKey = ESPIRAL_ENCOUNTERS_KEY
+) {
+  const records = readEspiralEncounters(
+    storage,
+    storageKey
+  );
+
   const normalized = normalizeEspiralEncounter(record);
-  const exists = records.some(item => item.id === record.id);
-  const next = exists ? records.map(item => item.id === record.id ? normalized : item) : [...records, normalized];
-  storage.setItem(storageKey, JSON.stringify({ version: 1, records: next }));
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event(ESPIRAL_ENCOUNTERS_CHANGED));
+
+  const exists = records.some(
+    item => item.id === record.id
+  );
+
+  const next = exists
+    ? records.map(item =>
+        item.id === record.id ? normalized : item
+      )
+    : [...records, normalized];
+
+  const serialized = JSON.stringify({
+    version: 1,
+    records: next
+  });
+
+  try {
+    storage.setItem(storageKey, serialized);
+  } catch (error) {
+    console.error(
+      "[Darkness] Falha ao salvar encontros:",
+      error
+    );
+
+    console.error("[Darkness] Diagnóstico:", {
+      errorName: error.name,
+      storageKey,
+      encounters: next.length,
+      totalKB: (
+        new Blob([serialized]).size / 1024
+      ).toFixed(2),
+    });
+
+    throw error;
+  }
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new Event(ESPIRAL_ENCOUNTERS_CHANGED)
+    );
+  }
+
   return next;
 }
+
 
 export function rollEspiralEncounter(sheet, attribute, resource, difficulty, die) {
   const normalized = normalizeEspiralEncounter(sheet);

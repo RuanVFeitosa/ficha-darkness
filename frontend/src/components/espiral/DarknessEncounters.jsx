@@ -156,10 +156,41 @@ export default function DarknessEncounters({ legacyRecords = [], storageKey = ES
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
   }, [storageKey]);
-  const save = record => {
-    try { setRecords(writeEspiralEncounter(localStorage, record, storageKey)); setNotice('Ficha Darkness salva.'); return true; }
-    catch { setNotice('Não foi possível salvar os encontros Darkness. Os dados anteriores foram preservados.'); return false; }
-  };
+  
+const save = record => {
+  try {
+    const records = writeEspiralEncounter(
+      localStorage,
+      record,
+      storageKey
+    );
+
+    setRecords(records);
+    setNotice('Ficha Darkness salva.');
+
+    return true;
+  } catch (error) {
+    console.error('[Darkness] Erro ao salvar encontro:', error);
+
+    console.log('[Darkness] Diagnóstico:', {
+      storageKey,
+      tokenLength: record.tabletopTokenImage?.length || 0,
+      tokenIsBase64: record.tabletopTokenImage?.startsWith('data:') || false,
+      recordSizeKB: (
+        new Blob([JSON.stringify(record)]).size / 1024
+      ).toFixed(2)
+    });
+
+    setNotice(
+      error.name === 'QuotaExceededError'
+        ? 'Limite de armazenamento atingido.'
+        : `Erro ao salvar encontro: ${error.message}`
+    );
+
+    return false;
+  }
+};
+
   const duplicate = record => save({ ...structuredClone(record), id: uid(), name: `${record.name} (Cópia)` });
   const remove = async record => {
     if (!await confirmarDialogo(`Excluir a ficha de ${record.name}?`, { titulo: 'Excluir encontro Darkness', confirmarTexto: 'Excluir' })) return;

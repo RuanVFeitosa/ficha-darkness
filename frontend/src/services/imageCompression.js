@@ -95,27 +95,129 @@ const getVisibleBounds = (context, width, height) => {
     : { x: 0, y: 0, width, height };
 };
 
+
 export const prepareTokenImage = async (file) => {
-  if (!file?.type?.startsWith("image/")) throw new Error("Escolha um arquivo PNG, JPG ou WebP válido.");
+  const MAX_TOKEN_SIZE = 768;
+  const MIN_TOKEN_SIZE = 256;
+  const MAX_TOKEN_STORAGE = 80 * 1024;
+
+  if (!file?.type?.startsWith("image/")) {
+    throw new Error(
+      "Escolha um arquivo PNG, JPG ou WebP válido."
+    );
+  }
+
   const source = await new Promise((resolve, reject) => {
     const reader = new FileReader();
+
     reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error("Não foi possível ler a imagem do token."));
+    reader.onerror = () =>
+      reject(new Error("Não foi possível ler a imagem do token."));
+
     reader.readAsDataURL(file);
   });
+
   const image = await loadImage(source);
+
   const sourceCanvas = document.createElement("canvas");
-  sourceCanvas.width = image.naturalWidth; sourceCanvas.height = image.naturalHeight;
-  const sourceContext = sourceCanvas.getContext("2d", { alpha: true, willReadFrequently: true });
+
+  sourceCanvas.width = image.naturalWidth;
+  sourceCanvas.height = image.naturalHeight;
+
+  const sourceContext = sourceCanvas.getContext("2d", {
+    alpha: true,
+    willReadFrequently: true,
+  });
+
   sourceContext.drawImage(image, 0, 0);
-  const bounds = getVisibleBounds(sourceContext, sourceCanvas.width, sourceCanvas.height);
-  const ratio = Math.min(1, 768 / Math.max(bounds.width, bounds.height));
+
+  const bounds = getVisibleBounds(
+    sourceContext,
+    sourceCanvas.width,
+    sourceCanvas.height
+  );
+
   const output = document.createElement("canvas");
-  output.width = Math.max(1, Math.round(bounds.width * ratio));
-  output.height = Math.max(1, Math.round(bounds.height * ratio));
-  output.getContext("2d", { alpha: true }).drawImage(sourceCanvas, bounds.x, bounds.y, bounds.width, bounds.height, 0, 0, output.width, output.height);
-  return canvasToDataUrl(output, "image/webp", 0.82);
+
+  let maxSize = MAX_TOKEN_SIZE;
+
+  while (maxSize >= MIN_TOKEN_SIZE) {
+    const ratio = Math.min(
+      1,
+      maxSize / Math.max(bounds.width, bounds.height)
+    );
+
+    output.width = Math.max(
+      1,
+      Math.round(bounds.width * ratio)
+    );
+
+    output.height = Math.max(
+      1,
+      Math.round(bounds.height * ratio)
+    );
+
+    const context = output.getContext("2d", {
+      alpha: true,
+    });
+
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+
+    context.clearRect(
+      0,
+      0,
+      output.width,
+      output.height
+    );
+
+    context.drawImage(
+      sourceCanvas,
+      bounds.x,
+      bounds.y,
+      bounds.width,
+      bounds.height,
+      0,
+      0,
+      output.width,
+      output.height
+    );
+
+    for (const quality of [0.82, 0.72, 0.62, 0.52, 0.42]) {
+      const dataUrl = await canvasToDataUrl(
+        output,
+        "image/webp",
+        quality
+      );
+
+      const storageBytes = new Blob([dataUrl]).size;
+
+      if (storageBytes <= MAX_TOKEN_STORAGE) {
+        console.log("[Darkness] Token preparado:", {
+          width: output.width,
+          height: output.height,
+          quality,
+          storageKB: (storageBytes / 1024).toFixed(2),
+        });
+
+        return dataUrl;
+      }
+    }
+
+    if (maxSize === MIN_TOKEN_SIZE) break;
+
+    maxSize = Math.max(
+      MIN_TOKEN_SIZE,
+      Math.floor(maxSize * 0.8)
+    );
+  }
+
+  throw new Error(
+    "O token continua muito grande após a compressão. " +
+    "Escolha outra imagem ou utilize uma URL."
+  );
 };
+
 export const compressBackgroundImage = async (file) => {
   if (!file?.type?.startsWith("image/")) {
     throw new Error("Escolha um arquivo de imagem valido.");
