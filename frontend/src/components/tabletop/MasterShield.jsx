@@ -276,6 +276,7 @@ export default function MasterShield({
   onRemoveEnemy,
   onAddToMap,
   mapReady = false,
+  mapLabel,
   campaignSystem,
   documents,
   renderTool,
@@ -359,6 +360,7 @@ export default function MasterShield({
       chosenId={scene?.dificuldades?.combateInimigoId}
       onAddToMap={onAddToMap}
       mapReady={mapReady}
+      mapLabel={mapLabel}
     />
   );
   const referenceContent = (

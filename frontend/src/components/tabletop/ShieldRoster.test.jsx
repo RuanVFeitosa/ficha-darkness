@@ -66,3 +66,10 @@ test('vital adjustments clamp healing at maximum and damage at zero',async()=>{
  view.rerender(<ShieldRoster system="absoluto" enemies={[{...enemy,sanidade:{atual:0,max:10}}]} onSave={onSave}/>);
  expect(screen.getByRole('button',{name:'Subtrair de Sanidade de Cultista'})).toBeDisabled();
 });
+
+test('3D placement button invokes the callback for an NPC',async()=>{
+ const place=jest.fn().mockResolvedValue();
+ render(<ShieldRoster system="absoluto" enemies={[npc]} onAddToMap={place} mapReady mapLabel="Colocar no tabletop 3D"/>);
+ fireEvent.click(screen.getByRole('button',{name:'Colocar no tabletop 3D'}));
+ await waitFor(()=>expect(place).toHaveBeenCalledWith(npc));
+});

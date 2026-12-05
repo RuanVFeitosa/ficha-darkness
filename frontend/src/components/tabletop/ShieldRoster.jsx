@@ -28,7 +28,7 @@ function EditNumber({ label, title, value, min = 0, max = 9999, onSave }) {
   }} /></label>;
 }
 
-function RosterCard({ record, system, onSave, onChoose, chosen, renderInitiative, onRemove, onAddToMap, mapReady }) {
+function RosterCard({ record, system, onSave, onChoose, chosen, renderInitiative, onRemove, onAddToMap, mapReady, mapLabel = "+ Mapa 2D" }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [saved, setSaved] = useState(false);
   const [addingMap, setAddingMap] = useState(false);
   const enemy = { ...record.dados, ...record };
@@ -110,9 +110,9 @@ function RosterCard({ record, system, onSave, onChoose, chosen, renderInitiative
         className="shield-roster-add-map"
         disabled={!canAddMap || addingMap}
         onClick={handleAddToMap}
-        title={mapReady === false ? 'Ative o modo mapa para posicionar este participante' : 'Posiciona este participante no centro do mapa 2D'}
+        title={mapReady === false ? 'Ative um mapa para posicionar este participante' : mapLabel}
       >
-        {addingMap ? 'Posicionando…' : '+ Mapa 2D'}
+        {addingMap ? 'Posicionando…' : mapLabel}
       </button>
     )}
     <div className="shield-roster-status"><span>{hurt.length ? `${hurt.length} região(ões) ferida(s)` : regions.length ? 'Integridade preservada' : 'Sem integridade cadastrada'}</span>{enemy.sanidade && <span>Sanidade {enemy.sanidade.atual ?? 0}/{enemy.sanidade.max ?? '—'}</span>}{chosen && <b>DT do combate</b>}</div>
@@ -121,7 +121,7 @@ function RosterCard({ record, system, onSave, onChoose, chosen, renderInitiative
   </article>;
 }
 
-export default function ShieldRoster({ enemies = [], system, onSave, onAdd, onChoose, chosenId, renderInitiative, onRemove, onAddToMap, mapReady }) {
+export default function ShieldRoster({ enemies = [], system, onSave, onAdd, onChoose, chosenId, renderInitiative, onRemove, onAddToMap, mapReady, mapLabel = "+ Mapa 2D" }) {
   const [filter, setFilter] = useState('todos'), [query, setQuery] = useState('');
   const [catalog, setCatalog] = useState([]), [libraryQuery, setLibraryQuery] = useState(''), [libraryFilter, setLibraryFilter] = useState('todos'), [adding, setAdding] = useState(''), [addError, setAddError] = useState('');
   useEffect(() => {
@@ -141,7 +141,7 @@ export default function ShieldRoster({ enemies = [], system, onSave, onAdd, onCh
     <div className="shield-roster-toolbar"><nav className="shield-roster-filters" aria-label="Filtrar participantes">{[['todos', 'Todos', enemies.length], ['inimigos', 'Inimigos', enemies.filter(e => !isNpc(e)).length], ['npcs', 'NPCs', enemies.filter(isNpc).length]].map(([id, label, count]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label} · {count}</button>)}</nav>
       <input type="search" aria-label="Buscar inimigo ou NPC" placeholder="Buscar por nome…" value={query} onChange={event => setQuery(event.target.value)} /></div>
 
-    <div className="shield-roster-list">{visible.map(enemy => <RosterCard key={enemy.id} record={enemy} onRemove={onRemove} renderInitiative={renderInitiative} system={system} onSave={onSave} onChoose={onChoose} chosen={chosenId != null && String(chosenId) === String(enemy.id)} onAddToMap={onAddToMap} mapReady={mapReady} />)}{!visible.length && <p>{enemies.length ? 'Nenhum participante corresponde à busca.' : 'Nenhum inimigo ou NPC vinculado. Adicione participantes à campanha para administrá-los aqui.'}</p>}</div>
+    <div className="shield-roster-list">{visible.map(enemy => <RosterCard key={enemy.id} record={enemy} onRemove={onRemove} renderInitiative={renderInitiative} system={system} onSave={onSave} onChoose={onChoose} chosen={chosenId != null && String(chosenId) === String(enemy.id)} onAddToMap={onAddToMap} mapReady={mapReady} mapLabel={mapLabel} />)}{!visible.length && <p>{enemies.length ? 'Nenhum participante corresponde à busca.' : 'Nenhum inimigo ou NPC vinculado. Adicione participantes à campanha para administrá-los aqui.'}</p>}</div>
     {onAdd && <details className="shield-roster-add shield-library"><summary><span>+ Adicionar participantes</span><small>{available.length} disponíveis</small></summary>
       <div className="shield-library-toolbar"><input type="search" aria-label="Buscar na biblioteca" placeholder="Buscar personagem…" value={libraryQuery} onChange={e => setLibraryQuery(e.target.value)} /><nav aria-label="Filtrar biblioteca">{[['todos', 'Todos'], ['inimigos', 'Inimigos'], ['npcs', 'NPCs']].map(([id, label]) => <button type="button" key={id} aria-pressed={libraryFilter === id} onClick={() => setLibraryFilter(id)}>{label}</button>)}</nav></div>
       <div className="shield-library-grid">{available.filter(record => (libraryFilter === 'todos' || (libraryFilter === 'npcs' ? isNpc(record) : !isNpc(record))) && normalizeShieldSearch(record.nome || record.name).includes(normalizeShieldSearch(libraryQuery))).map(record => {

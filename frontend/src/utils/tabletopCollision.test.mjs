@@ -226,3 +226,19 @@ test('camera sweep respects ceilings and ignores hidden map meshes',()=>{
  const scene=new Group();scene.userData.mapCollision=true;scene.add(ceiling);ceiling.visible=false;
  assert.deepEqual(resolveCameraObstruction(createTokenCollisionWorld(mapCollisionMeshes(scene)),[0,1,0],[0,3,0]).position,[0,3,0]);
 });
+
+test('drag placement settles onto the lower floor instead of saving a floating pose',()=>{
+ const lower=box(0,-.05,0,8,.1,8),upper=box(0,.95,0,1,.1,1);
+ const result=walk([lower,upper],[0,1,0],[2,0],{snapToGround:true});
+ assert.ok(Math.abs(result.elevation)<.005, 'dragged token must rest on the lower floor');
+ assert.equal(result.velocity,0);
+});
+test('a steep decorative face does not hide the walkable ground below it',()=>{
+ const floor=box(0,-.05,0,4,.1,4);
+ const steep=new Mesh(new PlaneGeometry(2,2),new MeshBasicMaterial());
+ steep.rotation.x=-Math.PI/6;steep.position.y=.1;steep.updateMatrixWorld(true);
+ const world=createTokenCollisionWorld([floor,steep]);
+ const support=world.groundAt(0,0,.5,-.2);
+ assert.notEqual(support,null);
+ assert.ok(Math.abs(support)<.005);
+});

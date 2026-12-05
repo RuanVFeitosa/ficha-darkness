@@ -1,3 +1,4 @@
+import {placeEncounterToken3D} from '../utils/placeEncounterToken3D';
 import { readTabletopValue, storeTabletopValue, resetTokenCache } from '../services/tabletopBrowserStorage';
 import { listarFichasParaCampanha } from '../services/fichasCampanha';
 import { isProtocolSheet } from '../data/protocoloDarkness';
@@ -190,7 +191,7 @@ export function useTokenDragCollision(ref, scale, baseElevation) {
     const signature=collisionSignature(meshes);
     if(!cache.current || cache.current.signature!==signature) cache.current={signature,world:createTokenCollisionWorld(meshes)};
     return moveTokenWithCollision(cache.current.world,[feet.x,feet.y,feet.z],destination,{
-      scale,baseElevation:Number(baseElevation)||0,recoverSpawn:true,
+      scale,baseElevation:Number(baseElevation)||0,recoverSpawn:true,snapToGround:true,
     });
   };
 }
@@ -1157,6 +1158,17 @@ export class SceneBoundary extends Component {
     const saved=await vincularInimigo(campaign.id,record);
     if(saved) setCampaign(current=>({...current,inimigos:[...(current.inimigos || []),saved]}));
   };
+  const placeShieldEnemy=async(record)=>{
+    if(!mestre || !campaign?.id || staticScene) return;
+    const position=limitarPosicaoToken(positions[selected] || [Number(activeSpawnPoints.tokens?.x)||0,Number(activeSpawnPoints.tokens?.z)||0]);
+    const {token,state}=await placeEncounterToken3D(campaign.id,record,activeMapId,position,tokenSyncOrigin.current);
+    const id=tabletopCharacterId(token.ficha_id);
+    setSheetTokenTransforms(current=>({...current,[id]:{...current[id],...state}}));
+    setCampaign(current=>({...current,tokens:[...(current.tokens || []).filter(item=>item.id!==token.id),token]}));
+    setPositions(current=>{const index=tabletopPeople.findIndex(person=>person.id===id);return index<0?current:current.map((value,i)=>i===index?position:value);});
+    setMasterFocusId(id);setMasterFocusRequest(value=>value+1);setTacticalMode(false);
+    setNotice((record.nome || record.dados?.nome || 'Participante')+' colocado no tabletop 3D.');
+  };
   const removeShieldEnemy=async(record)=>{
     if(!mestre || !campaign?.id) return;
     if(!await confirmarDialogo('Remover '+(record.nome || 'este participante')+' desta mesa?',{titulo:'Remover da mesa',confirmarTexto:'Remover',perigo:true}))return;
@@ -1543,7 +1555,7 @@ export class SceneBoundary extends Component {
 
         {mestre && hudPanel==="shield" && <MasterShield organized characters={Object.fromEntries([...espiralCharacters,...darknessCharacters].map(character=>[character.id,character.sheet]))} campaign={campaign} onOptionalState={state=>setCampaign(current=>({...current,mecanicasEspeciais:state}))} extraTools={[
           ['exploration','Exploração'],['tokens','Tokens'],['mechanics','Mecânicas especiais'],['weather','Clima'],['background','Fundo'],['dice','Dados'],['flashlight','Lanterna'],['players','Jogadores']
-        ]} members={campaign?.membros || []} campaignSystem={campaign?.sistema || "absoluto"} campaignId={campaign?.id} scene={campaign?.cenaAtiva} combat={campaign?.combateAtivo} investigation={campaign?.investigacaoAtiva} enemies={campaign?.inimigos} onSaveDifficulty={updateSceneDifficulty} onSaveEnemy={updateShieldEnemy} onAddEnemy={addShieldEnemy} onRemoveEnemy={removeShieldEnemy} renderTool={tool=>{
+        ]} members={campaign?.membros || []} campaignSystem={campaign?.sistema || "absoluto"} campaignId={campaign?.id} scene={campaign?.cenaAtiva} combat={campaign?.combateAtivo} investigation={campaign?.investigacaoAtiva} enemies={campaign?.inimigos} onSaveDifficulty={updateSceneDifficulty} onSaveEnemy={updateShieldEnemy} onAddEnemy={addShieldEnemy} onRemoveEnemy={removeShieldEnemy} onAddToMap={placeShieldEnemy} mapReady={!staticScene && Boolean(activeMapId || activeMapName)} mapLabel="Colocar no tabletop 3D" renderTool={tool=>{
           if(tool==='exploration') return <ExplorationPanel key={activeMapId} assets={mapAssets} config={exploration} members={campaign?.membros || []} position={cameraFollowPosition || positions[selected] || [0,0]} elevation={Number(activeSpawnPoints.tokens?.y)||0} onSave={saveExploration}/>;
           if(tool==='tokens') return renderNativeTokens();
           if(tool==='weather') return renderShieldWeather();

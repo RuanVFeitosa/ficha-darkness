@@ -119,21 +119,21 @@ export function createTokenCollisionWorld(meshes) {
   const groundAt = (x,z,top,bottom) => {
     const ray=new Ray(new Vector3(x,top,z),DOWN);
     queryBox.min.set(x-SKIN,bottom-SKIN,z-SKIN);queryBox.max.set(x+SKIN,top+SKIN,z+SKIN);
-    let nearest=null, walkable=false;
+    let nearest=null;
     const point=new Vector3(),normal=new Vector3();
     visit(queryBox,(face,entry,id) => {
       if(isInvisibleMapMaterial(faceMaterial(entry,id))) return;
+      if(Math.abs(face.getNormal(normal).y)<WALKABLE) return;
       if(!ray.intersectTriangle(face.a,face.b,face.c,false,point) || point.y<bottom || (nearest!==null && point.y<=nearest)) return;
       nearest=point.y;
-      walkable=Math.abs(face.getNormal(normal).y)>=WALKABLE;
     });
-    return walkable ? nearest : null;
+    return nearest;
   };
   return {hitCapsule,groundAt,minY:entries.reduce((y,entry)=>Math.min(y,entry.box.min.y),Infinity)};
 }
 
 // Feet are world coordinates. Short substeps prevent tunnelling through thin walls.
-export function moveTokenWithCollision(world, feet, destination, {scale = 0.35, baseElevation = 0, delta = 1/60, velocity = 0, recoverSpawn = false} = {}) {
+export function moveTokenWithCollision(world, feet, destination, {scale = 0.35, baseElevation = 0, delta = 1/60, velocity = 0, recoverSpawn = false, snapToGround = false} = {}) {
   const size = Math.max(0.1, Number(scale) || 0.35);
   const radius = 0.32 * size, height = 1.86 * size, stepHeight = 0.48 * size;
   const capsuleAt = p => new Capsule(new Vector3(p[0], p[1]+radius+SKIN, p[2]), new Vector3(p[0], p[1]+height-radius, p[2]), radius);
@@ -194,6 +194,14 @@ export function moveTokenWithCollision(world, feet, destination, {scale = 0.35, 
     }
   }
   const dt = Math.min(Math.max(delta,0),0.05);
+  // Master placement is not an ongoing physics simulation. Finish the drag
+  // on supporting geometry rather than persisting the first frame of a fall.
+  if(snapToGround) {
+    const support=ground(p[0],p[2],p[1]+SKIN,Math.min(lowest,p[1])-SKIN);
+    if(support!==null && clear([p[0],support,p[2]])) {
+      return {position:[p[0],p[2]],elevation:support,velocity:0};
+    }
+  }
   velocity -= 9.8 * dt;
   const fall = -velocity*dt;
   const floor = ground(p[0],p[2],p[1]+SKIN,p[1]-fall-SKIN);
