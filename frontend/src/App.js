@@ -129,8 +129,9 @@ function App() {
   const estaNaMesa = Boolean(params.get("campanha"));
   const estaNoCriadorMapa3D = params.get("criarMapa3d") === "1";
   const estaNoTabletop3D = params.get("tabletop3d") === "1";
+  const entradaJogador3D = estaNoTabletop3D && params.get('papel') === 'jogador' && estaNaMesa && Boolean(params.get('ficha') || params.get('senha'));
   const estaNoCriadorCutscene = params.get('cutscene') === '1';
-  const verificarMestre = estaNoDashboardMestre || perfilViaMestre || estaNoCriadorMapa3D || estaNoTabletop3D || estaNoCriadorCutscene || params.get('papel') === 'mestre';
+  const verificarMestre = estaNoDashboardMestre || perfilViaMestre || estaNoCriadorMapa3D || (estaNoTabletop3D && !entradaJogador3D) || estaNoCriadorCutscene || params.get('papel') === 'mestre';
   useEffect(() => {
     if (!verificarMestre) return undefined;
     let ativo = true;
@@ -228,7 +229,7 @@ function App() {
       <Suspense fallback={<div style={{ color: "#eee", padding: 40 }}>Abrindo a loja…</div>}>
         {verificarMestre && sessao?.search !== search ? <p role="status">Verificando acesso de mestre…</p>
           : verificarMestre && !mestreAutorizado ? <TelaInicial modoInicial="mestre" destinoMestre={`/${search}`} />
-          : (estaNoCriadorMapa3D || estaNoTabletop3D) && !tabletop3DAutorizado ? <main className="master-access-denied"><h1>Tabletop 3D exclusivo do proprietário</h1><a href="/?mestre=1">Voltar ao Painel do Mestre</a></main>
+          : (estaNoCriadorMapa3D || (estaNoTabletop3D && !entradaJogador3D)) && !tabletop3DAutorizado ? <main className="master-access-denied"><h1>Tabletop 3D exclusivo do proprietário</h1><a href="/?mestre=1">Voltar ao Painel do Mestre</a></main>
           : estaNoCadastroMestre ? <CadastroMestre onNavigate={navegarComTransicao} />
           : estaNoCriadorCutscene ? <CriadorCutscene key={params.get('campanha')+':'+params.get('cena')}/> : params.has("jogador") ? (<PaginaJogador key={params.get("jogador")} codigo={params.get("jogador")} abrirCampanhas={params.get("aba") === "campanhas"} mestreId={perfilViaMestre ? usuarioMestre?.id : undefined} onNavigate={navegarComTransicao} />) : estaNoCriadorMapa3D && mestreAutorizado ? (
           <CriadorMapa3D />

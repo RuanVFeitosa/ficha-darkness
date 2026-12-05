@@ -202,3 +202,13 @@ test('a aba de Ordem no Painel do Mestre abre as ferramentas com o fundo própri
  fireEvent.click(screen.getByRole('button', { name: 'Acervo' }));
  expect(screen.getByRole('heading', { name: 'Acervo de Ordem Paranormal' })).toBeInTheDocument();
 });
+
+test('jogador entra no 3D pela própria ficha sem sessão de mestre',async()=>{
+ localStorage.setItem('espiral:sheet:v1:darkness-player',JSON.stringify({version:1,attributes:{pulso:1},tabletopTokenImage:'body.png'}));
+ window.history.replaceState({},'', '/?sistema=espiral&ficha=darkness-player&campanha=TEST78&papel=jogador&tabletop3d=1&vinculo=espiral_darkness-player');
+ render(<App/>);
+ expect(await screen.findByText('Mesa 3D de teste')).toBeInTheDocument();
+ expect(screen.queryByText('Acesso do mestre de teste')).not.toBeInTheDocument();
+ expect(screen.queryByText('Mesa 2D de teste')).not.toBeInTheDocument();
+ localStorage.removeItem('espiral:sheet:v1:darkness-player');
+});

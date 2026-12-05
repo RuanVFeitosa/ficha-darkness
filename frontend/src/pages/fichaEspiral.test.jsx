@@ -1220,3 +1220,19 @@ test('Se esconder inclui circunstâncias e respeita o limite de seis dados',()=>
  expect(JSON.parse(localStorage.getItem('espiral:sheet:v1:principal')).hidingRoll.dice).toEqual([3,3,3,3,3,3]);
  expect(JSON.parse(localStorage.getItem('espiral:sheet:v1:principal')).hidingRoll.sides).toBe(4);
 });
+
+test('entra no tabletop 3D na mesma aba sem recarregar o site',async()=>{
+ localStorage.setItem('espiral:sheet:v1:principal',JSON.stringify({...freshProtocolSheet(),tabletopTokenImage:'https://example.com/body.png'}));
+ listarCampanhasDaFicha.mockResolvedValue([{id:'c1',codigo:'MESA',nome:'Minha mesa',tabletop_tipo:'3d'}]);
+ const transition=jest.fn();window.addEventListener('popstate',transition);
+ const before=window.location.href;
+ try{
+  render(<FichaEspiral/>);
+  fireEvent.click(screen.getByRole('button',{name:'Entrar no tabletop'}));
+  fireEvent.click(await screen.findByRole('button',{name:'Minha mesa'}));
+  expect(window.location.search).toContain('tabletop3d=1');
+  expect(window.location.search).toContain('papel=jogador');
+  expect(transition).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('dialog',{name:'Entrar no tabletop'})).not.toBeInTheDocument();
+ }finally{window.removeEventListener('popstate',transition);window.history.replaceState({},'',before);}
+});

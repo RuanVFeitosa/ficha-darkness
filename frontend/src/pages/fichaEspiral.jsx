@@ -684,7 +684,9 @@ export default function FichaEspiral({campaign=undefined,tabletopAccessError="",
     if(!hasEspiralToken(sheet)) {setTabletopError(MISSING_ESPIRAL_TOKEN);return;}
     try {
       try { localStorage.setItem(storageKey,JSON.stringify(sheet)); } catch { /* A ficha pode ser carregada do servidor sem cache local. */ }
-      window.location.href=espiralTabletopUrl(id,campaign);
+      window.history.pushState({},'',espiralTabletopUrl(id,campaign));
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      setTabletopOpen(false);
     } catch {setTabletopError("Não foi possível salvar a imagem do personagem. Libere espaço neste dispositivo e tente novamente.");}
   }
   async function importTabletopToken(event) {
