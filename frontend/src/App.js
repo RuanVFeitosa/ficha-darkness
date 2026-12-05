@@ -2,6 +2,7 @@ import TabletopSheetGate from './components/tabletop/TabletopSheetGate';
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import PageTransition from "./pages/pageTransition";
 import { pageTransitionSystem } from "./utils/pageTransitionSystem";
+import { masterDashboardSearch } from './utils/masterDashboardRoute';
 import "./App.css";
 import "./styles/Responsive.css";
 import "./styles/ProtocoloDarkness.css";
@@ -21,7 +22,6 @@ const PainelMestreIndividual = lazy(() => import("./pages/PainelMestreIndividual
 const PainelMestreOrdem = lazy(() => import("./pages/PainelMestreOrdem"));
 const CadastroMestre = lazy(() => import("./pages/CadastroMestre"));
 const MasterPlayerAccess = lazy(() => import("./components/mestre/MasterPlayerAccess"));
-const DashboardMaster = lazy(() => import("./components/mestre/MasterAccounts"));
 const FichaPersonagem = lazy(() => import("./pages/fichaPersonagem"));
 const LojaHelena = lazy(() => import("./pages/lojaHelena"));
 const Mesa = lazy(() => import("./pages/mesa"));
@@ -37,7 +37,12 @@ const CriarOrdem = lazy(() => import("./pages/criarOrdem"));
 function App() {
   useAmbientPlayback();
   const [transitionFicha,setTransitionFicha]=useState(()=>new URLSearchParams(window.location.search).has('ficha'));
-  const [search, setSearch] = useState(window.location.search);
+  const [search, setSearch] = useState(() => masterDashboardSearch(window.location.search));
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('master') === '1') {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${search}${window.location.hash}`);
+    }
+  }, [search]);
   const [sessao, setSessao] = useState(null);
   const [transitionActive, setTransitionActive] = useState(() => Boolean(window.location.search));
   const [transitionSystem,setTransitionSystem]=useState(() => pageTransitionSystem(window.location.search));
@@ -46,6 +51,7 @@ function App() {
   const navegarComTransicao = useCallback((destino, atualizarHistorico = true) => {
     transitionTimers.current.forEach(clearTimeout);
     const url = new URL(destino, window.location.href);
+    url.search = masterDashboardSearch(url.search);
     const destination = url.searchParams;
     if (atualizarHistorico && new URLSearchParams(window.location.search).get('sistema') === 'darkness' && !destination.has('sistema')) {
       destination.set('sistema', 'darkness');
@@ -120,12 +126,11 @@ function App() {
   const estaNoCadastroMestre = params.get("mestre") === "novo";
   const perfilViaMestre = params.has('jogador') && params.get('origem') === 'mestre';
   const estaNoPainelMestreOrdem = estaNoDashboardMestre && (params.get("sistema") === "ordem" || params.get("aba") === "ordem");
-  const estaNoDashboardMaster = params.get("master") === "1";
   const estaNaMesa = Boolean(params.get("campanha"));
   const estaNoCriadorMapa3D = params.get("criarMapa3d") === "1";
   const estaNoTabletop3D = params.get("tabletop3d") === "1";
   const estaNoCriadorCutscene = params.get('cutscene') === '1';
-  const verificarMestre = estaNoDashboardMaster || estaNoDashboardMestre || perfilViaMestre || estaNoCriadorMapa3D || estaNoTabletop3D || estaNoCriadorCutscene || params.get('papel') === 'mestre';
+  const verificarMestre = estaNoDashboardMestre || perfilViaMestre || estaNoCriadorMapa3D || estaNoTabletop3D || estaNoCriadorCutscene || params.get('papel') === 'mestre';
   useEffect(() => {
     if (!verificarMestre) return undefined;
     let ativo = true;
@@ -151,7 +156,6 @@ function App() {
     if (temFicha) return undefined;
     const pageTitle = estaNoCriadorCutscene ? 'Estúdio de cutscenes' : new URLSearchParams(search).has("jogador") ? "Perfil do Jogador" : estaNoCriadorMapa3D ? "Editor de mapas 3D" : new URLSearchParams(search).get("tabletop3d") === "1" ? "Tabletop 3D" : estaNaMesa
       ? "Tabletop"
-      : estaNoDashboardMaster ? "Dashboard Master"
       : estaNoDashboardMestre
         ? estaNoPainelMestreOrdem ? "Painel do Mestre · Ordem Paranormal" : "Painel do Mestre"
         : estaNaArvoreHabilidades
@@ -181,7 +185,6 @@ function App() {
     estaNaTransformacaoEspiral,
     estaNoDashboardMestre,
     estaNoPainelMestreOrdem,
-    estaNoDashboardMaster,
     estaNoUpgrade,
     temFicha,
   ]);
@@ -220,17 +223,12 @@ function App() {
     <div className="App">
       <PageTransition active={transitionActive} sistema={transitionSystem} simboloSistema={transitionFicha} />
       <DialogoGlobal />
-      {Boolean(search && search !== '?') && !estaNoDashboardMaster && !estaNaMesa && !estaNoCriadorCutscene && params.get('tabletop3d') !== '1' && <AmbientMusicControls />}
+      {Boolean(search && search !== '?') && !estaNaMesa && !estaNoCriadorCutscene && params.get('tabletop3d') !== '1' && <AmbientMusicControls />}
 
       <Suspense fallback={<div style={{ color: "#eee", padding: 40 }}>Abrindo a loja…</div>}>
         {verificarMestre && sessao?.search !== search ? <p role="status">Verificando acesso de mestre…</p>
           : verificarMestre && !mestreAutorizado ? <TelaInicial modoInicial="mestre" destinoMestre={`/${search}`} />
           : (estaNoCriadorMapa3D || estaNoTabletop3D) && !tabletop3DAutorizado ? <main className="master-access-denied"><h1>Tabletop 3D exclusivo do proprietário</h1><a href="/?mestre=1">Voltar ao Painel do Mestre</a></main>
-          : estaNoDashboardMaster ? (
-            usuarioMestre.papel === 'proprietario'
-              ? <DashboardMaster usuarioMestre={usuarioMestre} onSair={sairDaAreaMestre} />
-              : <main className="master-access-denied"><h1>Acesso reservado ao proprietário</h1><a href="/?mestre=1">Abrir Painel de Mestre</a></main>
-          )
           : estaNoCadastroMestre ? <CadastroMestre onNavigate={navegarComTransicao} />
           : estaNoCriadorCutscene ? <CriadorCutscene key={params.get('campanha')+':'+params.get('cena')}/> : params.has("jogador") ? (<PaginaJogador key={params.get("jogador")} codigo={params.get("jogador")} abrirCampanhas={params.get("aba") === "campanhas"} mestreId={perfilViaMestre ? usuarioMestre?.id : undefined} onNavigate={navegarComTransicao} />) : estaNoCriadorMapa3D && mestreAutorizado ? (
           <CriadorMapa3D />
@@ -244,7 +242,7 @@ function App() {
             : usuarioMestre.papel === 'proprietario'
             ? estaNoPainelMestreOrdem
               ? <PainelMestreOrdem usuario={usuarioMestre} onSair={sairDaAreaMestre} />
-              : <DashboardMestre usuarioMestre={usuarioMestre} onAbrirMaster={() => navegarComTransicao('/?master=1')} onSair={sairDaAreaMestre} />
+              : <DashboardMestre usuarioMestre={usuarioMestre} onSair={sairDaAreaMestre} />
             : <PainelMestreIndividual key={usuarioMestre.id} usuario={usuarioMestre} onSair={sairDaAreaMestre} />
         ) : estaNaArvoreHabilidades ? (
           <ArvoreHabilidades />

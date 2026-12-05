@@ -30,3 +30,10 @@ test('dados fora do limite da reserva não são consumidos e modificadores condi
  expect(pressureModifier(next,'Pontaria')).toBe(-1);
  next=settlePressure(next,{pressure:[]}).sheet;expect(pressureModifier(next,'Pontaria')).toBe(0);
 });
+
+test('guarda o último resultado de Pressão mesmo depois de um teste sem Pressão',()=>{
+ const initial=settlePressure(sheet(),{pressure:[1,1,5]}).sheet;
+ expect(initial.pressureEffects.lastResult).toMatchObject({stress:'Crise',ones:2,dice:[1,1,5]});
+ const next=settlePressure(initial,{pressure:[]}).sheet;
+ expect(next.pressureEffects.lastResult).toEqual(initial.pressureEffects.lastResult);
+});

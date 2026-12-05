@@ -28,6 +28,7 @@ export function settlePressure(sheet,result){
   else {state.nextPenalty=1;effect='Abalo · −1 dado no próximo teste';}
  }
  if(ones>=2)state.pending=[...state.pending,{id:++state.sequence,kind:stress}];
+ if(result.pressure?.length)state.lastResult={stress,ones,effect,dice:[...result.pressure]};
  state.conditions=state.conditions.map(item=>({...item,modifier:0}));
  return {sheet:{...sheet,pressure:Math.max(0,(Number(sheet.pressure)||0)-(result.pressure||[]).length),pressureEffects:state},report:{stress,effect,ones}};
 }

@@ -8,10 +8,11 @@ function Pending({item,sheet,setSheet,disabled}){
 export default function PressureEffects({sheet,setSheet,disabled}){
  const state=pressureEffects(sheet);
  return <section className="pd-pressure-effects" aria-label="Penalidades e efeitos de Pressão">
- {state.nextPenalty>0&&<span className="pd-pressure-effect is-abalo" role="status"><strong>Abalo</strong> −1 dado no próximo teste</span>}
+ {state.lastResult&&<div className="pd-pressure-latest" role="status"><strong>{state.lastResult.stress}</strong><small>{state.lastResult.ones} resultado(s) 1 · {state.lastResult.dice.length} dado(s) de Pressão</small>{state.nextPenalty>0&&<span>−1 dado no próximo teste</span>}</div>}
+ {state.nextPenalty>0&&!state.lastResult&&<span className="pd-pressure-effect is-abalo" role="status"><strong>Abalo</strong> −1 dado no próximo teste</span>}
  {state.conditions.map(item=><div className="pd-pressure-effect" key={item.key}><strong>{item.name}</strong><span>{item.effect}{item.target?' · '+item.target:''}</span>{item.conditional&&<select aria-label={'Modificador de '+item.name} disabled={disabled} value={item.modifier||0} onChange={event=>{const modifier=Number(event.target.value);setSheet(previous=>({...previous,pressureEffects:{...pressureEffects(previous),conditions:pressureEffects(previous).conditions.map(condition=>condition.key===item.key?{...condition,modifier}:condition)}}));}}><option value={0}>Sem ajuste</option><option value={1}>+1 neste teste</option><option value={-1}>−1 neste teste</option></select>}<button type="button" disabled={disabled} aria-label={'Encerrar '+item.name} onClick={()=>setSheet(previous=>({...previous,pressureEffects:{...pressureEffects(previous),conditions:pressureEffects(previous).conditions.filter(condition=>condition.key!==item.key)}}))}>×</button></div>)}
  {state.pending.map(item=><Pending key={item.id} item={item} sheet={sheet} setSheet={setSheet} disabled={disabled}/>)}
- {!state.nextPenalty&&!state.conditions.length&&!state.pending.length&&<small>Sem efeitos de Pressão</small>}
+ {!state.lastResult&&!state.nextPenalty&&!state.conditions.length&&!state.pending.length&&<small>Sem efeitos de Pressão</small>}
  {state.conditions.length>0&&<div className="pd-pressure-expiry"><button type="button" disabled={disabled} onClick={()=>setSheet(previous=>endPressureEffects(previous,'turn'))}>Encerrar efeitos de turno</button><button type="button" disabled={disabled} onClick={()=>setSheet(previous=>endPressureEffects(previous,'scene'))}>Fim da Cena</button></div>}
  </section>;
 }

@@ -15,15 +15,15 @@ const conditions = [
 ];
 
 function powerTag(power, sheet) {
-  if (tags.includes(power.tag)) return power.tag;
+  if (typeof power.tag === 'string' && power.tag.trim()) return power.tag.trim();
   if (origins[sheet.origem]?.[1] === power.name) return 'Origem';
   if (power.name === 'Perícias de Perito' || classes[sheet.classe]?.abilities.some(([name]) => name === power.name)) return 'Classe';
   if (Object.hasOwn(paranormalPowers, power.name)) return 'Paranormal';
   return power.name === 'Proficiências' ? 'Proficiência' : 'Personalizado';
 }
 
-function TagOptions() {
-  return tags.map(tag => <option key={tag}>{tag}</option>);
+function TagOptions({ options = tags }) {
+  return options.map(tag => <option key={tag}>{tag}</option>);
 }
 
 function powerElement(power) {
@@ -98,33 +98,39 @@ export function Powers({ sheet, onChange, onOpenCatalog }) {
   const [filter, setFilter] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const selected = sheet.abilities.find(power => power.id === selectedId);
+  const availableTags = [...new Set([...tags, ...sheet.abilities.map(power => powerTag(power, sheet))])];
+  const resolveTag = value => {
+    const name = value.trim() || 'Personalizado';
+    return availableTags.find(option => normalizeOrdem(option) === normalizeOrdem(name)) ?? name;
+  };
   return <>
     <section className="os-power-column" aria-label="Habilidades adquiridas">
     <div className="os-work-heading"><div><h2>Poderes e habilidades</h2><p>{sheet.abilities.length} na ficha</p></div>
       <button type="button" onClick={onOpenCatalog}>Consultar catálogo</button>
     </div>
     <details className="os-power-custom"><summary>Adicionar poder personalizado</summary>
-    <form className="os-entry-form" onSubmit={event => {
+    <form className="os-custom-power-form" onSubmit={event => {
       event.preventDefault();
       if (!name.trim()) return;
-      onChange([...sheet.abilities, { id: ordemId(), name: name.trim(), detail: detail.trim(), tag }]);
+      onChange([...sheet.abilities, { id: ordemId(), name: name.trim(), detail: detail.trim(), tag: resolveTag(tag) }]);
       setName('');
       setDetail('');
       setFilter('');
     }}>
       <label>Poder<input maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>
-      <label>Descrição<input maxLength={500} value={detail} onChange={event => setDetail(event.target.value)} /></label>
-      <label>Tag<select value={tag} onChange={event => setTag(event.target.value)}><TagOptions /></select></label>
+      <label>Tag<input list="os-power-tag-options" maxLength={60} value={tag} onChange={event => setTag(event.target.value)} /></label>
+      <label className="os-custom-power-description">Descrição<textarea rows={8} value={detail} onChange={event => setDetail(event.target.value)} /></label>
       <button type="submit" disabled={!name.trim()}>Adicionar poder</button>
     </form>
     </details>
+    <datalist id="os-power-tag-options"><TagOptions options={availableTags} /></datalist>
     <label>Filtrar por tag<select value={filter} onChange={event => {
       setFilter(event.target.value);
       setSelectedId(null);
-    }}><option value="">Todas</option><TagOptions /></select></label>
+    }}><option value="">Todas</option><TagOptions options={availableTags} /></select></label>
     <div className="os-sheet-power-browser" data-open={Boolean(selected)}>
     <div>
-    {tags.filter(group => !filter || group === filter).map(group => {
+    {availableTags.filter(group => !filter || group === filter).map(group => {
       const entries = sheet.abilities.filter(power => powerTag(power, sheet) === group)
         .sort((first, second) => first.name.localeCompare(second.name, 'pt-BR'));
       if (!entries.length) return null;
@@ -146,11 +152,16 @@ export function Powers({ sheet, onChange, onOpenCatalog }) {
       </div>
       {selected.detail && <p>{selected.detail}</p>}
       <div className="os-actions">
-        <select aria-label={`Tag de ${selected.name}`} value={powerTag(selected, sheet)} onChange={event => {
-          const tag = event.target.value;
+        <form className="os-power-retag" key={selected.id} onSubmit={event => {
+          event.preventDefault();
+          const tag = resolveTag(String(new FormData(event.currentTarget).get('tag') ?? ''));
           if (filter && filter !== tag) setFilter(tag);
           onChange(sheet.abilities.map(item => item.id === selected.id ? { ...item, tag } : item));
-        }}><TagOptions /></select>
+        }}>
+          <label>Tag<input name="tag" aria-label={`Tag de ${selected.name}`} list="os-power-tag-options"
+            maxLength={60} defaultValue={powerTag(selected, sheet)} /></label>
+          <button type="submit">Salvar tag</button>
+        </form>
         <button type="button" aria-label={`Remover ${selected.name}`} onClick={() => {
           setSelectedId(null);
           onChange(sheet.abilities.filter(item => item.id !== selected.id));
@@ -163,28 +174,17 @@ export function Powers({ sheet, onChange, onOpenCatalog }) {
 }
 
 export function Conditions({ manager, notes, onChange, onNotesChange }) {
-  const [selected, setSelected] = useState('');
   const { active = [], rounds = {} } = manager ?? {};
-  const options = conditions.filter(name => !active.includes(name));
 
   return <section className="os-panel os-condition-manager" aria-label="Gerenciador de condições">
     <h2>Condições e efeitos</h2>
-    <form className="os-entry-form" onSubmit={event => {
-      event.preventDefault();
-      if (!options.includes(selected)) return;
-      onChange({ active: [...active, selected], rounds });
-      setSelected('');
-    }}>
-      <label>Condição<select value={selected} onChange={event => setSelected(event.target.value)}>
-        <option value="">Selecionar condição</option>
-        {options.map(name => <option key={name}>{name}</option>)}
-      </select></label>
-      <button type="submit" disabled={!options.includes(selected)}>Adicionar</button>
-    </form>
-    {active.length > 0 && <ul className="os-condition-list">
-      {active.map(name => <li key={name}><span>{name}</span><button type="button" aria-label={`Encerrar ${name}`}
-        onClick={() => onChange({ active: active.filter(item => item !== name), rounds })}>Encerrar</button></li>)}
-    </ul>}
+    <div className="os-condition-choices" role="group" aria-label="Condições">
+      {[...new Set([...conditions, ...active])].map(name => {
+        const enabled = active.includes(name);
+        return <button key={name} type="button" aria-pressed={enabled}
+          onClick={() => onChange({ active: enabled ? active.filter(item => item !== name) : [...active, name], rounds })}>{name}</button>;
+      })}
+    </div>
     <button type="button" disabled={!Object.values(rounds).some(Boolean)} onClick={() => onChange({ active, rounds: {} })}>Zerar para nova cena</button>
     <label>Notas de condições<textarea rows={2} value={notes ?? ''} onChange={event => onNotesChange(event.target.value)} /></label>
   </section>;

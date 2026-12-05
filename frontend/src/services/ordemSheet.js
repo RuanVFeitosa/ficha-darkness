@@ -1,6 +1,8 @@
 import book from '../data/ordemRulebook.json';
+import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
 
 export const STORAGE_KEY = 'ordem:fichas:v1';
+const COMPRESSED_PREFIX = 'lz16:';
 export const attributes = {
   AGI: 'Agilidade', FOR: 'Força', INT: 'Intelecto', PRE: 'Presença', VIG: 'Vigor',
 };
@@ -19,12 +21,23 @@ export const resources = { pv: 'Pontos de vida', san: 'Sanidade', pe: 'Pontos de
 export const ordemId = () => window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 export function readOrdemSheets() {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  const stored = localStorage.getItem(STORAGE_KEY);
+  const json = stored?.startsWith(COMPRESSED_PREFIX)
+    ? decompressFromUTF16(stored.slice(COMPRESSED_PREFIX.length))
+    : stored;
+  if (stored && json === null) throw new Error('Não foi possível ler as fichas salvas.');
+  const saved = JSON.parse(json);
   return Array.isArray(saved) ? saved : [];
 }
 
 export function writeOrdemSheets(sheets) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(sheets));
+  const json = JSON.stringify(sheets);
+  try {
+    localStorage.setItem(STORAGE_KEY, json);
+  } catch (error) {
+    if (error?.name !== 'QuotaExceededError') throw error;
+    localStorage.setItem(STORAGE_KEY, COMPRESSED_PREFIX + compressToUTF16(json));
+  }
 }
 
 export function newOrdemSheet() {
@@ -94,5 +107,5 @@ export function rollOrdemDamage(expression, random = Math.random) {
   const [, quantity, sides, modifier] = match;
   const dice = Array.from({ length: Number(quantity) }, () => 1 + Math.floor(random() * Number(sides)));
   const bonus = Number(modifier || 0);
-  return { dice, bonus, total: dice.reduce((sum, die) => sum + die, bonus) };
+  return { dice, sides: Number(sides), bonus, total: dice.reduce((sum, die) => sum + die, bonus) };
 }

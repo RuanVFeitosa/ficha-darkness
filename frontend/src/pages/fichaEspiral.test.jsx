@@ -1190,3 +1190,33 @@ test('sucesso de sobrevivência não oferece Dado de Lesão',async()=>{
  await waitFor(()=>expect(within(dialog).getByRole('button',{name:'Fechar rolagem'})).toBeEnabled(),{timeout:2500});
  expect(screen.queryByRole('button',{name:'Rolar Dado de Lesão · d20'})).not.toBeInTheDocument();
 });
+
+test('Se esconder rola dois dados de Pulso e restaura os resultados salvos ao reabrir',async()=>{
+ const sheet=freshProtocolSheet();sheet.attributes.pulso=4;
+ localStorage.setItem('espiral:sheet:v1:principal',JSON.stringify(sheet));
+ Object.defineProperty(window,'crypto',{configurable:true,value:{getRandomValues:array=>{array[0]=8;return array;}}});
+ const first=render(<FichaEspiral/>);
+ fireEvent.click(screen.getByRole('button',{name:'Se esconder',exact:true}));
+ const dialog=screen.getByRole('dialog',{name:'Se esconder · Pulso'});
+ await waitFor(()=>expect(within(dialog).getByRole('status')).toHaveTextContent('Ocultação salva'),{timeout:2500});
+ expect(within(dialog).getAllByRole('img',{name:'d10: 9'})).toHaveLength(2);
+ expect(within(dialog).queryByText(/êxito/)).not.toBeInTheDocument();
+ const saved=JSON.parse(localStorage.getItem('espiral:sheet:v1:principal')).hidingRoll;
+ expect(saved).toMatchObject({dice:[9,9],sides:10,attribute:'pulso',type:'hiding'});
+ first.unmount();render(<FichaEspiral/>);
+ const stored=screen.getByRole('group',{name:'Ocultação salva'});
+ expect(within(stored).getAllByRole('img',{name:'d10: 9'})).toHaveLength(2);
+ fireEvent.click(screen.getByRole('button',{name:'Limpar ocultação salva'}));
+ expect(screen.queryByRole('group',{name:'Ocultação salva'})).not.toBeInTheDocument();
+ expect(JSON.parse(localStorage.getItem('espiral:sheet:v1:principal')).hidingRoll).toBeNull();
+});
+test('Se esconder inclui circunstâncias e respeita o limite de seis dados',()=>{
+ const sheet=freshProtocolSheet();sheet.attributes.pulso=1;
+ localStorage.setItem('espiral:sheet:v1:principal',JSON.stringify(sheet));
+ Object.defineProperty(window,'crypto',{configurable:true,value:{getRandomValues:array=>{array[0]=2;return array;}}});
+ render(<FichaEspiral/>);
+ const add=screen.getByRole('button',{name:'Adicionar dado de circunstância de ocultação'});for(let i=0;i<4;i++)fireEvent.click(add);
+ fireEvent.click(screen.getByRole('button',{name:'Se esconder',exact:true}));
+ expect(JSON.parse(localStorage.getItem('espiral:sheet:v1:principal')).hidingRoll.dice).toEqual([3,3,3,3,3,3]);
+ expect(JSON.parse(localStorage.getItem('espiral:sheet:v1:principal')).hidingRoll.sides).toBe(4);
+});

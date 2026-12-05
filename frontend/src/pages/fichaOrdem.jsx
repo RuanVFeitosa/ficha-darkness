@@ -3,12 +3,15 @@ import Icon from '@mdi/react';
 import { mdiArrowLeft, mdiBookOpenOutline, mdiBriefcaseOutline, mdiDiceD20Outline, mdiFileDocumentOutline, mdiPlus, mdiShieldOutline, mdiSwordCross, mdiTriangleOutline } from '@mdi/js';
 import { attributes, newOrdemSheet, normalizeOrdem, ordemId, readOrdemSheets, resources, rituals, rollOrdemDamage, rollOrdemTest, skills, writeOrdemSheets } from '../services/ordemSheet';
 import '../styles/FichaOrdem.css';
+import '../styles/CondicoesProfile.css';
 import { compressProfileImage } from '../services/imageCompression';
 import AnimatedTokenImage from '../components/tokens/AnimatedTokenImage';
 import { AgathaPowers, Conditions, Powers } from '../components/ordem/SheetManagement';
 import OrdemRooms from '../components/ordem/OrdemRooms';
-import OrdemThemes, { OrdemPortraitTheme, ordemThemeStyle } from '../components/ordem/OrdemThemes';
+import OrdemThemes, { OrdemPortraitTheme, OrdemWorkspaceSigil, ordemThemeStyle } from '../components/ordem/OrdemThemes';
 import ElementSymbol from '../components/ordem/ElementSymbol';
+import OrdemRollResult from '../components/ordem/OrdemRollResult';
+import OrdemInventory from '../components/ordem/OrdemInventory';
 import ParanormalFilters from '../components/ordem/ParanormalFilters';
 import { ritualRolls } from '../services/ordemRitualDice';
 import { readLocalCampaign, writeLocalCampaign } from '../services/localCampaignStorage';
@@ -19,7 +22,7 @@ const sections = [
   ['Visão geral', mdiDiceD20Outline], ['Personalização', mdiTriangleOutline], ['Anotações', mdiFileDocumentOutline],
 ];
 const overviewSections = [
-  ['Combate', mdiSwordCross], ['Habilidades', mdiBookOpenOutline],
+  ['Perícias', mdiDiceD20Outline], ['Combate', mdiSwordCross], ['Habilidades', mdiBookOpenOutline],
   ['Inventário', mdiBriefcaseOutline], ['Rituais', mdiTriangleOutline],
 ];
 const grades = ['Destreinado', 'Treinado', 'Veterano', 'Expert'];
@@ -37,30 +40,85 @@ function TextField({ label, value, onChange, placeholder }) {
 }
 
 const criticalResource = { pv: 'Morrendo', san: 'Enlouquecendo' };
+const conditionAliases = {
+  morrendo: 'estado-critico', enlouquecendo: 'confuso', perturbado: 'desorientado',
+  fraco: 'enfraquecido', exausto: 'exaurido', fatigado: 'exaurido',
+  petrificado: 'petrificante', agarrado: 'restrito', enredado: 'restrito',
+  imovel: 'restrito', vulneravel: 'exposto', apavorado: 'intimidado',
+  machucado: 'sangrando', doente: 'infectado', enjoado: 'intoxicado',
+};
 
-function Resource({ code, name, value, onChange, editing, rounds = 0, onRoundsChange }) {
+function PortraitConditions({ sheet, children }) {
+  const active = [...new Set([
+    ...(sheet.conditionManager?.active ?? []),
+    ...Object.entries(criticalResource).filter(([code]) => {
+      const resource = sheet.resources[code];
+      return resource.max > 0 && resource.current === 0;
+    }).map(([, name]) => name),
+  ])];
+  const effects = [...new Set(active.map(name => {
+    const key = normalizeOrdem(name).replace(/\s+/g, '-');
+    return conditionAliases[key] ?? key;
+  }))];
+  return <>
+    <span className={['os-portrait-condition-image', 'portrait-condition', ...effects].join(' ')}>{children}</span>
+    {effects.map(effect => <span key={effect} aria-hidden="true" className={`os-portrait-condition-layer portrait-condition ${effect}`}>
+      <span className="profile-overlay" />
+    </span>)}
+  </>;
+}
+
+function Resource({ code, name, value, onChange, rounds = 0, onRoundsChange }) {
   const [resourceChange, setResourceChange] = useState(null);
+  const [draft, setDraft] = useState({});
   const condition = criticalResource[code];
   const showRounds = Boolean(condition && value.current === 0 && value.max > 0);
+  const pointsPerSegment = Math.max(1, Math.ceil(value.max / 60));
+  const segmentCount = Math.ceil(value.max / pointsPerSegment);
+  const temporarySegmentCount = Math.ceil(value.temp / Math.max(1, Math.ceil(value.temp / 60)));
+  const total = value.current + value.temp;
   function update(key, next) {
     const updated = { ...value, [key]: next };
-    updated.current = Math.min(updated.current, updated.max);
-    if (updated.current !== value.current) {
-      const delta = updated.current - value.current;
+    if (key === 'current') {
+      const spent = Math.max(0, total - next);
+      updated.temp = Math.max(0, value.temp - spent);
+      updated.current = next - updated.temp;
+    }
+    updated.current = Math.max(0, Math.min(updated.current, updated.max));
+    const delta = updated.current + updated.temp - total;
+    if (delta) {
       setResourceChange(previous => ({ delta, id: (previous?.id ?? 0) + 1 }));
     }
     onChange(updated);
   }
 
+  function inlineValue(key, label, max, current = value[key]) {
+    return <input type="number" min={0} max={max} aria-label={label}
+      value={draft[key] ?? current} onFocus={event => event.target.select()}
+      onChange={event => setDraft({ [key]: event.target.value })} onBlur={() => {
+        const number = Number(draft[key]);
+        if (draft[key] !== undefined && draft[key] !== '' && Number.isFinite(number)) {
+          update(key, Math.max(0, Math.min(max, Math.trunc(number))));
+        }
+        setDraft({});
+      }} onKeyDown={event => {
+        if (event.key === 'Enter') event.currentTarget.blur();
+        if (event.key === 'Escape') setDraft({});
+      }} />;
+  }
+
   return <section className="os-resource" data-resource={code}>
-    {editing && <header><span>{name}</span><small>Temp. {value.temp}</small></header>}
+    <header><span><b aria-hidden="true">{code.toUpperCase()}</b>{name}</span>
+      <label className="os-resource-temp">Temp. {inlineValue('temp', `Temp. ${code.toUpperCase()}`, 999)}</label>
+    </header>
     <div className="os-resource-line">
-    <div className="os-meter" tabIndex={editing ? undefined : 0} role="group" aria-label={name}>
-      <button type="button" aria-label={`Reduzir ${name}`} disabled={!value.current} onClick={() => update('current', value.current - 1)}>−</button>
-      <output className="os-resource-number" aria-label={`${name}: ${value.current} de ${value.max}${value.temp ? `, ${value.temp} temporários` : ''}`}>
-        <strong>{value.current}</strong><small> / {value.max}</small>
-      </output>
-      <button type="button" aria-label={`Aumentar ${name}`} disabled={value.current >= value.max} onClick={() => update('current', value.current + 1)}>+</button>
+    <div className="os-meter" role="group" aria-label={name}>
+      <button type="button" aria-label={`Reduzir ${name}`} disabled={!total} onClick={() => update('current', total - 1)}>−</button>
+      <div className="os-resource-number">
+        {inlineValue('current', `Valor atual de ${name}`, value.max + value.temp, total)}
+        <small> / {inlineValue('max', `Máx. ${code.toUpperCase()}`, 999)}</small>
+      </div>
+      <button type="button" aria-label={`Aumentar ${name}`} disabled={value.current >= value.max} onClick={() => update('current', total + 1)}>+</button>
       {resourceChange && <span key={resourceChange.id} aria-hidden="true" className="os-resource-change"
         data-direction={resourceChange.delta > 0 ? 'gain' : 'loss'} onAnimationEnd={() => setResourceChange(null)}>
         {resourceChange.delta > 0 ? '+' : '−'}{Math.abs(resourceChange.delta)}
@@ -79,9 +137,19 @@ function Resource({ code, name, value, onChange, editing, rounds = 0, onRoundsCh
       </div>
     </div>}
     </div>
-    {editing && <div className="os-resource-controls">
-      <NumberField label={`Máx. ${code.toUpperCase()}`} value={value.max} onChange={next => update('max', next)} />
-      <NumberField label={`Temp. ${code.toUpperCase()}`} value={value.temp} onChange={next => update('temp', next)} />
+    {(segmentCount > 0 || temporarySegmentCount > 0) && <div className="os-resource-segments" role="group"
+      aria-label={`Segmentos de ${name}${value.temp ? `, ${value.temp} pontos temporários` : ''}`}>
+      {Array.from({ length: segmentCount }, (_, index) => {
+        const start = index * pointsPerSegment;
+        const capacity = Math.min(pointsPerSegment, value.max - start);
+        const fill = Math.max(0, Math.min(1, (value.current - start) / capacity));
+        const target = start + capacity;
+        return <button type="button" key={index} aria-label={`Definir ${name} em ${target}`}
+          onClick={() => update('current', target)} style={{ '--os-segment-fill': `${fill * 100}%` }} />;
+      })}
+      {Array.from({ length: temporarySegmentCount }, (_, index) => (
+        <span className="os-resource-temp-segment" key={`temp-${index}`} aria-hidden="true" />
+      ))}
     </div>}
   </section>;
 }
@@ -176,7 +244,7 @@ function Rituals({ known, onChange, dt, rollSkill, onRoll, catalog = false, onOp
               return rolls.map(({ expression, effect }) => (
                 <button key={`${label}:${expression}:${effect}`} type="button"
                   aria-label={`Rolar ${ritual.name} · ${name} · ${expression}${effect ? ` · ${effect}` : ''}`}
-                  onClick={() => onRoll(ritual.name, name, expression, effect)}>
+                  onClick={() => onRoll(ritual.name, name, expression, effect, ritual.element)}>
                   <b>{expression}</b><small>{name}</small>{effect && <small>{effect}</small>}
                 </button>
               ));
@@ -238,7 +306,7 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
     return embeddedId ?? availableSheets.find(sheet => sheet.id === requested)?.id ?? availableSheets[0].id;
   });
   const [section, setSection] = useState('Visão geral');
-  const [overviewSection, setOverviewSection] = useState('Rituais');
+  const [overviewSection, setOverviewSection] = useState('Perícias');
   const [roomsEntry, setRoomsEntry] = useState(null);
   const [roomsReturn, setRoomsReturn] = useState('Visão geral');
   const isOverview = section === 'Visão geral';
@@ -258,6 +326,8 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
   const activeDiceBonus = inCombat ? diceBonus : 0;
   const activeTestBonus = inCombat ? testBonus : 0;
   const [roll, setRoll] = useState(null);
+  const rollSequence = useRef(0);
+  const publishRoll = result => setRoll({ ...result, id: ++rollSequence.current });
   const [saveError, setSaveError] = useState(false);
   const sheet = sheets.find(item => item.id === activeId);
   const portrait = storedPortrait?.id === activeId ? storedPortrait.image : sheet.portrait;
@@ -369,7 +439,7 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
     setCombatSkillQuery('');
     setTrainedOnly(false);
     setSection('Visão geral');
-    setOverviewSection('Rituais');
+    setOverviewSection('Perícias');
     setEditing(false);
     setPortraitError('');
   }
@@ -377,20 +447,20 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
   function rollSkill(name, title = name) {
     const attribute = skills.find(([skill]) => skill === name)[1];
     const { rank = 0, extra = 0 } = sheet.skills[name] || {};
-    setRoll({ title, ...rollOrdemTest(sheet.attributes[attribute], activeDiceBonus, rank + extra + activeTestBonus) });
+    publishRoll({ title, ...rollOrdemTest(sheet.attributes[attribute], activeDiceBonus, rank + extra + activeTestBonus) });
   }
 
   function showDamage(entry) {
     const result = rollOrdemDamage(entry.detail);
-    setRoll(result ? { title: `Dano · ${entry.name}`, ...result } : { title: 'Formato de dano inválido', error: 'Use uma expressão como 2d6+3.' });
+    publishRoll(result ? { title: `Dano · ${entry.name}`, ...result } : { title: 'Formato de dano inválido', error: 'Use uma expressão como 2d6+3.' });
   }
 
-  function rollRitual(name, version, expression, effect) {
+  function rollRitual(name, version, expression, effect, element) {
     const [formula, multiplier] = expression.split('×');
     const result = rollOrdemDamage(formula);
     if (!result) return;
     const title = [name, version, effect].filter(Boolean).join(' · ');
-    setRoll({ ...result, title, multiplier, total: result.total * Number(multiplier || 1) });
+    publishRoll({ ...result, title, element, multiplier, total: result.total * Number(multiplier || 1) });
   }
 
   const skillSearch = normalizeOrdem(inCombat ? combatSkillQuery.trim() : '');
@@ -398,14 +468,7 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
     && normalizeOrdem(name).includes(skillSearch));
 
   const saveNotice = saveError && <p className="os-error" role="alert">O navegador não salvou as alterações. <button type="button" onClick={() => save(sheets)}>Tentar novamente</button></p>;
-  const rollNotice = roll && <div className="os-roll" role="status">
-    <strong>{roll.title}</strong>
-    {roll.error ? <span>{roll.error}</span> : <>
-      <span>Dados {roll.dice.join(', ')}{roll.chosen !== undefined && ` · ${roll.lowest ? 'Menor' : 'Maior'} ${roll.chosen}`} · Bônus {signed(roll.bonus)}{roll.multiplier && ` · ×${roll.multiplier}`}</span>
-      <output aria-label="Resultado da rolagem">{roll.total}</output>
-    </>}
-    <button type="button" aria-label="Fechar resultado" onClick={() => setRoll(null)}>×</button>
-  </div>;
+  const rollNotice = roll && <OrdemRollResult key={roll.id} result={roll} onClose={() => setRoll(null)} />;
 
   if (visibleSection === 'Salas da Ordem') return <main className="ordem-sheet os-rooms-screen">
     <div className="os-rooms-toolbar">
@@ -436,56 +499,67 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
         </div>
         <div className="os-dossier-tools">
         <nav className="os-dossier-rooms" aria-label="Atalhos para as salas">
-          <button type="button" onClick={() => openRooms('ivete')}><Icon path={mdiBriefcaseOutline} size={0.95} />Loja da Ivete</button>
-          <button type="button" onClick={() => openRooms('agatha')}><Icon path={mdiBookOpenOutline} size={0.95} />Sala da Agatha</button>
-          <button type="button" onClick={() => openRooms('transcendencia')}><Icon path={mdiTriangleOutline} size={0.95} />Transcendência</button>
+          <button type="button" data-room="ivete" style={{ '--os-room-art': 'url("/ordem-salas/ivete.png")' }} onClick={() => openRooms('ivete')}><Icon path={mdiBriefcaseOutline} size={0.95} />Loja da Ivete</button>
+          <button type="button" data-room="agatha" style={{ '--os-room-art': 'url("/ordem-salas/agatha-cenario.jpg")' }} onClick={() => openRooms('agatha')}><Icon path={mdiBookOpenOutline} size={0.95} />Sala da Agatha</button>
+          <button type="button" data-room="transcendencia" style={{ '--os-room-art': 'url("/ordem-salas/transcendencia.png")' }} onClick={() => openRooms('transcendencia')}><Icon path={mdiTriangleOutline} size={0.95} />Transcendência</button>
         </nav>
         <div className="os-actions os-dossier-controls">
           {!embeddedId && <>
           <a className="os-dossier-link" href={playerHref}><Icon path={mdiArrowLeft} size={0.75} /> {playerHref === '/' ? 'Entrar como jogador' : 'Página do jogador'}</a>
-          <form className="os-actions" onSubmit={joinCampaign}>
+          <form className="os-actions os-dossier-campaign" onSubmit={joinCampaign}>
             <input name="campanha" defaultValue={new URLSearchParams(window.location.search).get("mesa") || ""} aria-label="Código da campanha" placeholder="Código da campanha" required disabled={joiningCampaign} onChange={() => setCampaignError('')} />
             <button type="submit" disabled={joiningCampaign}><Icon path={mdiDiceD20Outline} size={0.75} />{joiningCampaign ? 'Vinculando…' : 'Tabletop 2D'}</button>
             {campaignError && <p className="os-error" role="alert">{campaignError}</p>}
           </form>
+          </>}
+          <div className="os-actions os-dossier-agent">
+          {!embeddedId && <>
           <select aria-label="Selecionar agente" value={activeId} onChange={event => selectAgent(event.target.value)}>
             {availableSheets.map((item, index) => <option key={item.id} value={item.id}>{item.nome.trim() || `Agente ${index + 1}`}</option>)}
           </select>
           <a className="os-new-agent" href={`/?ordem=1&criar=1${jogadorOrigem ? `&jogadorOrigem=${encodeURIComponent(jogadorOrigem)}` : ''}`}><Icon path={mdiPlus} size={0.7} /> Nova ficha</a>
           </>}
           <button type="button" aria-pressed={editing} onClick={() => setEditing(!editing)}>Modo de edição</button>
+          </div>
         </div>
         </div>
       </header>
       {saveNotice}
       {rollNotice}
       <div className="os-grid">
-        <aside className="os-sidebar" aria-label="Dados do agente">
-          <section className="os-panel os-identity">
-            <div className="os-portrait-resources" data-editing={editing}>
-              <div className="os-seal" role="group" aria-label="Atributos">
-                <OrdemPortraitTheme theme={sheet.theme} />
-                <img className="os-seal-art" src="/ordem-simbolo-retrato.png" alt="" />
-                <button type="button" className="os-portrait" disabled={portraitBusy} onClick={() => portraitInput.current?.click()} aria-label="Trocar foto de perfil" title="Trocar foto de perfil">
-                  {portrait ? <AnimatedTokenImage key={portrait} className="os-portrait-image" src={portrait} animation={sheet.profileTokenAnimation} alt={`Retrato de ${title}`} />
-                    : <span aria-hidden="true">{sheet.nome.trim().slice(0, 2).toUpperCase() || 'OP'}</span>}
-                </button>
-                {Object.entries(attributes).map(([key, name]) => (
-                  <button key={key} type="button" className="os-attribute-badge" data-attribute={key} aria-label={`Rolar ${name}`} title={name}
-                    onClick={() => setRoll({ title: name, ...rollOrdemTest(sheet.attributes[key], activeDiceBonus, activeTestBonus) })}>
-                    <strong>{sheet.attributes[key]}</strong><small>{key}</small>
-                  </button>
-                ))}
-              </div>
-              <div className="os-resource-orbit" role="group" aria-label="Recursos">
+        <aside className="os-sidebar os-field-status" aria-label="Estado do agente">
+          <section className="os-panel os-field-resources" aria-label="Recursos">
+              <div className="os-resource-stack">
                 {Object.entries(resources).map(([code, name]) => {
                   const condition = criticalResource[code];
                   const manager = sheet.conditionManager;
-                  return <Resource key={`${activeId}:${code}`} code={code} name={name} value={sheet.resources[code]} editing={editing}
+                  return <Resource key={`${activeId}:${code}`} code={code} name={name} value={sheet.resources[code]}
                     onChange={value => update('resources', { ...sheet.resources, [code]: value })}
                     rounds={manager?.rounds?.[condition]}
                     onRoundsChange={count => update('conditionManager', { ...manager, rounds: { ...manager?.rounds, [condition]: count } })} />;
                 })}
+              </div>
+          </section>
+          <Conditions key={activeId} manager={sheet.conditionManager} notes={sheet.conditions}
+            onChange={value => update('conditionManager', value)} onNotesChange={value => update('conditions', value)} />
+        </aside>
+        <section className="os-field-portrait" aria-label="Dados do agente">
+          <section className="os-panel os-identity">
+            <div className="os-portrait-frame">
+              <div className="os-seal" role="group" aria-label="Atributos">
+                <OrdemPortraitTheme theme={sheet.theme} />
+                <button type="button" className="os-portrait" disabled={portraitBusy} onClick={() => portraitInput.current?.click()} aria-label="Trocar foto de perfil" title="Trocar foto de perfil">
+                  <PortraitConditions sheet={sheet}>
+                    {portrait ? <AnimatedTokenImage key={portrait} className="os-portrait-image" src={portrait} animation={sheet.profileTokenAnimation} alt={`Retrato de ${title}`} />
+                      : <span aria-hidden="true">{sheet.nome.trim().slice(0, 2).toUpperCase() || 'OP'}</span>}
+                  </PortraitConditions>
+                </button>
+                {Object.entries(attributes).map(([key, name]) => (
+                  <button key={key} type="button" className="os-attribute-badge" data-attribute={key} aria-label={`Rolar ${name}`} title={name}
+                    onClick={() => publishRoll({ title: name, ...rollOrdemTest(sheet.attributes[key], activeDiceBonus, activeTestBonus) })}>
+                    <strong>{sheet.attributes[key]}</strong><small>{key}</small>
+                  </button>
+                ))}
               </div>
             </div>
             <input ref={portraitInput} aria-label="Arquivo do retrato" type="file" accept="image/*" onChange={changePortrait} hidden />
@@ -495,7 +569,7 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
             {editing && <div className="os-fields">
               {[['nome', 'Nome do agente'], ['jogador', 'Jogador'], ['origem', 'Origem'], ['trilha', 'Trilha']].map(([key, label]) => <TextField key={key} label={label} value={sheet[key]} onChange={value => update(key, value)} />)}
               <label>Classe<select value={sheet.classe} onChange={event => update('classe', event.target.value)}><option value="">Selecionar</option>{['Combatente', 'Especialista', 'Ocultista', 'Mundano'].map(value => <option key={value}>{value}</option>)}</select></label>
-              <label>Afinidade<select value={sheet.afinidade} onChange={event => update('afinidade', event.target.value)}><option value="">Sem afinidade</option>{['Sangue', 'Morte', 'Conhecimento', 'Energia'].map(value => <option key={value}>{value}</option>)}</select></label>
+              <p>Afinidade: {sheet.afinidade || 'Sem afinidade'}{sheet.afinidade && sheet.afinidadeAtiva === false ? ' (conexão estabelecida)' : ''}</p>
               <NumberField label="NEX (%)" max={99} value={sheet.nex} onChange={value => update('nex', value)} />
               <NumberField label="Limite de PE" max={99} value={sheet.limitePe} onChange={value => update('limitePe', value)} />
               {portrait && <label><span>Animar retrato</span><input type="checkbox" checked={sheet.profileTokenAnimation?.enabled !== false}
@@ -514,7 +588,7 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
               ))}
             </div>
           </section>}
-          <section className="os-panel">
+          <section className="os-panel os-field-defense">
             <div className="os-defense-panel" role="group" aria-label="Defesa e reações">
             <div className="os-defense">
               <div className="os-defense-shield"><Icon path={mdiShieldOutline} size={2.75} /><output aria-label="Defesa total">{defense}</output></div>
@@ -542,15 +616,21 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
                 : <span>Deslocamento <strong>{sheet.displacement} m</strong></span>}
             </div>
           </section>
-          <Conditions key={activeId} manager={sheet.conditionManager} notes={sheet.conditions}
-            onChange={value => update('conditionManager', value)} onNotesChange={value => update('conditions', value)} />
-        </aside>
+        </section>
         <div className="os-workspace">
+          <OrdemWorkspaceSigil theme={sheet.theme} />
           <nav className="os-nav os-main-nav" aria-label="Áreas da ficha">
             {sections.map(([name, icon]) => <button type="button" key={name} aria-pressed={section === name} onClick={() => setSection(name)}><Icon path={icon} size={0.7} />{name}</button>)}
           </nav>
-          <div className="os-workbench" data-overview={isOverview}>
-            {isOverview && <section className="os-panel os-pericias" aria-label="Perícias">
+          <div className="os-workbench">
+          {isOverview && <nav className="os-nav os-overview-nav" aria-label="Subabas da visão geral">
+            {overviewSections.map(([name, icon]) => (
+              <button type="button" key={name} aria-pressed={overviewSection === name} onClick={() => setOverviewSection(name)}>
+                <Icon path={icon} size={0.7} />{name}
+              </button>
+            ))}
+          </nav>}
+            {(visibleSection === 'Perícias' || (inCombat && skillSearch)) && <section className="os-panel os-pericias" aria-label="Perícias">
               <div className="os-work-heading">
                 <div><h2>Perícias</h2><p>{Object.values(sheet.skills).filter(skill => skill.rank).length} treinadas</p></div>
               </div>
@@ -566,8 +646,8 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
                   const updateSkill = change => update('skills', { ...sheet.skills, [name]: { rank, extra, ...change } });
                   return <div className="os-skill" key={name} data-trained={rank > 0}>
                     <button type="button" aria-label={`Rolar ${name}`} title={`${sheet.attributes[attribute] || 2}d20${!sheet.attributes[attribute] ? ' (menor)' : ''}`} onClick={() => rollSkill(name)}><Icon path={mdiDiceD20Outline} size={0.72} /><strong>{name}</strong></button>
-                    <span>({attribute})</span>
-                    <output aria-label={`Bônus total de ${name}`}>({rank + extra})</output>
+                    <output aria-label={`Bônus total de ${name}`}>{signed(rank + extra)}</output>
+                    <span title={attributes[attribute]}>{attribute}</span>
                     <label><span>Treino</span><select aria-label={`Treinamento em ${name}`} title={grades[rank / 5]} value={rank} onChange={event => updateSkill({ rank: Number(event.target.value) })}>
                       {grades.map((grade, index) => <option key={grade} value={index * 5} aria-label={`${grade} · +${index * 5}`}>{index * 5}</option>)}
                     </select></label>
@@ -578,14 +658,7 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
               </div>
             </section>}
           <div className="os-overview-pane">
-          {isOverview && <nav className="os-nav os-overview-nav" aria-label="Subabas da visão geral">
-            {overviewSections.map(([name, icon]) => (
-              <button type="button" key={name} aria-pressed={overviewSection === name} onClick={() => setOverviewSection(name)}>
-                <Icon path={icon} size={0.7} />{name}
-              </button>
-            ))}
-          </nav>}
-          <section className={`os-panel os-content${visibleSection === 'Rituais' ? ' os-ritual-panel' : ''}`} aria-label={visibleSection === 'Rituais' ? 'Rituais do agente' : visibleSection}>
+          {visibleSection !== 'Perícias' && <section className={`os-panel os-content${visibleSection === 'Rituais' ? ' os-ritual-panel' : ''}`} aria-label={visibleSection === 'Rituais' ? 'Rituais do agente' : visibleSection}>
             {visibleSection === 'Personalização' && <OrdemThemes theme={sheet.theme} onChange={value => update('theme', value)} />}
             {visibleSection === 'Combate' && <>
               <div className="os-work-heading"><h2>Combate</h2><button type="button" onClick={() => rollSkill('Iniciativa')}><Icon path={mdiDiceD20Outline} size={0.75} />Rolar iniciativa</button></div>
@@ -599,7 +672,9 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
               <Entries type="Ataque" entries={sheet.attacks} onChange={value => update('attacks', value)} rollSkill={rollSkill} showDamage={showDamage} />
             </>}
             {visibleSection === 'Rituais' && <Rituals key={activeId} known={sheet.rituals} onChange={value => update('rituals', value)} onOpenCatalog={() => openRooms('agatha', 'Rituais')} rollSkill={rollSkill} onRoll={rollRitual} dt={10 + sheet.limitePe + sheet.attributes.PRE + (sheet.ritualDtPeBonus ?? 0)} />}
-            {visibleSection === 'Inventário' && <><div className="os-work-heading"><h2>Inventário</h2><button type="button" onClick={() => openRooms('ivete')}>Visitar Ivete</button></div><Entries type="Item" entries={sheet.inventory} onChange={value => update('inventory', value)} /></>}
+            {visibleSection === 'Inventário' && <OrdemInventory key={activeId} sheet={sheet}
+              onChange={value => update('inventory', value)} onPrestige={value => update('inventoryPrestige', value)}
+              onOpenCatalog={() => openRooms('ivete')} />}
             {visibleSection === 'Anotações' && <>
               <h2>Anotações</h2>
               <div className="os-notes">
@@ -607,7 +682,7 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
               </div>
             </>}
             {visibleSection === 'Habilidades' && <Powers key={activeId} sheet={sheet} onChange={value => update('abilities', value)} onOpenCatalog={() => openRooms()} />}
-          </section>
+          </section>}
           </div>
           </div>
         </div>

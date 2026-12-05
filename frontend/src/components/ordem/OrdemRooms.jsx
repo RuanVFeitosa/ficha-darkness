@@ -1,11 +1,64 @@
 import React, { useState } from "react";
 import Icon from "@mdi/react";
-import { mdiBriefcaseOutline, mdiDiamondOutline, mdiShieldOutline, mdiSword, mdiTarget } from "@mdi/js";
+import { mdiBookOpenOutline, mdiBriefcaseOutline, mdiCheck, mdiChevronRight, mdiDiceD20Outline, mdiDiamondOutline, mdiShieldOutline, mdiSword, mdiTarget } from "@mdi/js";
 import { classes } from "../../services/ordemCreation";
 import { equipmentCatalog } from "../../services/ordemEquipment";
 import { powerCatalog } from "../../services/ordemPowerCatalog";
 import { normalizeOrdem, ordemId } from "../../services/ordemSheet";
 import { equipmentIcons } from "./equipmentIcons";
+import ElementSymbol from "./ElementSymbol";
+
+const affinityElements = {
+  Sangue: { key: "sangue", opposing: "Morte", accent: "#ff9aa8", glow: "#551a27" },
+  Morte: { key: "morte", opposing: "Energia", accent: "#e2dee3", glow: "#39363e" },
+  Conhecimento: { key: "conhecimento", opposing: "Sangue", accent: "#f3d589", glow: "#51401f" },
+  Energia: { key: "energia", opposing: "Conhecimento", accent: "#ddaaff", glow: "#492461" },
+};
+
+function ElementalAffinity({ sheet, element, onPatch }) {
+  const [choice, setChoice] = useState("");
+  if (sheet.nex < 50) return <p className="os-muted">A conexão elemental abre em NEX 50%.</p>;
+  const selected = element ?? affinityElements[choice];
+  const name = element ? sheet.afinidade : choice;
+  const active = element && sheet.afinidadeAtiva !== false;
+  return <section className={`os-elemental-affinity${element ? "" : " os-affinity-chooser"}`}
+    aria-label="Afinidade elemental" style={selected ? { "--affinity-accent": selected.accent } : undefined}>
+    {element ? <header className="os-affinity-summary">
+      <span className="os-affinity-emblem" aria-hidden="true"><ElementSymbol element={element.key} /></span>
+      <div>
+        <h3>Afinidade elemental</h3>
+        <p className="os-affinity-name">{name}</p>
+        <p className="os-affinity-status">{active ? "Afinidade ativa" : "Conexão estabelecida"}</p>
+      </div>
+    </header> : <>
+      <h3>Afinidade elemental</h3>
+      <div className="os-affinity-circle" role="group" aria-label="Elemento do Outro Lado">
+        <img src="/ordem-salas/transcendencia.png" alt="Selo de Transcendência" />
+        {Object.entries(affinityElements).map(([option, info]) => (
+          <button type="button" key={option} data-element={info.key} aria-pressed={choice === option}
+            style={{ "--affinity-option": info.accent }} onClick={() => setChoice(option)}>
+            <span aria-hidden="true"><ElementSymbol element={info.key} /></span>
+            {option}
+          </button>
+        ))}
+      </div>
+    </>}
+    <div className="os-affinity-details" data-element={!element ? selected?.key : undefined}>
+    {selected && <>
+      <h4>{active ? "Benefícios da afinidade" : "Benefícios após transcender"}</h4>
+      <ul>
+        <li><span aria-hidden="true"><Icon path={mdiBookOpenOutline} size={.75} /></span><span>Conjure rituais de {name} sem componentes e aprenda os que exigem essa afinidade.</span></li>
+        <li><span aria-hidden="true"><Icon path={mdiDiceD20Outline} size={.75} /></span><span>+2d20 contra efeitos de {name} e −2d20 contra efeitos de {selected.opposing}.</span></li>
+        <li><span aria-hidden="true"><Icon path={mdiDiamondOutline} size={.75} /></span><span>Escolha novamente poderes paranormais de {name} para receber o benefício de afinidade.</span></li>
+      </ul>
+    </>}
+    {!element && <button type="button" disabled={!selected} onClick={() => onPatch({ afinidade: choice, afinidadeAtiva: false })}>
+      Firmar conexão
+    </button>}
+    </div>
+    {element && !active && <button type="button" onClick={() => onPatch({ afinidadeAtiva: true })}>Transcender e ativar afinidade</button>}
+  </section>;
+}
 
 const rooms = [
   {
@@ -164,9 +217,12 @@ const own = (sheet, entry) =>
     (power) => power.catalogId === entry.catalogId || power.name === entry.name,
   );
 
-function Progression({ sheet, onPatch }) {
+function Progression({ sheet, onPatch, element }) {
   const [milestone, setMilestone] = useState(null);
   const [power, setPower] = useState(null);
+  if (sheet.nex >= 50 && !element) {
+    return <ElementalAffinity sheet={sheet} onPatch={onPatch} />;
+  }
   const advancement = advances[sheet.classe];
   const next = sheet.nex === 95 ? 99 : sheet.nex + 5;
   const valid = Boolean(
@@ -272,6 +328,7 @@ function Progression({ sheet, onPatch }) {
             </button>
           )}
         </div>
+        <progress className="os-nex-progress" value={sheet.nex} max={99} aria-label="Progresso de NEX" />
         {sheet.nex >= 10 && trails.length > 0 && (
           <label>
             Trilha de classe
@@ -320,11 +377,15 @@ function Progression({ sheet, onPatch }) {
           </>
         )}
       </section>
-      <img className="os-progression-symbol" src="/ordem-salas/transcendencia.png" alt="" />
-      <section className="os-progression-panel" aria-label="Poderes de classe">
+      <div className="os-progression-symbol">
+        <img src="/ordem-salas/transcendencia.png" alt="Selo de Transcendência" />
+        {element && <ElementSymbol element={element.key} />}
+      </div>
+      <section className="os-progression-panel os-progression-powers" aria-label="Poderes de classe">
+        <ElementalAffinity sheet={sheet} element={element} onPatch={onPatch} />
         {openLevel ? (
           <>
-            <h3>Poder de classe · NEX {openLevel}%</h3>
+            <header className="os-power-deck-heading"><h3>Poder de classe</h3><span>NEX {openLevel}%</span></header>
             {activePower ? (
               <article className="os-progression-reading">
                 <button type="button" onClick={() => setPower(null)}>← Ver cartas</button>
@@ -339,13 +400,14 @@ function Progression({ sheet, onPatch }) {
               </article>
             ) : (
               <div className="os-power-deck">
-                {classPowers.map(entry => (
-                  <button type="button" key={entry.catalogId} onClick={() => setPower(entry.catalogId)}>
-                    <span aria-hidden="true">◇</span>
-                    <strong>{entry.name}</strong>
-                    {own(sheet, entry) && <small>Adquirido</small>}
-                  </button>
-                ))}
+                {classPowers.map(entry => {
+                  const acquired = own(sheet, entry);
+                  return <button type="button" key={entry.catalogId} onClick={() => setPower(entry.catalogId)}>
+                    <Icon path={acquired ? mdiCheck : mdiDiamondOutline} size={.7} className="os-power-deck-mark" aria-hidden="true" />
+                    <span className="os-power-deck-label"><strong>{entry.name}</strong>{acquired && <small>Adquirido</small>}</span>
+                    <Icon path={mdiChevronRight} size={.65} aria-hidden="true" />
+                  </button>;
+                })}
               </div>
             )}
           </>
@@ -372,6 +434,7 @@ export default function OrdemRooms({
     entry?.catalog === "Poderes" ? "Poderes Paranormais" : "Rituais",
   );
   const selected = rooms.find((entry) => entry.id === room);
+  const element = room === "transcendencia" && sheet.nex >= 50 ? affinityElements[sheet.afinidade] : undefined;
   if (!selected)
     return (
       <section className="os-rooms-hub" aria-label="Salas da Ordem">
@@ -398,8 +461,22 @@ export default function OrdemRooms({
     <section
       className="os-room-stage"
       data-room={room}
+      style={element ? { "--room-accent": element.accent, "--room-glow": element.glow } : undefined}
       aria-label={selected.title}
     >
+      {room === "transcendencia" && sheet.nex >= 50 && (
+        <div className={`os-affinity-backdrops${element ? " os-affinity-backdrop-connected" : ""}`} aria-hidden="true">
+          {(element ? [element] : Object.values(affinityElements)).map(({ key }) => (
+            <div key={key} data-element={key} style={{
+              "--affinity-texture": `url("/ordem-texturas/${key}.jpg")`,
+              "--affinity-sigil": key === "conhecimento" ? 'url("/ordem-texturas/alfabeto-conhecimento.webp")' : `url("/ordem-elementos/${key}.png")`,
+              "--affinity-blood-sea": key === "sangue" ? 'url("/ordem-texturas/mar-de-sangue.gif")' : undefined,
+            }}>
+              {key === "conhecimento" && <div className="os-affinity-glyphs"><i /><i /><i /></div>}
+            </div>
+          ))}
+        </div>
+      )}
       {room !== "transcendencia" && <img
         className="os-room-scenery"
         src={
@@ -431,7 +508,7 @@ export default function OrdemRooms({
         <div className="os-room-controls">
           {room === "ivete" && <Equipment sheet={sheet} onPatch={onPatch} />}
           {room === "transcendencia" && (
-            <Progression sheet={sheet} onPatch={onPatch} />
+            <Progression sheet={sheet} onPatch={onPatch} element={element} />
           )}
           {room === "agatha" && (
             <>

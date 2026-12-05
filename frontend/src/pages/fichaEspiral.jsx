@@ -1,3 +1,4 @@
+import HidingControl from '../components/espiral/HidingControl';
 import PressureEffects from '../components/espiral/PressureEffects';
 import {pressureModifier,settlePressure} from '../utils/pressureEffects';
 import AttributeSymbolLinks from '../components/espiral/AttributeSymbolLinks';
@@ -827,6 +828,23 @@ export default function FichaEspiral({campaign=undefined,tabletopAccessError="",
     setHistory(previous => [{...attributeResult,attributeOnly:true,label:ATTRIBUTES[key].name+' · somente atributo',sides,at:Date.now()},...previous].slice(0,12));
     setRollModalOpen(true);
     window.setTimeout(() => setRolling(false),protocol ? 1250 : 650);
+  }
+  function rollHiding(requestedCount=2) {
+    if(rolling || !protocol)return;
+    const sides=(Math.max(1,Math.min(5,Number(sheet.attributes?.pulso)||2)))*2+2;
+    const circumstances=Math.max(2,Math.min(6,Math.floor(Number(requestedCount)||2)));
+    const count=Math.max(1,circumstances+(Number(modifier)||0)+pressureModifier(sheet,'Subterfúgio'));
+    const pool=protocolPool({count,pressure:Number(sheet.pressure)||0});
+    const normalPool=protocolPool({count:circumstances,pressure:Number(sheet.pressure)||0});
+    const dice=Array.from({length:pool.count},()=>randomDie(sides));
+    const pressure=Array.from({length:pool.pressure},()=>randomDie(6));
+    const result={...withPavor({dice,pressure,extra:[],sides,difficulty:1}),type:'hiding',label:'Se esconder · Pulso',attribute:'pulso',at:Date.now(),bonusDice:Math.max(0,pool.count-normalPool.count),penaltyDice:Math.max(0,normalPool.count-pool.count)};
+    result.pressureEffect=settlePressure(sheet,result).report;
+    setSheet(previous=>({...settlePressure(previous,result).sheet,hidingRoll:result}));
+    setHistory(previous=>[result,...previous].slice(0,12));
+    setRolling(true);
+    setRollModalOpen(true);
+    window.setTimeout(()=>setRolling(false),1250);
   }
   function rollInjuryDie() {
     const survivalResult=history[0];
@@ -1679,7 +1697,13 @@ export default function FichaEspiral({campaign=undefined,tabletopAccessError="",
           <PressureDice value={sheet.pressure} onChange={value=>update('pressure',value)} disabled={rolling}/>
           <PressureDice label="Bônus" tone="bonus" max={3} value={Math.max(0,modifier)} onChange={setModifier} disabled={rolling}/>
           <PressureDice label="Penalidade" tone="penalty" max={3} value={Math.max(0,-modifier)} onChange={value=>setModifier(-value)} disabled={rolling}/>
-          <PressureEffects sheet={sheet} setSheet={setSheet} disabled={rolling}/>
+          <HidingControl sheet={sheet} onToggleDie={index=>setSheet(previous=>{
+            const saved=previous.hidingRoll;
+            if(!saved || saved.pavor?.cancelled[index] || index<0 || index>=saved.dice.length+(saved.pressure?.length||0))return previous;
+            const usedDice=[...(saved.usedDice||[])];usedDice[index]=!usedDice[index];
+            return {...previous,hidingRoll:{...saved,usedDice}};
+          })} onRoll={rollHiding} onClear={()=>setSheet(previous=>({...previous,hidingRoll:null}))} disabled={rolling} rolling={rolling&&history[0]?.type==='hiding'}/>
+          <div className="pd-toolbar-pressure-result"><div className="pd-toolbar-pressure-body"><PressureEffects sheet={sheet} setSheet={setSheet} disabled={rolling}/></div><span>RESULTADO DA PRESSÃO</span></div>
         </div>}
         <div className={`es-layout ${protocol && tab==='Visão geral'?'pd-resource-layout':''} ${tab === "Background" ? "es-layout-background" : ""}`}>
           {protocol && tab==='Visão geral' && <aside className="pd-equipment-sidebar" aria-label="Arsenal do personagem">{combatKit}

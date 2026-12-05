@@ -1,9 +1,7 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Icon from '@mdi/react';
-import { mdiAccountGroupOutline, mdiArrowTopRight, mdiChevronLeft, mdiChevronRight, mdiDoor, mdiLogout, mdiShieldAccountOutline } from '@mdi/js';
+import { mdiAccountGroupOutline, mdiChevronLeft, mdiChevronRight, mdiShieldAccountOutline } from '@mdi/js';
 import { listarUsuarios } from '../../services/masterAccounts';
-import { masterSections, ordemSections, rollSection } from '../../constants/masterSections';
-import ProtocolLogo from '../ui/ProtocolLogo';
 import '../../styles/MasterAccounts.css';
 
 const grupos = [
@@ -11,26 +9,14 @@ const grupos = [
   { id: 'mestres', nome: 'Mestres', icone: mdiShieldAccountOutline },
 ];
 const papeis = { jogador: 'Jogador', mestre: 'Mestre', proprietario: 'Proprietário' };
-const DashboardMestre = lazy(() => import('../../pages/dashboardMestre'));
-const OrdemMasterTools = lazy(() => import('./OrdemMasterTools'));
-const sistemas = [
-  { id: 'darkness', nome: 'Darkness', areas: [...masterSections.filter(item => item.id !== 'ordem'), rollSection], component: DashboardMestre },
-  { id: 'ordem', nome: 'Ordem Paranormal', areas: ordemSections, component: OrdemMasterTools },
-];
-
-export default function MasterAccounts({ usuarioMestre, onSair }) {
-  const [secao, setSecao] = useState(null);
-  const [imagemFundo, setImagemFundo] = useState(null);
-  const [sistemaId, setSistemaId] = useState('darkness');
-  const sistema = sistemas.find(item => item.id === sistemaId);
-  const Ferramentas = sistema.component;
-  const inicio = useRef(null);
+export default function MasterAccounts({ usuarioMestre, sistema: tema = 'darkness' }) {
   const [consulta, setConsulta] = useState({ grupo: 'jogadores', pagina: 1 });
   const [resultado, setResultado] = useState(null);
   const [erroLista, setErroLista] = useState('');
   const { grupo, pagina } = consulta;
 
   useEffect(() => {
+    if (usuarioMestre?.papel !== 'proprietario') return;
     const controller = new AbortController();
     listarUsuarios(consulta.grupo, consulta.pagina, controller.signal).then(dados => {
       if (!controller.signal.aborted) setResultado(dados);
@@ -38,17 +24,7 @@ export default function MasterAccounts({ usuarioMestre, onSair }) {
       if (!controller.signal.aborted) setErroLista(error.message);
     });
     return () => controller.abort();
-  }, [consulta]);
-
-  function navegar(secao) {
-    setSecao(secao);
-    inicio.current?.scrollIntoView?.({ block: 'start' });
-  }
-
-  function trocarSistema(proximo) {
-    setSistemaId(proximo.id);
-    navegar(proximo.areas[0].id);
-  }
+  }, [consulta, usuarioMestre?.papel]);
 
   function consultar(grupo, pagina = 1) {
     setResultado(null);
@@ -56,37 +32,9 @@ export default function MasterAccounts({ usuarioMestre, onSair }) {
     setConsulta({ grupo, pagina });
   }
 
-  return <div className={`master-accounts${imagemFundo ? ' master-accounts-with-art' : ''}`}>
-    {imagemFundo && <div className="master-dashboard-art" aria-hidden="true"><img src={imagemFundo} alt="" /></div>}
-    <aside className="master-sidebar">
-      <div className="master-brand"><ProtocolLogo /></div>
-      <nav aria-label="Navegação do proprietário">
-        <button type="button" aria-current={!secao ? 'page' : undefined} onClick={() => navegar(null)}><Icon path={mdiShieldAccountOutline} size={0.85} /> Dashboard Master</button>
-        <button type="button" aria-current={secao ? 'page' : undefined} onClick={() => navegar(secao || sistema.areas[0].id)}><Icon path={mdiDoor} size={0.85} /> Painel do Mestre</button>
-      </nav>
-      <div className="master-sidebar-footer">
-        <div className="master-owner"><span className="master-avatar"><Icon path={mdiShieldAccountOutline} size={0.85} /></span><strong>{usuarioMestre.nome}</strong></div>
-        <button type="button" onClick={onSair} aria-label="Sair da conta" title="Sair da conta"><Icon path={mdiLogout} size={0.9} /></button>
-      </div>
-    </aside>
-    <main className="master-main" ref={inicio}>
-      {secao ? <>
-        <header className="master-section-heading">
-          <h1>Painel do Mestre</h1>
-          <a href="/?mestre=1">Abrir painel dos mestres <Icon path={mdiArrowTopRight} size={0.65} /></a>
-        </header>
-        <nav className="master-systems" aria-label="Sistemas de RPG">
-          {sistemas.map(item => <button key={item.id} type="button" aria-pressed={sistemaId === item.id} onClick={() => trocarSistema(item)}>{item.nome}</button>)}
-        </nav>
-        <nav className="master-areas" aria-label={`Ferramentas de ${sistema.nome}`}>
-          {sistema.areas.map(item => <button key={item.id} type="button" aria-current={secao === item.id ? 'page' : undefined} onClick={() => navegar(item.id)}><Icon path={item.icon} size={0.75} />{item.label}</button>)}
-        </nav>
-        <Suspense fallback={<p role="status">Carregando ferramentas…</p>}>
-          <Ferramentas abaIntegrada={secao} onNavegar={navegar} onImagemFundo={setImagemFundo} />
-        </Suspense>
-      </> : <>
+  const overview = <>
       <header className="master-hero">
-        <img src="/simbolo-darkness.png" alt="" />
+        <img src={tema === 'ordem' ? '/logo-ordem-paranormal.png' : '/simbolo-darkness.png'} alt="" />
         <div>
           <span className="master-role"><Icon path={mdiShieldAccountOutline} size={0.65} /> Área do proprietário</span>
           <h1>Dashboard Master</h1>
@@ -118,7 +66,7 @@ export default function MasterAccounts({ usuarioMestre, onSair }) {
         </section>
 
       </div>
-      </>}
-    </main>
-  </div>;
+  </>;
+  if (usuarioMestre?.papel !== 'proprietario') return null;
+  return <section className="master-accounts master-accounts-embedded" data-system={tema} aria-label="Dashboard Master">{overview}</section>;
 }

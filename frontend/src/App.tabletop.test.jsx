@@ -54,26 +54,14 @@ test('a URL do estúdio exige autorização do mestre e não cai no tabletop',as
  expect(screen.queryByText('Estúdio independente de teste')).toBeNull();
 });
 
-test('o proprietário consulta os mestres cadastrados no painel exclusivo', async () => {
+test('o endereço antigo do proprietário abre diretamente o Painel do Mestre', async () => {
  window.history.replaceState({}, '', '/?master=1');
  sessaoMestre.mockResolvedValue({ nome: 'Proprietário', papel: 'proprietario' });
- listarUsuarios.mockImplementation(async grupo => ({
-   usuarios: grupo === 'mestres' ? [{ id: 2, nome: 'Bianca', papel: 'mestre' }] : [{ id: 1, nome: 'Ana', papel: 'jogador' }],
-   mais: false,
- }));
  render(<App />);
- expect(await screen.findByRole('heading', { name: 'Dashboard Master' })).toBeInTheDocument();
- expect(await screen.findByText('Ana')).toBeInTheDocument();
- fireEvent.click(screen.getByRole('button', { name: 'Mestres' }));
- expect(await screen.findByText('Bianca')).toBeInTheDocument();
- fireEvent.click(screen.getByRole('button', { name: 'Painel do Mestre' }));
- expect(await screen.findByText('Ferramenta carregada: campanha')).toBeInTheDocument();
- expect(screen.getByRole('link', { name: 'Abrir painel dos mestres' })).toHaveAttribute('href', '/?mestre=1');
- fireEvent.click(screen.getByRole('button', { name: 'Rolagens de campo' }));
- expect(await screen.findByText('Ferramenta carregada: rolagens')).toBeInTheDocument();
- expect(window.location.search).toBe('?master=1');
- fireEvent.click(screen.getByRole('button', { name: 'Dashboard Master' }));
- expect(await screen.findByText('Bianca')).toBeInTheDocument();
+ expect(await screen.findByText('Ferramenta carregada:')).toBeInTheDocument();
+ expect(window.location.search).toBe('?mestre=1');
+ expect(document.title).toBe('Painel do Mestre');
+ expect(screen.queryByRole('heading', {name:'Dashboard Master'})).toBeNull();
 });
 
 test('o autocadastro está disponível para visitantes', async () => {
@@ -89,17 +77,15 @@ test('o autocadastro está disponível para visitantes', async () => {
 });
 
 test('Ordem Paranormal tem fichas, habilidades e acervo separados das ferramentas de Darkness', async () => {
- window.history.replaceState({}, '', '/?master=1');
+ window.history.replaceState({}, '', '/?mestre=1&sistema=ordem');
  sessaoMestre.mockResolvedValue({ nome: 'Proprietário', papel: 'proprietario' });
  listarUsuarios.mockResolvedValue({ usuarios: [], mais: false });
  localStorage.setItem(ORDEM_SHEETS, JSON.stringify([{ id: 'agente-ordem', nome: 'Agente Diana', classe: 'Combatente', nex: 10 }]));
  try {
    render(<App />);
-   fireEvent.click(await screen.findByRole('button', { name: 'Painel do Mestre' }));
-   expect(await screen.findByText('Ferramenta carregada: campanha')).toBeInTheDocument();
-   fireEvent.click(screen.getByRole('button', { name: 'Ordem Paranormal' }));
+   fireEvent.click(await screen.findByRole('button', { name: 'Personagens' }));
    expect(await screen.findByRole('link', { name: /Agente Diana/ })).toHaveAttribute('href', '/?ordem=1&agente=agente-ordem');
-   expect(screen.queryByRole('button', { name: 'Campanhas' })).not.toBeInTheDocument();
+   expect(screen.getByRole('button', { name: 'Campanhas' })).toBeInTheDocument();
    fireEvent.click(screen.getByRole('button', { name: 'Habilidades' }));
    expect(screen.getByRole('heading', { name: 'Habilidades de Ordem Paranormal' })).toBeInTheDocument();
    expect(screen.queryByRole('button', { name: /Rituais/ })).not.toBeInTheDocument();
@@ -145,7 +131,7 @@ test('Ordem Paranormal tem fichas, habilidades e acervo separados das ferramenta
    expect(banner.querySelector('[data-sigil="sangue"]')).toBeInTheDocument();
    expect(banner.querySelector('.ot-vd')).toHaveTextContent('VD380');
    expect(screen.getByRole('region', { name: 'Detalhes da ameaça' }).querySelector('img')).toBeNull();
-   expect(document.querySelector('.master-dashboard-art img')).toHaveAttribute('src', '/ordem-ameacas/criatura-186.webp');
+   expect(screen.getByRole('main').style.getPropertyValue('--ordem-master-sigil')).toContain('ordem-dashboard-fundo.png');
    expect(screen.getByText('1200 | 600 machucado')).toBeInTheDocument();
    expect(screen.getByRole('heading', { name: /TEMPESTADE DE ESPINHOS/ })).toBeInTheDocument();
    fireEvent.click(screen.getByRole('button', { name: 'Fechar ficha' }));
@@ -158,20 +144,20 @@ test('Ordem Paranormal tem fichas, habilidades e acervo separados das ferramenta
    fireEvent.click(screen.getByRole('button', { name: /ácido/ }));
    expect(screen.getByRole('heading', { name: 'ácido' })).toBeInTheDocument();
    expect(screen.getByText(/10d6 pontos de dano químico/)).toBeInTheDocument();
-   fireEvent.click(screen.getByRole('button', { name: 'Darkness' }));
-   expect(await screen.findByText('Ferramenta carregada: campanha')).toBeInTheDocument();
+   fireEvent.click(screen.getByRole('link', { name: 'Darkness' }));
+   expect(await screen.findByText('Ferramenta carregada:')).toBeInTheDocument();
    expect(screen.queryByRole('link', { name: /Agente Diana/ })).not.toBeInTheDocument();
  } finally {
    localStorage.removeItem(ORDEM_SHEETS);
  }
-});
+}, 15000);
 
-test('uma conta de mestre recebe um link para o painel de mestres ao tentar abrir o painel do proprietário', async () => {
+test('o endereço antigo mantém a autenticação antes de abrir o painel', async () => {
  window.history.replaceState({}, '', '/?master=1');
- sessaoMestre.mockResolvedValue({ papel: 'mestre' });
  render(<App />);
- expect(await screen.findByRole('heading', { name: 'Acesso reservado ao proprietário' })).toBeInTheDocument();
- expect(screen.getByRole('link', { name: 'Abrir Painel de Mestre' })).toHaveAttribute('href', '/?mestre=1');
+ expect(await screen.findByText('Acesso do mestre de teste')).toBeInTheDocument();
+ expect(window.location.search).toBe('?mestre=1');
+ expect(screen.queryByText('Ferramenta carregada:')).toBeNull();
 });
 
 test('o novo mestre troca de sistema sem receber as campanhas ou rolagens do proprietário', async () => {

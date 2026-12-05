@@ -14,6 +14,38 @@
   font: 15px/1.5 'Inter', system-ui, sans-serif;
 }
 
+/* The owner directory shares the current dashboard shell and system palette. */
+.master-accounts.master-accounts-embedded {
+  --ma-bg:#000; --ma-panel:#000; --ma-line:#bfa66b55;
+  --ma-text:#fff; --ma-muted:#ddd; --ma-accent:#bfa66b;
+  display:block; min-height:0; width:100%; background:var(--ma-bg);
+}
+.master-accounts.master-accounts-embedded[data-system="ordem"] {
+  --ma-bg:var(--master-backdrop,#0b0708); --ma-panel:#160a0de8;
+  --ma-line:#5c2a30; --ma-text:#fff0ee; --ma-muted:#d2b1b4; --ma-accent:#ff858a;
+}
+.master-accounts-embedded .master-hero {
+  min-height:190px; border:1px solid var(--ma-line); border-radius:3px;
+  background:var(--ma-panel); padding:clamp(20px,3vw,36px);
+}
+.master-accounts-embedded .master-hero h1 { font:400 clamp(30px,3vw,46px)/1.15 Georgia,serif; letter-spacing:normal; }
+.master-accounts-embedded .master-hero img { width:min(30%,220px); opacity:.18; }
+.master-accounts-embedded :is(.master-directory,.master-filters,.master-avatar,.master-pagination button,.master-list-message button) {
+  background:var(--ma-panel); border-color:var(--ma-line); border-radius:3px;
+}
+.master-accounts-embedded :is(.master-role,.master-user-role) { color:var(--ma-accent); border-color:var(--ma-line); border-radius:3px; }
+.master-accounts-embedded .master-filters button { border-radius:2px; }
+.master-accounts-embedded .master-filters button[aria-pressed="true"] {
+  color:var(--ma-text); background:var(--ma-panel); border:1px solid var(--ma-accent); box-shadow:inset 0 -2px var(--ma-accent);
+}
+.master-accounts-embedded .master-users li { border-color:var(--ma-line); }
+.master-accounts-embedded .master-user-role[data-role] { background:var(--ma-panel); color:var(--ma-text); border-color:var(--ma-line); }
+.master-accounts-embedded .master-pagination button:hover:not(:disabled),
+.master-accounts-embedded .master-list-message button:hover { background:var(--ma-panel); border-color:var(--ma-accent); }
+.master-accounts-embedded .master-user-name { min-width:0; overflow-wrap:anywhere; }
+.mestre-page[data-aba="master"] .mestre-layout-com-rolagens { display:block!important; }
+.mestre-page[data-aba="master"] .mestre-rolagens-lateral { display:none; }
+
 .master-accounts *, .master-accounts *::before, .master-accounts *::after { box-sizing: border-box; }
 .master-accounts-with-art { isolation: isolate; }
 .master-dashboard-art {

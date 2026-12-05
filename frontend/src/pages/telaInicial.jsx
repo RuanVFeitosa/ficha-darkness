@@ -55,7 +55,7 @@ export default function TelaInicial({ onNavigate = navegar, inicializar = true, 
       if (mestre) {
         const perfil = await entrarMestre(senha);
         if (!montado.current) return;
-        receber(perfil.nome, undefined, destinoMestre || (perfil.papel === 'proprietario' ? '/?master=1' : '/?mestre=1'));
+        receber(perfil.nome, undefined, destinoMestre || '/?mestre=1');
       } else {
         const perfil = await entrarJogador(senha);
         if (!montado.current) return;

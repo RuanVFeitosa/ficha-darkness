@@ -3,6 +3,7 @@ import DarknessMasterHeader from "../components/mestre/DarknessMasterHeader";
 import { masterSections } from '../constants/masterSections';
 import DarknessEquipment from "../components/mestre/DarknessEquipment";
 import DarknessRulebook from "../components/mestre/DarknessRulebook";
+import MasterAccounts from "../components/mestre/MasterAccounts";
 import { searchMasterSheets } from "../utils/darknessMaster";
 import SystemAbilitiesCatalog from '../components/habilidades/SystemAbilitiesCatalog';
 import RecriacaoRequests from '../components/jogador/RecriacaoRequests';
@@ -571,7 +572,7 @@ const salvarFichaLocal = (fichaId, personagem) => {
   }
 };
 
-const DashboardMestre = ({ usuarioMestre, onAbrirMaster, onSair, abaIntegrada, onNavegar } = {}) => {
+const DashboardMestre = ({ usuarioMestre, onSair, abaIntegrada, onNavegar } = {}) => {
   useEffect(() => {
     const previous = document.body.getAttribute('data-darkness-dashboard');
     document.body.setAttribute('data-darkness-dashboard', 'true');
@@ -613,7 +614,7 @@ const DashboardMestre = ({ usuarioMestre, onAbrirMaster, onSair, abaIntegrada, o
   useState("perfil");
   const [abaLocal, setAbaLocal] = useState(() => {
     const requestedTab = new URLSearchParams(window.location.search).get("aba");
-    return ["animacoes", "campanha", "regras", "ordem"].includes(requestedTab) ? requestedTab : "fichas";
+    return ["animacoes", "campanha", "regras", "ordem", "master"].includes(requestedTab) ? requestedTab : "fichas";
   });
   const integrado = Boolean(onNavegar);
   const aba = integrado ? abaIntegrada : abaLocal;
@@ -3355,7 +3356,7 @@ const DashboardMestre = ({ usuarioMestre, onAbrirMaster, onSair, abaIntegrada, o
 
       {!integrado && <nav className="mestre-tabs" aria-label="Áreas do arquivo do mestre">
         {masterSections.slice(7).filter(({ id }) => id !== 'ordem' || !usuarioMestre).map(({ id, label }) => <button key={id} className={aba === id ? 'ativa' : ''} onClick={() => setAba(id)}>{label}</button>)}
-        {usuarioMestre?.papel === 'proprietario' && <button onClick={onAbrirMaster}>Dashboard Master ↗</button>}
+        {usuarioMestre?.papel === 'proprietario' && <button className={aba === 'master' ? 'ativa' : ''} aria-current={aba === 'master' ? 'page' : undefined} onClick={() => setAba('master')}>Dashboard Master</button>}
         {onSair && <button onClick={onSair}>Sair da conta</button>}
         <button
           className={aba === "campanha" ? "ativa" : ""}
@@ -3857,6 +3858,7 @@ const DashboardMestre = ({ usuarioMestre, onAbrirMaster, onSair, abaIntegrada, o
           {aba === "loja" && <DarknessEquipment fichas={fichasModernas} onGrant={concederEntradaEspiral} />}
           {aba === "habilidades" && <DarknessAbilities fichas={fichasModernas} onGrant={concederEntradaEspiral} />}
           {aba === "regras" && <DarknessRulebook />}
+          {aba === 'master' && usuarioMestre?.papel === 'proprietario' && <MasterAccounts usuarioMestre={usuarioMestre} embedded sistema="darkness" />}
           {aba === "ordem" && (
             <Suspense fallback={<p role="status">Abrindo Ordem Paranormal…</p>}>
               <OrdemRulebook />

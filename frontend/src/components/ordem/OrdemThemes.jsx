@@ -14,8 +14,28 @@ const elementThemes = [
 
 const elementThemeId = key => `elemento-${key}`;
 const elementTexture = key => `url("/ordem-texturas/${key}.jpg")`;
-const findElement = theme => elementThemes.find(item => elementThemeId(item.key) === theme?.id);
+const tenebrisThemes = [{
+  id: 'tenebris-intencao',
+  key: 'intencao',
+  name: 'Intenção',
+  accent: '#ff647e',
+  outline: '#b92a45',
+  surface: '#230409',
+  texture: `radial-gradient(ellipse at 90% 25%, #e000304f, transparent 55%), ${elementTexture('sangue')}`,
+  portrait: '/ordem-elementos/intencao-outro-lado.webp',
+  workspace: '/ordem-elementos/intencao-outro-lado.webp',
+}];
+const findArtworkTheme = theme => tenebrisThemes.find(item => item.id === theme?.id)
+  ?? elementThemes.find(item => elementThemeId(item.key) === theme?.id);
 const findFlag = theme => PRIDE_FLAGS.find(item => item.id === theme?.id);
+
+function ThemeSigil({ artwork, image = artwork.portrait }) {
+  if (!image) return <ElementSymbol element={artwork.key} />;
+  return <span className="os-element-symbol os-tenebris-symbol" style={{
+    '--os-element-image': `url("${image}")`,
+    '--os-element-color': artwork.accent,
+  }} />;
+}
 
 function customColors(theme) {
   return customFlag.colors.map((fallback, index) => {
@@ -25,12 +45,12 @@ function customColors(theme) {
 }
 
 export function ordemThemeStyle(theme) {
-  const element = findElement(theme);
+  const element = findArtworkTheme(theme);
   if (element) return {
     '--os-theme-accent': element.accent,
     '--os-theme-outline': element.outline,
-    '--os-theme-surface': element.surface,
-    '--os-theme-header': `linear-gradient(90deg, #000 15%, ${element.surface}cf 65%, #0009), ${elementTexture(element.key)}`,
+    '--os-theme-backdrop': `linear-gradient(#000b, #000d), ${element.texture ?? elementTexture(element.key)}`,
+    '--os-theme-header': `linear-gradient(90deg, #000 15%, ${element.surface}cf 65%, #0009), ${element.texture ?? elementTexture(element.key)}`,
   };
   const flag = findFlag(theme);
   if (!flag) return undefined;
@@ -45,19 +65,35 @@ export function ordemThemeStyle(theme) {
 }
 
 export function OrdemPortraitTheme({ theme }) {
-  const element = findElement(theme);
+  const element = findArtworkTheme(theme);
   const flag = findFlag(theme);
-  if (!element && !flag) return null;
-  return <div className="os-seal-theme" aria-hidden="true"
-    style={element ? { backgroundImage: elementTexture(element.key) } : undefined}>
-    {flag && <PrideFlag flag={flag} customColors={customColors(theme)} />}
+  return <>
+    {element && <div className={`os-portrait-sigil${element.portrait ? ' os-portrait-sigil-replacement' : ''}`} aria-hidden="true">
+      <ThemeSigil artwork={element} />
+    </div>}
+    {flag && <div className="os-seal-theme" aria-hidden="true">
+      <PrideFlag flag={flag} customColors={customColors(theme)} />
+    </div>}
+    {!element?.portrait && <img className="os-seal-art" src="/ordem-simbolo-retrato.png" alt="" />}
+  </>;
+}
+
+export function OrdemWorkspaceSigil({ theme }) {
+  const element = findArtworkTheme(theme);
+  if (!element) return null;
+  return <div className="os-workspace-sigil" aria-hidden="true">
+    <ThemeSigil artwork={element} image={element.workspace} />
   </div>;
 }
 
 export default function OrdemThemes({ theme, onChange }) {
   const colors = customColors(theme);
-  const [category, setCategory] = useState(() => findFlag(theme) ? 'pride' : 'elements');
-  const activeName = findElement(theme)?.name ?? findFlag(theme)?.name ?? 'Padrão';
+  const [category, setCategory] = useState(() => {
+    if (tenebrisThemes.some(item => item.id === theme?.id)) return 'tenebris';
+    return findFlag(theme) ? 'pride' : 'elements';
+  });
+  const activeName = findArtworkTheme(theme)?.name ?? findFlag(theme)?.name ?? 'Padrão';
+  const artworkThemes = category === 'tenebris' ? tenebrisThemes : elementThemes;
   return <section className="os-theme-settings" aria-labelledby="os-theme-heading">
     <div className="os-work-heading">
       <h2 id="os-theme-heading">Personalização</h2>
@@ -67,15 +103,16 @@ export default function OrdemThemes({ theme, onChange }) {
     <div className="os-work-heading"><h3>Temas da ficha</h3><small>Tema atual: {activeName}</small></div>
     <div className="os-nav os-theme-tabs" role="group" aria-label="Categorias de temas">
       <button type="button" aria-pressed={category === 'elements'} onClick={() => setCategory('elements')}>Elementos de Ordem Paranormal</button>
+      <button type="button" aria-pressed={category === 'tenebris'} onClick={() => setCategory('tenebris')}>Sinos de Tenebris</button>
       <button type="button" aria-pressed={category === 'pride'} onClick={() => setCategory('pride')}>Temas LGBTQIA+</button>
     </div>
-    {category === 'elements' ? <div className="os-theme-options os-element-theme-options">
-      {elementThemes.map(element => {
-        const id = elementThemeId(element.key);
+    {category !== 'pride' ? <div className="os-theme-options os-element-theme-options">
+      {artworkThemes.map(element => {
+        const id = element.id ?? elementThemeId(element.key);
         return <button type="button" key={id} aria-label={element.name} aria-pressed={theme?.id === id}
-          style={{ '--os-element-preview': elementTexture(element.key), '--os-element-accent': element.accent }}
+          style={{ '--os-element-preview': element.texture ?? elementTexture(element.key), '--os-element-accent': element.accent }}
           onClick={() => onChange({ ...theme, id })}>
-          <div className="os-theme-element-art"><ElementSymbol element={element.key} /></div><span>{element.name}</span>
+          <div className="os-theme-element-art"><ThemeSigil artwork={element} /></div><span>{element.name}</span>
         </button>;
       })}
     </div> : <div className="os-theme-options">

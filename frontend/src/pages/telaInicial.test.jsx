@@ -64,14 +64,14 @@ test('código errado do mestre não autoriza nem exibe boas-vindas', async()=>{
  expect(screen.getByRole('alert')).toHaveTextContent('Código de mestre inválido.');
  expect(screen.queryByRole('status')).toBeNull();
 });
-test('o código do proprietário leva ao Dashboard Master', async () => {
+test('o código do proprietário leva direto ao Painel do Mestre', async () => {
  const onNavigate = jest.fn();
  entrarMestre.mockResolvedValue({ nome: 'Proprietário', papel: 'proprietario' });
  render(<TelaInicial inicializar={false} modoInicial="mestre" onNavigate={onNavigate} />);
  fireEvent.change(screen.getByLabelText('Código de mestre'), { target: { value: '12345678' } });
  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'ENTRAR' })));
  act(() => jest.advanceTimersByTime(LOGIN_WELCOME_DURATION));
- expect(onNavigate).toHaveBeenCalledWith('/?master=1');
+ expect(onNavigate).toHaveBeenCalledWith('/?mestre=1');
 });
 test('teclado virtual aceita zeros iniciais, apaga e limita a oito dígitos',()=>{
  render(<TelaInicial inicializar={false}/>);fireEvent.click(screen.getByRole('button',{name:'Teclado numérico'}));

@@ -1,0 +1,94 @@
+.os-inventory {
+  display: grid;
+  gap: 14px;
+}
+
+.os-inventory-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 8px;
+}
+
+.os-inventory-stats > * {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 8px 10px;
+  border-inline-start: 1px solid var(--os-line);
+}
+
+.os-inventory-stats span, .os-inventory-item summary span {
+  color: var(--os-muted);
+  font-size: .8em;
+}
+
+.os-inventory-stats input { max-width: 9ch; }
+
+.os-inventory-counts {
+  width: 100%;
+  border-spacing: 0;
+  text-align: center;
+}
+.os-inventory-counts :is(th, td) { padding: 6px 3px; }
+.os-inventory-counts thead { color: var(--os-accent); }
+.os-inventory-counts th:first-child { text-align: start; }
+.os-inventory [data-over='true'] { color: #ff9d9d; }
+
+.os-inventory :is(.os-inventory-new, .os-inventory-fields, footer) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ordem-sheet .os-inventory .os-inventory-new > button {
+  border-color: var(--os-theme-outline, var(--os-line));
+}
+
+.os-inventory-item {
+  border-block-start: 1px solid var(--os-line);
+}
+.os-inventory-item summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+.os-inventory-item summary span { display: block; margin-block-start: 4px; }
+.os-inventory-item-content { display: grid; gap: 10px; padding-block: 0 10px; }
+.os-inventory-item-content dl { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.os-inventory-item-content dt { color: var(--os-muted); }
+.os-inventory-item-content dd { margin: 0; }
+.os-inventory-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.os-inventory-description strong { color: var(--os-accent); }
+
+.ordem-sheet .os-inventory-editor {
+  box-sizing: border-box;
+  width: min(720px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  color: var(--os-text);
+  background: #151419;
+  border: 1px solid var(--os-theme-outline, #59545e);
+  border-radius: 12px;
+}
+.os-inventory-editor::backdrop { background: #000b; }
+.os-inventory-editor form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(100dvh - 36px);
+}
+.os-inventory-editor :is(header, footer) { padding: 12px 18px; }
+.os-inventory-editor header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--os-line); }
+.os-inventory .os-inventory-editor footer { justify-content: flex-end; border-top: 1px solid var(--os-line); }
+.os-inventory-editor-body { display: grid; gap: 12px; overflow: auto; padding: 16px 18px; }
+.os-inventory .os-inventory-editor .os-inventory-fields { align-items: end; }
+.os-inventory-fields > label { flex: 1 1 125px; }
+.os-inventory-upgrades { display: grid; gap: 8px; border: 1px solid var(--os-line); }
+.os-inventory-upgrades .os-inventory-fields input { flex: 1 1 160px; width: auto; }
+.os-inventory-upgrades > button { justify-self: start; }
+.os-inventory-text { display: grid; gap: 6px; }
+.os-inventory-text textarea { min-height: 110px; resize: vertical; }
+.os-inventory-image { display: flex; align-items: center; gap: 8px; }
+.os-inventory :is(.os-inventory-image, .os-inventory-item-content) img { width: 85px; height: 85px; object-fit: contain; }
+.ordem-sheet .os-inventory-editor .os-inventory-primary {
+  background: var(--os-theme-accent, #ccb9ef);
+  color: #100c15;
+}
