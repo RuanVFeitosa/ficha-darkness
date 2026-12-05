@@ -1,4 +1,4 @@
-import {playerLocomotion,walkingPose} from './playerLocomotion';
+import {playerLocomotion,walkingPose,advanceWalking,normalizeTokenSpeed} from './playerLocomotion';
 
 test('starts smoothly, caps diagonal speed and stops without drifting',()=>{
   const first=playerLocomotion([0,0],[1,1],1/60);
@@ -46,6 +46,18 @@ test('player speed scales movement and remains bounded for invalid settings',()=
  expect(fast.offset[0]).toBeCloseTo(normal.offset[0]*2,10);
  expect(fast.offset[1]).toBeCloseTo(normal.offset[1]*2,10);
  expect(playerLocomotion([0,0],[1,0],1/60,Infinity)).toEqual(playerLocomotion([0,0],[1,0],1/60,1));
- expect(playerLocomotion([0,0],[1,0],1/60,100)).toEqual(playerLocomotion([0,0],[1,0],1/60,5));
+ expect(playerLocomotion([0,0],[1,0],1/60,100)).toEqual(playerLocomotion([0,0],[1,0],1/60,20));
  expect(playerLocomotion(fast.velocity,[0,0],1/60,2)).toEqual({velocity:[0,0],offset:[0,0]});
+});
+
+test('large-map speeds remain available and gait never freezes above the old threshold',()=>{
+ expect(normalizeTokenSpeed(20)).toBe(20);expect(normalizeTokenSpeed(99)).toBe(20);
+ const gait=advanceWalking({speed:0,distance:0},.65,.05,true);
+ expect(gait.speed).toBeGreaterThan(0);expect(gait.distance).toBeGreaterThan(0);
+ expect(gait.distance).toBeLessThanOrEqual(1.26*.05);
+ expect(advanceWalking(gait,20,1/60,true).distance).toBe(gait.distance);
+});
+test('low frame rates do not halve travel speed in large maps',()=>{
+ const run=fps=>{let velocity=[0,0],distance=0;for(let i=0;i<fps;i++){const next=playerLocomotion(velocity,[1,0],1/fps,20);velocity=next.velocity;distance+=next.offset[0];}return distance;};
+ expect(run(10)).toBeCloseTo(run(60),8);
 });

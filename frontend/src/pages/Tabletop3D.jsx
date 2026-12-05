@@ -55,7 +55,7 @@ import {readTokenAnimations} from '../utils/tokenAnimation';
 import { campaignCharacters, tabletopPlayerId, canMoveTacticalToken, tabletopCharacterId, floorMovementTarget } from "../utils/tabletopCharacters";
 import MobileTabletopControls from "../components/tabletop/MobileTabletopControls";
 import { suavizarPoseToken } from "../utils/tokenMotion";
-import {playerLocomotion,walkingPose} from '../utils/playerLocomotion';
+import {playerLocomotion,walkingPose,advanceWalking,normalizeTokenSpeed,adjustTokenSpeed} from '../utils/playerLocomotion';
 import {useReducedTokenMotion} from '../components/tokens/AnimatedTokenArt';
 import { mapCollisionMeshes, mapCollisionPending, collisionSignature, createTokenCollisionWorld, moveTokenWithCollision } from '../utils/tabletopCollision';
 import {tokenAppearance,missingTokenAppearance,olderTokenState,mergeTokenUpdate,mergeTokenSnapshots,tokenTransformCache,mergeDoorStates} from '../utils/tabletopTokenState';
@@ -261,9 +261,7 @@ function Person({person,position,selected,onSelect,onEdit,onPosition,scale=0.35,
     const traveled=walking.last ? Math.hypot(target.position.x-walking.last[0],target.position.z-walking.last[1]) : 0;
     walking.last=[target.position.x,target.position.z];
     const active=playerView && !person.avatar3D?.modelUrl && !dragRef.current && !firstPerson && !sheetOpen && !reducedMotion;
-    const speed=active && traveled<.25 && delta>0 ? Math.min(.8,traveled/delta) : 0;
-    walking.speed+=(speed-walking.speed)*(1-Math.exp(-18*Math.min(delta,.05)));
-    if(active && traveled<.25) walking.distance+=traveled;
+    Object.assign(walking,advanceWalking(walking,traveled,delta,active));
     if(walkRef.current) {
       const pose=walkingPose(walking.distance,walking.speed,active ? 1 : 0);
       walkRef.current.position.y=pose.lift;
@@ -604,9 +602,9 @@ export class SceneBoundary extends Component {
   const [clickMarker,setClickMarker]=useState(null);
   useEffect(()=>{storeTabletopValue('darkness:tabletop:movement-mode',movementMode);setClickDestination(null);setClickMarker(null);},[movementMode,activeMapId,tacticalMode,hudPanel,tokenPanelOpen,examinedClue,quickToken]);
   const finishClickMovement=reason=>{setClickDestination(null);setClickMarker(null);if(reason==='blocked')setNotice('Passagem bloqueada. Escolha outro destino.');};
-  const [tokenSpeed,setTokenSpeed]=useState(()=>{try{return normalizeCameraSpeed(JSON.parse(readTabletopValue('darkness:tabletop:token-speed') || '1'));}catch{return 1;}});
+  const [tokenSpeed,setTokenSpeed]=useState(()=>{try{return normalizeTokenSpeed(JSON.parse(readTabletopValue('darkness:tabletop:token-speed') || '1'));}catch{return 1;}});
   useEffect(()=>{storeTabletopValue('darkness:tabletop:token-speed',JSON.stringify(tokenSpeed));},[tokenSpeed]);
-  useCameraSpeedShortcut(setTokenSpeed,null,!mestre);
+  useCameraSpeedShortcut(setTokenSpeed,null,!mestre,'.tt3 canvas',adjustTokenSpeed);
   const cameraMotionRef=useRef(cameraMotion);
   cameraMotionRef.current=cameraMotion;
   const [cameraSpeed,setCameraSpeed]=useState(()=>{try{return normalizeCameraSpeed(JSON.parse(readTabletopValue(CAMERA_SPEED_KEY) || '1'));}catch{return 1;}});
@@ -1349,7 +1347,7 @@ export class SceneBoundary extends Component {
           {mestre && campaign && <a className="tt3-role" href={cutsceneEditorUrl(campaign,campaign.cenaAtiva?.id,'3d')}>Editor de cutscenes ↗</a>}
           {mestre && <CameraMotionControls value={cameraMotion} onChange={setCameraMotion}/>}          {mestre && <div className="tt3-speed-indicator" title="Ctrl + scroll para ajustar a velocidade da câmera"><span>Velocidade</span><output aria-label="Velocidade da câmera" aria-live="polite">{cameraSpeed.toLocaleString('pt-BR',{maximumFractionDigits:2})}×</output><small>Ctrl + scroll</small></div>}</div></details></>}
           {!mestre && !tacticalMode && !staticScene && view!=="firstPerson" && <PlayerCameraDistance minimum={playerCameraMinimum} value={effectivePlayerDistance} onChange={setPlayerCameraDistance}/>}
-          {!mestre && <><details className="tt3-token-speed"><summary>Velocidade <span>{tokenSpeed.toLocaleString('pt-BR')}×</span></summary><div><label>Velocidade do token<input aria-label="Velocidade do token" type="range" min="0.25" max="5" step="0.25" value={tokenSpeed} onChange={event=>setTokenSpeed(normalizeCameraSpeed(event.target.value))}/></label><small>Ctrl + roda sobre o mapa</small><button type="button" onClick={()=>setTokenSpeed(1)}>Restaurar 1×</button></div></details><span className="tt3-shared-motion" title="Balanço da câmera controlado pelo mestre">Balanço {Math.round(cameraMotion.intensity*100)}% · Mestre</span></>}
+          {!mestre && <><details className="tt3-token-speed"><summary>Velocidade <span>{tokenSpeed.toLocaleString('pt-BR')}×</span></summary><div><label>Velocidade do token<input aria-label="Velocidade do token" type="range" min="0.25" max="20" step="0.25" value={tokenSpeed} onChange={event=>setTokenSpeed(normalizeTokenSpeed(event.target.value))}/></label><small>Ctrl + roda sobre o mapa</small><button type="button" onClick={()=>setTokenSpeed(1)}>Restaurar 1×</button></div></details><span className="tt3-shared-motion" title="Balanço da câmera controlado pelo mestre">Balanço {Math.round(cameraMotion.intensity*100)}% · Mestre</span></>}
           {!mestre && <details className="tt3-token-speed"><summary>Movimento · {movementMode==='click'?'Clique':'WASD'}</summary><div><label>Controle do personagem<select aria-label="Modo de movimentação" value={movementMode} onChange={e=>setMovementMode(e.target.value)}><option value="wasd">WASD · teclado</option><option value="click">Clique · caminhar até o destino</option></select></label><small>{movementMode==='click'?'Clique no chão para caminhar. Um novo clique muda o destino.':'Use WASD para andar. Clicar no mapa não move o personagem.'}</small></div></details>}
           {!mestre && <details className="tt3-token-speed"><summary>Conforto</summary><div><label>Balanço local<select aria-label="Reduzir balanço local" value={motionReduction} onChange={e=>setMotionReduction(Number(e.target.value))}><option value="1">Definido pelo mestre</option><option value="0.5">Reduzir pela metade</option><option value="0">Desligar neste navegador</option></select></label></div></details>}
           {(exploration.audioZones || []).length>0 && <button type="button" className="tt3-spatial-toggle" aria-pressed={Boolean(spatialContext)} onClick={async()=>{
