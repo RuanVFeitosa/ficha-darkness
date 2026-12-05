@@ -1,0 +1,13 @@
+.tt3-mobile-info { position:absolute; z-index:18; top:calc(12px + env(safe-area-inset-top,0px)); left:calc(70px + env(safe-area-inset-left,0px)); right:calc(12px + env(safe-area-inset-right,0px)); max-width:420px; pointer-events:none; color:#f1f1f1; }
+.tt3-mobile-info-heading { display:flex; align-items:center; gap:10px; padding:6px 8px 6px 12px; border:1px solid #ffffff24; border-radius:8px; background:#090c0deb; }
+.tt3-mobile-info-heading>div { flex:1; min-width:0; }
+.tt3-mobile-info-heading strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:600 13px/1.5 Arial,sans-serif; }
+.tt3-mobile-info-heading span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#bfc5c6; font:11px/1.5 Arial,sans-serif; }
+.tt3-mobile-info-heading button { pointer-events:auto; flex:0 0 44px; height:44px; color:#fff; border:1px solid #ffffff30; border-radius:6px; background:#ffffff08; font:18px Arial,sans-serif; }
+.tt3-mobile-touch-help { pointer-events:auto; margin-top:8px; padding:14px; border:1px solid #ffffff30; border-radius:8px; background:#090c0df5; max-height:calc(100dvh - 160px); overflow:auto; overscroll-behavior:contain; }
+.tt3-mobile-touch-help h2 { margin:0 0 12px; font:600 15px Arial,sans-serif; }
+.tt3-mobile-touch-help p { margin:8px 0; color:#ddd; font:12px/1.6 Arial,sans-serif; }
+.tt3-mobile-info-message { margin-top:8px; padding:9px 12px; border:1px solid #ffffff20; border-radius:6px; background:#080808e8; font:12px/1.5 Arial,sans-serif; overflow-wrap:break-word; }
+.tt3-mobile .tt3-toast { display:none!important; }
+.tt3-master .tt3-mobile-info { top:calc(82px + env(safe-area-inset-top,0px)); }
+@media(orientation:landscape) and (max-height:500px) { .tt3-mobile-info { max-width:300px; } .tt3-mobile-info-heading { padding-block:2px; } }
