@@ -34,6 +34,17 @@ export function listarFichasEspiralLocais() {
 export async function listarFichasParaCampanha() {
   const remotas = await listarPersonagens();
   const fichas = new Map(listarFichasEspiralLocais().map(ficha => [ficha.fichaId, ficha]));
+  const prefix='fichaRPG_personagem_';
+  for(let index=0;index<localStorage.length;index+=1) {
+    const key=localStorage.key(index);
+    if(!key?.startsWith(prefix))continue;
+    try {
+      const personagem=JSON.parse(localStorage.getItem(key));
+      if(!personagem?.nome)continue;
+      const fichaId=key.slice(prefix.length);
+      fichas.set(fichaId,{fichaId,sistema:'darkness',personagem});
+    } catch { /* Uma ficha local inválida não oculta as demais. */ }
+  }
   for (const ficha of remotas) {
     const sheet = ficha.personagem || {};
     if (isEspiralSheet(sheet)) {

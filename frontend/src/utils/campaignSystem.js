@@ -6,6 +6,11 @@ export const sheetSystem = sheet => {
 };
 export const systemLabel = system => campaignSystems[system] || campaignSystems.absoluto;
 
+export const campaignAcceptsSheet = (campaign,sheet) => {
+ const campaignType=campaignSystem(campaign),sheetType=sheetSystem(sheet);
+ return campaignType===sheetType || (campaignType!=='ordem' && sheetType!=='ordem');
+};
+
 // Membership remains removable even when the original sheet was deleted or is
 // unavailable on this browser.
 export function campaignSheetOptions(available, campaign) {
@@ -20,7 +25,7 @@ export function campaignSheetOptions(available, campaign) {
   });
  }
  const linked = new Set((campaign?.membros || []).map(member => member.ficha_id));
- return [...options.values()].filter(sheet => linked.has(sheet.fichaId) || sheetSystem(sheet) === campaignSystem(campaign));
+ return [...options.values()].filter(sheet => linked.has(sheet.fichaId) || campaignAcceptsSheet(campaign,sheet));
 }
 
 export const removedCampaignSheets = (campaign, selected) =>

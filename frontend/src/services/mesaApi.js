@@ -8,7 +8,7 @@ import {mergeDoorStates} from '../utils/tabletopTokenState';
 import { normalizeMechanics } from '../utils/specialMechanics';
 import {specialSceneMime} from '../utils/specialSceneMedia';
 import {mapCutsceneSources,persistCutsceneSources} from '../utils/cutscene';
-import { campaignSystems, sheetSystem } from '../utils/campaignSystem';
+import { campaignSystems, sheetSystem, campaignAcceptsSheet } from '../utils/campaignSystem';
 import { criarMesa3DRemota, sessaoMestre } from './masterAccounts';
 
 const colunaAusente = (error, column) => Boolean(error &&
@@ -1580,7 +1580,7 @@ export const registrarRolagem = async (campanhaId, autorNome, rolagem) => {
 export const vincularFicha = async (campanhaId, fichaId, personagem) => {
   if (!supabaseConfigurado || campanhaId === 'demo') {
     const campanha = listarCampanhasDemo().find(item => item.id === campanhaId);
-    if (campanha?.sistema && sheetSystem({ fichaId }) !== campanha.sistema) throw new Error('Esta ficha pertence a outro sistema.');
+    if (campanha?.sistema && !campaignAcceptsSheet(campanha,{fichaId})) throw new Error('Esta ficha pertence a outro sistema.');
   }
   const nome = personagem?.nome || fichaId;
   const hashFicha = Array.from(String(fichaId)).reduce(

@@ -40,3 +40,12 @@ test('ficha Espiral remota é oferecida com o mesmo identificador da cópia loca
   expect(result).toHaveLength(1);
   expect(result[0]).toMatchObject({ fichaId: 'espiral:ana', sistema: 'espiral', personagem: { nome: 'Ana remota' } });
 });
+
+test('inclui Darkness salvo no navegador e prioriza a ficha remota sem duplicar',async()=>{
+ localStorage.setItem('fichaRPG_personagem_123',JSON.stringify({nome:'Alessandra local',fotoPerfil:'portrait.png'}));
+ localStorage.setItem('fichaRPG_personagem_bad','invalid');
+ listarPersonagens.mockResolvedValue([]);
+ expect(await listarFichasParaCampanha()).toEqual([expect.objectContaining({fichaId:'123',sistema:'darkness',personagem:expect.objectContaining({nome:'Alessandra local'})})]);
+ listarPersonagens.mockResolvedValue([{fichaId:'123',personagem:{nome:'Alessandra atual'}}]);
+ const result=await listarFichasParaCampanha();expect(result).toHaveLength(1);expect(result[0].personagem.nome).toBe('Alessandra atual');
+});
