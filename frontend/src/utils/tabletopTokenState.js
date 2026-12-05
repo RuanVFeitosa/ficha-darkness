@@ -1,6 +1,6 @@
 export function tokenAppearance(sheet={},state={}) {
   return {
-    image:state.image ?? sheet.tabletopTokenImage ?? '',
+    image:state.image || sheet.tabletopTokenImage || '',
     portrait:state.portrait ?? sheet.profileImage ?? sheet.fotoPerfil ?? '',
     avatar3D:state.avatar3D !== undefined ? state.avatar3D : sheet.avatar3D || null,
     animation:state.animation ?? sheet.tabletopTokenAnimation,
@@ -19,8 +19,16 @@ export function olderTokenState(incoming,current) {
 
 export function mergeTokenUpdate(current={},incoming) {
   const posicoes={...current.posicoes};
-  Object.entries(incoming.posicoes || {}).forEach(([key,state])=>{posicoes[key]={...posicoes[key],...state};});
+  Object.entries(incoming.posicoes || {}).forEach(([key,state])=>{
+    if(olderTokenState(state,posicoes[key] || {})) return;
+    posicoes[key]={...posicoes[key],...state};
+  });
   return {...current,...incoming,posicoes};
+}
+
+export function mergeTokenSnapshots(current=[],incoming=[]) {
+  const previous=new Map(current.map(token=>[token.id,token]));
+  return incoming.map(token=>mergeTokenUpdate(previous.get(token.id),token));
 }
 
 export function tokenTransformCache(transforms) {

@@ -14,7 +14,7 @@ const CAMERA_PRESETS = {
   detail: { position: [10,8,12], target: [0,0.7,0], fov: 28 },
 };
 
-export default function Camera({view,cameraSpeed=1,allowRightLook=true,characterDistance=null,overShoulder=false,shoulderSide=1,autoFollowMovement=false,rightMouseLook=false,interactionLocked=false,mode="free",followPosition=null,followHeight=0.65,followElevation=0,getFollowPose,sheetFocus=false,getSheetBounds,focusRequest=0,syncedPose=null,onPoseChange,onPoseSample,spawnPose=null,spawnKey="",touchNavigation=false,keyboardFocus=false,cinematicSmoothing=false}) {
+export default function Camera({view,cameraSpeed=1,allowRightLook=true,characterDistance=null,overShoulder=false,shoulderSide=1,autoFollowMovement=false,rightMouseLook=false,interactionLocked=false,mode="free",followPosition=null,followHeight=0.65,followElevation=0,getFollowPose,sheetFocus=false,getSheetBounds,focusRequest=0,syncedPose=null,onPoseChange,onPoseSample,spawnPose=null,spawnKey="",touchNavigation=false,keyboardFocus=false,keyboardNavigation=true,cinematicSmoothing=false}) {
   const {camera,gl,scene}=useThree();
   const controls=useRef();
   const cameraSpeedRef=useRef(1);
@@ -239,7 +239,7 @@ export default function Camera({view,cameraSpeed=1,allowRightLook=true,character
     const isEditable=(target) => target instanceof HTMLElement && (target.isContentEditable || Boolean(target.closest("input, textarea, select, button")));
     const onKeyDown=(event) => {
       const key=event.key.toLowerCase();
-      if(rightMouseLook || !navigationKeys.has(key) || isEditable(event.target) || (keyboardFocus && gl.domElement!==document.activeElement)) return;
+      if(!keyboardNavigation || rightMouseLook || !navigationKeys.has(key) || isEditable(event.target) || (keyboardFocus && gl.domElement!==document.activeElement)) return;
       pressedKeys.current.add(key);
       event.preventDefault();
     };
@@ -251,12 +251,13 @@ export default function Camera({view,cameraSpeed=1,allowRightLook=true,character
     const canvas=gl.domElement;
     if(keyboardFocus)canvas.addEventListener('blur',clearKeys);
     return () => {
+      clearKeys();
       window.removeEventListener("keydown",onKeyDown);
       window.removeEventListener("keyup",onKeyUp);
       window.removeEventListener("blur",clearKeys);
       canvas.removeEventListener('blur',clearKeys);
     };
-  },[gl,keyboardFocus,rightMouseLook]);
+  },[gl,keyboardFocus,rightMouseLook,keyboardNavigation]);
   useEffect(() => {
     if(mode!=="character") {
       characterCameraInitialized.current=false;

@@ -1,4 +1,4 @@
-import {tokenAppearance,missingTokenAppearance,olderTokenState,mergeTokenUpdate,tokenTransformCache,mergeDoorStates} from './tabletopTokenState';
+import {tokenAppearance,missingTokenAppearance,olderTokenState,mergeTokenUpdate,mergeTokenSnapshots,tokenTransformCache,mergeDoorStates} from './tabletopTokenState';
 
 test('mestre e jogador usam a mesma aparência compartilhada acima de preferências locais',()=>{
   const shared={image:'body.png',avatar3D:{modelUrl:'hero.glb'},animation:{enabled:true}};
@@ -34,4 +34,15 @@ test('estado antigo de uma porta não desfaz uma abertura recente nem altera out
 
 test('removed tokens retain their state in the local cache for restoration',()=>{
  expect(tokenTransformCache({hero:{removed:true,x:2,z:3}})).toEqual({hero:{removed:true,x:2,z:3}});
+});
+
+test('camera refresh cannot restore an older hidden token state or lose its appearance',()=>{
+ const current=[{id:'hero',ficha_id:'espiral:ana',posicoes:{map:{revision:20,image:'hero.png',removed:false,x:2}}}];
+ const incoming=[{id:'hero',posicoes:{map:{revision:10,image:'',removed:true,x:0}}}];
+ expect(mergeTokenSnapshots(current,incoming)).toEqual(current);
+ expect(mergeTokenSnapshots(current,[{id:'hero',posicoes:{map:{revision:21,x:3}}}])[0].posicoes.map).toEqual({revision:21,image:'hero.png',removed:false,x:3});
+ expect(mergeTokenSnapshots(current,[])).toEqual([]);
+});
+test('an empty synchronized image does not blank a character with a valid sheet image',()=>{
+ expect(tokenAppearance({tabletopTokenImage:'alessandra.png'},{image:''}).image).toBe('alessandra.png');
 });

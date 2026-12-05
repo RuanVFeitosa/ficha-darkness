@@ -1,3 +1,5 @@
+import {tokenFloorClick} from '../utils/tokenFloorClick';
+import {tokenIsInScene} from '../utils/tokenSceneScope';
 import {placeEncounterToken3D} from '../utils/placeEncounterToken3D';
 import { readTabletopValue, storeTabletopValue, resetTokenCache } from '../services/tabletopBrowserStorage';
 import { listarFichasParaCampanha } from '../services/fichasCampanha';
@@ -56,7 +58,7 @@ import { suavizarPoseToken } from "../utils/tokenMotion";
 import {playerLocomotion,walkingPose} from '../utils/playerLocomotion';
 import {useReducedTokenMotion} from '../components/tokens/AnimatedTokenArt';
 import { mapCollisionMeshes, mapCollisionPending, collisionSignature, createTokenCollisionWorld, moveTokenWithCollision } from '../utils/tabletopCollision';
-import {tokenAppearance,missingTokenAppearance,olderTokenState,mergeTokenUpdate,tokenTransformCache,mergeDoorStates} from '../utils/tabletopTokenState';
+import {tokenAppearance,missingTokenAppearance,olderTokenState,mergeTokenUpdate,mergeTokenSnapshots,tokenTransformCache,mergeDoorStates} from '../utils/tabletopTokenState';
 import { rotacaoToken } from "../utils/tokenOrientation";
 import TokenFlashlight, { FlashlightControls, normalizarLanterna } from "../components/tokens/TokenFlashlight";
 import MediaMigrationPanel from "../components/midia/MediaMigrationPanel";
@@ -170,7 +172,7 @@ function CustomMapStage({onFloor,baseElevation=0}) {
       <planeGeometry args={[2000,2000]}/>
       <shadowMaterial transparent opacity={0.5} depthWrite={false}/>
     </mesh>
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,Number(baseElevation)||0,0]} onClick={onFloor}>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,Number(baseElevation)||0,0]} userData={{tabletopPlacementFloor:true}} onClick={onFloor}>
       <planeGeometry args={[2000,2000]}/>
       <meshBasicMaterial transparent opacity={0} depthWrite={false} side={THREE.DoubleSide}/>
     </mesh>
@@ -296,7 +298,7 @@ function Person({person,position,selected,onSelect,onEdit,onPosition,scale=0.35,
     onEdit?.();
   };
   const safeScale=Math.max(0.01,Math.min(3,Number(scale)||0.35));
-  return <group userData={{tokenInteraction:true}} ref={ref} position={initialPose.current} scale={safeScale} onPointerDown={selectToken} onPointerMove={event=>{if(dragRef.current && Math.hypot(event.clientX-dragRef.current.start[0],event.clientY-dragRef.current.start[1])>=4)clearTimeout(touchTimer.current);drag.move(event);}} onPointerUp={finishPointer} onPointerCancel={finishPointer} onPointerLeave={()=>clearTimeout(touchTimer.current)} onContextMenu={edit}>
+  return <group userData={{tokenInteraction:true}} ref={ref} position={initialPose.current} scale={safeScale} onClick={event=>event.stopPropagation()} onPointerDown={selectToken} onPointerMove={event=>{if(dragRef.current && Math.hypot(event.clientX-dragRef.current.start[0],event.clientY-dragRef.current.start[1])>=4)clearTimeout(touchTimer.current);drag.move(event);}} onPointerUp={finishPointer} onPointerCancel={finishPointer} onPointerLeave={()=>clearTimeout(touchTimer.current)} onContextMenu={edit}>
     {lanterna?.ativa && <TokenFlashlight config={lanterna} aimWithCamera={aimWithCamera} onAim={onAim} scale={safeScale} height={1.1*safeScale}/>}
     <group ref={bodyRef} visible={!firstPerson}><group ref={walkRef}>{person.avatar3D?.modelUrl
       ? <group ref={artRef} rotation={[0,Math.PI+(Number(rotacao)||0)*Math.PI/180,0]} scale={selected ? 1.04 : 1}><RealisticAvatarModel avatar={person.avatar3D}/></group>
@@ -353,7 +355,7 @@ function CustomToken({ token, selected, onSelect, onEdit, baseElevation=0, aimWi
     onSelect(token.id);
     onEdit?.(token.id);
   };
-  return <group visible={!token.uvOnly || canDrag} userData={{tokenInteraction:true,tabletopInstanceId:token.id,tabletopClue:token.uvText ? {title:token.name || 'Pista UV',text:token.uvText} : null}} ref={ref} position={initialPose.current} scale={scale} onPointerDown={selectToken} onPointerMove={event=>{if(dragRef.current && Math.hypot(event.clientX-dragRef.current.start[0],event.clientY-dragRef.current.start[1])>=4)clearTimeout(touchTimer.current);drag.move(event);}} onPointerUp={finishPointer} onPointerCancel={finishPointer} onPointerLeave={()=>clearTimeout(touchTimer.current)} onContextMenu={edit}>
+  return <group visible={!token.uvOnly || canDrag} userData={{tokenInteraction:true,tabletopInstanceId:token.id,tabletopClue:token.uvText ? {title:token.name || 'Pista UV',text:token.uvText} : null}} ref={ref} position={initialPose.current} scale={scale} onClick={event=>event.stopPropagation()} onPointerDown={selectToken} onPointerMove={event=>{if(dragRef.current && Math.hypot(event.clientX-dragRef.current.start[0],event.clientY-dragRef.current.start[1])>=4)clearTimeout(touchTimer.current);drag.move(event);}} onPointerUp={finishPointer} onPointerCancel={finishPointer} onPointerLeave={()=>clearTimeout(touchTimer.current)} onContextMenu={edit}>
 
     {token.lanterna?.ativa && <TokenFlashlight config={token.lanterna} aimWithCamera={aimWithCamera} onAim={onAim} scale={scale} height={tokenHeight*scale*0.65}/>}
     <group ref={artRef}><AnimatedTokenArt unlit={Boolean(token.uvOnly)} image={image} animation={token.animation} id={token.id} width={tokenWidth} height={tokenHeight} selected={selected}/></group>
@@ -501,6 +503,7 @@ export class SceneBoundary extends Component {
   const [selected,setSelected]=useState(0), [positions,setPositions]=useState([]);
   const [view,setView]=useState("room");
   const [masterFocusId,setMasterFocusId]=useState(null);
+  const [masterTokenMovement,setMasterTokenMovement]=useState(false);
   const [masterFocusRequest,setMasterFocusRequest]=useState(0);
   const weatherStorageKey=`darkness_tabletop3d_weather_${campaignCode}`;
   const backgroundStorageKey=`darkness_tabletop3d_backgrounds_${campaignCode}`;
@@ -620,7 +623,8 @@ export class SceneBoundary extends Component {
   const exploration=activeMapData?.exploration || {};
   const visibleAssets=mapAssets.filter(item=>visibleToPlayer(exploration.visibility?.[item.instanceId],playerSheetId,mestre));
   const visiblePerson=id=>!sheetTokenTransforms[id]?.removed && visibleToPlayer(sheetTokenTransforms[id],playerSheetId,mestre);
-  const visibleCustom=token=>!token.removed && visibleToPlayer(token,playerSheetId,mestre);
+  const tokenInScene=token=>tokenIsInScene(token,campaign?.id,campaign?.cenaAtiva?.id || activeMapId,activeMapId);
+  const visibleCustom=token=>tokenInScene(token) && !token.removed && visibleToPlayer(token,playerSheetId,mestre);
   const doorStates=activeMapData?.doorStates || localDoorStates;
   const activeSpawnPoints=activeMapData?.spawnPoints || {};
   const activeBackgroundUrl=activeMapData?.backgroundUrl || localBackgrounds[activeBackgroundKey]?.url || "";
@@ -667,6 +671,7 @@ export class SceneBoundary extends Component {
     const entries=new Map(campaignCharacters(campaign,[...espiralCharacters,...darknessCharacters]).map(character => [character.id,character]));
     (campaign?.tokens || []).filter(token => String(token.ficha_id).startsWith("inimigo:") && !token.removido && (mestre || !token.oculto)).forEach(token => {
       const state=obterEstadoToken3D(token,activeMapId);
+      if(!tokenIsInScene(state,campaign?.id,campaign?.cenaAtiva?.id || activeMapId,activeMapId))return;
       entries.set(token.ficha_id,{id:token.ficha_id,sheet:{name:token.nome || "NPC",occupation:"NPC",profileImage:token.imagem_url,tabletopTokenImage:state?.image || token.imagem_url}});
     });
     return [...entries.values()].map((character,index) => {
@@ -682,7 +687,7 @@ export class SceneBoundary extends Component {
         ...appearance,
         start:[((index%5)-2)*1.35,Math.floor(index/5)*1.35],
       };
-    }).filter(person => person.image || person.avatar3D?.modelUrl);
+    }).map(person=>person.image || person.avatar3D?.modelUrl ? person : {...person,image:person.portrait || "/OAbsoluto.webp"});
   },[campaign,activeMapId,darknessCharacters,espiralCharacters,mestre]);
   const playerCharacterIndex=useMemo(() => {
     if(!tabletopPeople.length) return -1;
@@ -708,22 +713,26 @@ export class SceneBoundary extends Component {
   const appliedSpawnRef=useRef("");
   useEffect(() => {
     const spawn=activeSpawnPoints.tokens;
-    const spawnKey=spawn && activeMapId ? `${activeMapId}:${spawn.x}:${spawn.y}:${spawn.z}` : "";
+    const spawnKey=spawn && activeMapId ? `${campaign?.cenaAtiva?.id || activeMapId}:${spawn.x}:${spawn.y}:${spawn.z}` : "";
     if(!spawnKey || appliedSpawnRef.current===spawnKey) return;
     appliedSpawnRef.current=spawnKey;
     const positionFor=(index) => [
       Number(spawn.x)+(index%4-1.5)*0.72,
       Number(spawn.z)+Math.floor(index/4)*0.72,
     ];
-    const nextPositions=tabletopPeople.map((person,index) => positionFor(index));
+    const nextPositions=tabletopPeople.map((person,index) => {
+      if(person.id.startsWith('inimigo:')) {
+        const shared=campaign?.tokens?.find(token=>token.ficha_id===person.id);
+        const saved=obterEstadoToken3D(shared,activeMapId);
+        return saved && Number.isFinite(saved.x) && Number.isFinite(saved.z)?[saved.x,saved.z]:person.start;
+      }
+      return positionFor(index);
+    });
     actualPositions.current=nextPositions.map(position => [...position]);
     setPositions(nextPositions);
-    setCustomTokens(current => current.map((token,index) => {
-      const [x,z]=positionFor(tabletopPeople.length+index);
-      return {...token,x,z};
-    }));
+
     setNotice("Câmera e tokens posicionados no ponto inicial deste mapa.");
-  },[activeMapId,activeSpawnPoints.tokens,tabletopPeople]);
+  },[activeMapId,activeSpawnPoints.tokens,tabletopPeople,campaign?.cenaAtiva?.id]);
   useEffect(() => {
     const patches=new Map();
     for(const token of campaign?.tokens || []) {
@@ -770,10 +779,12 @@ export class SceneBoundary extends Component {
   useEffect(() => {
     setPositions(previous => tabletopPeople.map((person,index) => {
       const saved=sheetTokenTransforms[person.id];
+      if(person.id.startsWith('inimigo:') && Number.isFinite(saved?.x) && Number.isFinite(saved?.z))return [saved.x,saved.z];
       return previous[index] || (Number.isFinite(saved?.x) && Number.isFinite(saved?.z) ? [saved.x,saved.z] : [...person.start]);
     }));
     actualPositions.current=tabletopPeople.map((person,index) => {
       const saved=sheetTokenTransforms[person.id];
+      if(person.id.startsWith('inimigo:') && Number.isFinite(saved?.x) && Number.isFinite(saved?.z))return [saved.x,saved.z];
       return actualPositions.current[index] || (Number.isFinite(saved?.x) && Number.isFinite(saved?.z) ? [saved.x,saved.z] : [...person.start]);
     });
     setSelected(current => Math.max(0,Math.min(current,Math.max(0,tabletopPeople.length-1))));
@@ -784,7 +795,7 @@ export class SceneBoundary extends Component {
   useEffect(() => {
     const onKeyDown = (event) => {
       if(event.key.toLowerCase() === "h" && !event.target.matches("input, textarea")) setHudHidden(value => !value);
-      if(event.key === "Escape") { setHudPanel(null); setTokenPanelOpen(false); if(mestre && !event.target.closest("input,textarea,select,[contenteditable=true]")) {setMasterFocusId(null);setView(current=>current==="firstPerson" ? "room" : current);} }
+      if(event.key === "Escape") { setHudPanel(null); setTokenPanelOpen(false); if(mestre && !event.target.closest("input,textarea,select,[contenteditable=true]")) {setMasterTokenMovement(false);setMasterFocusId(null);setView(current=>current==="firstPerson" ? "room" : current);} }
     };
     window.addEventListener("keydown",onKeyDown);
     return () => window.removeEventListener("keydown",onKeyDown);
@@ -796,7 +807,7 @@ export class SceneBoundary extends Component {
     const activeMedia=activeTabletopScene({...loadedCampaign,cenaAtiva:scene});
     const activeLink=activeMedia.type==="map" ? activeMedia.media : null;
     const selectedMap=maps.find((map) => map.id === activeLink?.mapa3dId) || (!scene && maps[0]) || null;
-    setCampaign({...loadedCampaign,cenaAtiva:scene});
+    setCampaign(previous=>({...loadedCampaign,tokens:mergeTokenSnapshots(previous?.id===loadedCampaign.id ? previous.tokens : [],loadedCampaign.tokens || []),cenaAtiva:scene}));
     const selectedMapRevision=selectedMap ? `${selectedMap.id || ""}:${selectedMap.atualizadoEm || ""}` : "";
     if(mapAssetsRevisionRef.current !== selectedMapRevision) {
       mapAssetsRevisionRef.current=selectedMapRevision;
@@ -831,7 +842,7 @@ export class SceneBoundary extends Component {
       return;
     }
     if(event?.table==="tokens_mapa" && event.new?.id) {
-      setCampaign(current => current ? {...current,tokens:[...(current.tokens || []).filter(token => token.id!==event.new.id),event.partial ? mergeTokenUpdate(current.tokens?.find(token=>token.id===event.new.id),event.new) : event.new]} : current);
+      setCampaign(current => current ? {...current,tokens:[...(current.tokens || []).filter(token => token.id!==event.new.id),mergeTokenUpdate(current.tokens?.find(token=>token.id===event.new.id),event.new)]} : current);
       return;
     }
     const current=campaignRef.current;
@@ -853,7 +864,7 @@ export class SceneBoundary extends Component {
       climate:demoState.clima3D,
     } : null;
     if(demoState?.rolagens) setCampaign(previous => previous ? {...previous,rolagens:demoState.rolagens} : previous);
-    if(demoState?.tokens) setCampaign(previous => previous ? {...previous,tokens:demoState.tokens} : previous);
+    if(demoState?.tokens) setCampaign(previous => previous ? {...previous,tokens:mergeTokenSnapshots(previous.tokens,demoState.tokens)} : previous);
     if(realtimeState?.maps) setCampaign(previous=>{
       if(!previous) return previous;
       let changed=false;
@@ -1017,7 +1028,7 @@ export class SceneBoundary extends Component {
     setBackgroundUrlInput("");
   };
   useTabletopTokenSync(campaignCode,Boolean(campaign?.id),tokens=>{
-    setCampaign(current=>current && JSON.stringify(current.tokens)!==JSON.stringify(tokens) ? {...current,tokens} : current);
+    setCampaign(current=>current && JSON.stringify(current.tokens)!==JSON.stringify(tokens) ? {...current,tokens:mergeTokenSnapshots(current.tokens,tokens)} : current);
   });
   const publishCustomToken=async(token) => {
     if(!mestre || !campaign?.id) return;
@@ -1034,8 +1045,27 @@ export class SceneBoundary extends Component {
     setCustomTokens(next);
     try { if (!storeTabletopValue(CUSTOM_TOKENS_STORAGE_KEY, JSON.stringify(next))) throw new Error('Armazenamento indisponível'); } catch { setNotice("Não foi possível salvar o token; a imagem pode ser grande demais."); }
   };
+  useEffect(()=>{
+    if(!mestre || !campaign?.id || !activeMapId)return;
+    const legacy=customTokens.filter(token=>!token.sceneId && !token.mapId);
+    if(!legacy.length)return;
+    saveCustomTokens(customTokens.map(token=>!token.sceneId && !token.mapId ? {...token,campaignId:campaign.id,sceneId:campaign.cenaAtiva?.id || activeMapId,mapId:activeMapId}:token));
+  },[mestre,campaign?.id,campaign?.cenaAtiva?.id,activeMapId,customTokens]);
+  const scopedLegacyEncounters=useRef(new Set());
+  useEffect(()=>{
+    if(!mestre || !campaign?.id || !activeMapId)return;
+    for(const token of campaign.tokens || []) {
+      if(!String(token.ficha_id).startsWith('inimigo:'))continue;
+      const state=obterEstadoToken3D(token,activeMapId),key=token.id+':'+activeMapId;
+      if(!state || state.sceneId || scopedLegacyEncounters.current.has(key))continue;
+      scopedLegacyEncounters.current.add(key);
+      salvarEstadoToken3D(token.id,activeMapId,{sceneId:campaign.cenaAtiva?.id || activeMapId,campaignId:campaign.id,mapId:activeMapId}).then(saved=>{
+        if(saved)setCampaign(current=>current?{...current,tokens:(current.tokens || []).map(item=>item.id===saved.id?saved:item)}:current);
+      }).catch(()=>{scopedLegacyEncounters.current.delete(key);setNotice('Não foi possível vincular o NPC à cena. Tente sincronizar novamente.');});
+    }
+  },[mestre,campaign?.id,campaign?.tokens,campaign?.cenaAtiva?.id,activeMapId]);
   const prepareToken = (image, name, animation) => {
-    const token = { id: `token-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, image, animation, name: name || "Token importado", color: "#7a5b78", x: 0, z: 0, elevation: 0, scale: 1 };
+    const token = { id: `token-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, image, animation, campaignId:campaign?.id,sceneId:campaign?.cenaAtiva?.id || activeMapId,mapId:activeMapId, name: name || "Token importado", color: "#7a5b78", x: 0, z: 0, elevation: 0, scale: 1 };
     setPendingToken(token);
     setSelectedToken(null);
     setTokenMode(true);
@@ -1161,7 +1191,7 @@ export class SceneBoundary extends Component {
   const placeShieldEnemy=async(record)=>{
     if(!mestre || !campaign?.id || staticScene) return;
     const position=limitarPosicaoToken(positions[selected] || [Number(activeSpawnPoints.tokens?.x)||0,Number(activeSpawnPoints.tokens?.z)||0]);
-    const {token,state}=await placeEncounterToken3D(campaign.id,record,activeMapId,position,tokenSyncOrigin.current);
+    const {token,state}=await placeEncounterToken3D(campaign.id,record,activeMapId,position,tokenSyncOrigin.current,campaign?.cenaAtiva?.id || activeMapId);
     const id=tabletopCharacterId(token.ficha_id);
     setSheetTokenTransforms(current=>({...current,[id]:{...current[id],...state}}));
     setCampaign(current=>({...current,tokens:[...(current.tokens || []).filter(item=>item.id!==token.id),token]}));
@@ -1273,17 +1303,19 @@ export class SceneBoundary extends Component {
     if (e.delta > 5 || (e.button !== undefined && e.button !== 0) || !e.point) return;
     const target = floorMovementTarget({ mestre, pendingToken, tokenMode, selectedToken, selected, people: tabletopPeople, playerIndex: playerCharacterIndex });
     if (!target) return;
-    const position = limitarPosicaoToken([e.point.x, e.point.z]);
-    const elevation = activeMapName ? e.point.y - (Number(activeSpawnPoints.tokens?.y) || 0) : 0;
+    const floor=tokenFloorClick(e);
+    if(!floor)return;
+    const position = limitarPosicaoToken([floor.x, floor.z]);
+    const elevation = activeMapName ? floor.y - (Number(activeSpawnPoints.tokens?.y) || 0) : 0;
     if (target.kind === 'place') {
-      const placed = { ...pendingToken, x: position[0], z: position[1], elevation };
+      const placed = { ...pendingToken,campaignId:campaign?.id,sceneId:campaign?.cenaAtiva?.id || activeMapId,mapId:activeMapId, x: position[0], z: position[1], elevation };
       saveCustomTokens([...customTokens, placed]);
       setSelectedToken(placed.id); setPendingToken(null);
       setNotice(placed.name + ' inserido.');
     } else if (!mestre) {
       if(movementMode!=="click" || hudPanel || tokenPanelOpen || examinedClue)return;
       if(e.face?.normal?.clone && Math.abs(e.face.normal.clone().transformDirection(e.object.matrixWorld).y)<.55)return;
-      setClickDestination(position);setClickMarker([position[0],e.point.y+.015,position[1]]);
+      setClickDestination(position);setClickMarker([position[0],floor.y+.015,position[1]]);
     } else if (target.kind === 'custom') {
       finishTokenInteraction(target.id, position, true, elevation);
     } else {
@@ -1356,7 +1388,31 @@ export class SceneBoundary extends Component {
         <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g transform="rotate(-35 16 16)"><path d="M12 13h8v14h-8zM10 6h12v5l-2 2h-8l-2-2z"/><path d="M10 6h12M14 18h4"/>{flashlightModeActive(flashlightPerson?.lanterna,'normal') && <path d="M16 1v2M9 1l2 2M23 1l-2 2"/>}</g>{!flashlightModeActive(flashlightPerson?.lanterna,'normal') && <path d="M5 27L27 5"/>}</svg>
       </button>}
 </>);
+  const masterMoveCustom=tokenMode ? customTokens.find(token=>token.id===selectedToken && visibleCustom(token)):null;
+  const masterMovePerson=!tokenMode && tabletopPeople[selected] && visiblePerson(tabletopPeople[selected].id) ? tabletopPeople[selected]:null;
+  const masterMoveTarget=masterMoveCustom || masterMovePerson;
+  const masterMovePosition=masterMoveCustom ? [masterMoveCustom.x,masterMoveCustom.z] : masterMovePerson ? positions[selected] || masterMovePerson.start : null;
+  const lastMasterMoveSave=useRef(0);
+  const moveMasterToken=(position,elevation)=>{
+    if(!mestre || !masterMoveTarget)return;
+    const publish=Date.now()-lastMasterMoveSave.current>180;
+    if(publish)lastMasterMoveSave.current=Date.now();
+    if(masterMoveCustom){
+      const next=customTokens.map(token=>token.id===masterMoveTarget.id?{...token,x:position[0],z:position[1],elevation}:token);
+      if(publish)saveCustomTokens(next);else setCustomTokens(next);
+    } else {
+      setPositions(current=>current.map((value,index)=>index===selected?position:value));
+      const patch={x:position[0],z:position[1],elevation};
+      if(publish)updateSheetToken(masterMoveTarget.id,patch);
+      else setSheetTokenTransforms(current=>({...current,[masterMoveTarget.id]:{...current[masterMoveTarget.id],...patch}}));
+    }
+  };
+  const stopMasterToken=()=>{
+    if(masterMoveCustom)publishCustomToken(masterMoveCustom);
+    else if(masterMovePerson && masterMovePosition)updateSheetToken(masterMovePerson.id,{x:masterMovePosition[0],z:masterMovePosition[1],elevation:Number(sheetTokenTransforms[masterMovePerson.id]?.elevation)||0});
+  };
   const cameraModes=(<><div className="tt3-camera-dock" aria-label="Modos de câmera">
+        {mestre && <button type="button" disabled={!masterMoveTarget || tacticalMode || Boolean(staticScene)} aria-pressed={masterTokenMovement} onClick={()=>{setMasterTokenMovement(value=>!value);setMasterFocusId(null);if(view==="firstPerson")setView("room");}} title="WASD controla o token selecionado mantendo a câmera livre">Mover token · WASD</button>}
         {mestre && masterFocusId && <button type="button" onClick={()=>{setMasterFocusId(null);if(view==="firstPerson")setView("room");setNotice("Câmera livre. Use WASD para navegar pela cena.");}} title="Sair do foco do token · Esc">Câmera livre · Esc</button>}
         <button type="button" title="Trocar ombro · V" aria-label="Trocar ombro da câmera" onClick={()=>setShoulderSide(value=>-value)}>Ombro {shoulderSide===1 ? "direito" : "esquerdo"} · V</button>
         {[['room','Cena'],['cinema','Cinema'],['panorama','Panorâmica'],['detail','Detalhe'],['firstPerson','Primeira pessoa']].map(([id,label]) => <button type="button" key={id} disabled={id==="firstPerson" && (mestre ? !tabletopPeople.length : playerCharacterIndex<0)} aria-pressed={!tacticalMode && view===id} onClick={() => {if(mestre)setMasterFocusId(id==="firstPerson" ? (tabletopPeople[selected] || tabletopPeople[0])?.id : null);setTacticalMode(false);setView(id);}}>{label}</button>)}
@@ -1386,7 +1442,7 @@ export class SceneBoundary extends Component {
     </section>
     <footer className="tt3-weather-footer"><button type="button" className="tt3-primary" disabled={savingWeather} onClick={() => persistWeather()}>{savingWeather ? "Sincronizando…" : "Aplicar clima improvisado"}</button></footer>
   </div>);
-  const renderShieldFlashlight = () => (<div className="tt3-drawer-content tt3-flashlight-panel"><div className="tt3-light-intro"><span>ILUMINAÇÃO</span><h3>Lanterna</h3><p>Controle a luz de cada personagem no cenário.</p></div>{mestre && <label className="tt3-light-target">Personagem ou NPC<select aria-label="Token da lanterna" value={flashlightPerson?.id || ""} onChange={event => setFlashlightTarget(event.target.value)}>{flashlightCandidates.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>}{flashlightPerson ? <FlashlightControls uvAllowed={sheetTokenTransforms[flashlightPerson.id]?.uvPermitida!==false} value={flashlightPerson.lanterna} onChange={changeFlashlight}/> : <p>Nenhum token disponível no mapa.</p>}{mestre && <PlayerUVControls players={tabletopPeople.filter(person=>!person.id.startsWith("inimigo:")).map(person=>({id:person.id,name:person.name,state:sheetTokenTransforms[person.id]}))} onChange={updateSheetToken}/>} {mestre && <UVClueControls onSync={()=>customTokens.filter(token=>token.uvOnly).forEach(publishCustomToken)} clues={customTokens.filter(token=>token.uvOnly)} onCreate={prepareUVClue} onEdit={id=>{setSelectedToken(id);setTokenMode(true);setTokenPanelOpen(true);setHudPanel(null);}} onRemove={id=>saveCustomTokens(customTokens.filter(token=>token.id!==id))}/>}</div>);
+  const renderShieldFlashlight = () => (<div className="tt3-drawer-content tt3-flashlight-panel"><div className="tt3-light-intro"><span>ILUMINAÇÃO</span><h3>Lanterna</h3><p>Controle a luz de cada personagem no cenário.</p></div>{mestre && <label className="tt3-light-target">Personagem ou NPC<select aria-label="Token da lanterna" value={flashlightPerson?.id || ""} onChange={event => setFlashlightTarget(event.target.value)}>{flashlightCandidates.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>}{flashlightPerson ? <FlashlightControls uvAllowed={sheetTokenTransforms[flashlightPerson.id]?.uvPermitida!==false} value={flashlightPerson.lanterna} onChange={changeFlashlight}/> : <p>Nenhum token disponível no mapa.</p>}{mestre && <PlayerUVControls players={tabletopPeople.filter(person=>!person.id.startsWith("inimigo:")).map(person=>({id:person.id,name:person.name,state:sheetTokenTransforms[person.id]}))} onChange={updateSheetToken}/>} {mestre && <UVClueControls onSync={()=>customTokens.filter(token=>tokenInScene(token) && token.uvOnly).forEach(publishCustomToken)} clues={customTokens.filter(token=>token.uvOnly)} onCreate={prepareUVClue} onEdit={id=>{setSelectedToken(id);setTokenMode(true);setTokenPanelOpen(true);setHudPanel(null);}} onRemove={id=>saveCustomTokens(customTokens.filter(token=>token.id!==id))}/>}</div>);
   const renderNativeScene = () => (<div className="tt3-drawer-content"><p className="tt3-kicker">Cena ativa</p><h3>{activeSceneName}</h3><p>{activeMapName ? `Mapa: ${activeMapName}` : "Esta cena ainda não possui um mapa 3D vinculado."}</p><div className="tt3-scene-stats"><span><strong>{tabletopPeople.length + customTokens.length}</strong> participantes</span><span><strong>{mapAssets.length}</strong> assets</span><span><strong>{weather.preset === "noite" ? "Noite" : "Dia"}</strong> luz</span></div><div className="tt3-scene-browser">{(campaign?.cenas || []).map((scene,index) => {const maps=sceneMaps(scene);const active=scene.id===campaign?.cenaAtiva?.id;return <article key={scene.id} className={active ? "active" : ""}><button type="button" className="tt3-scene-choice" disabled={!mestre || switchingScene} onClick={() => scene.cenaEspecial?.cutscene && isSpecialSceneAvailable(scene) ? switchScene(scene,null,null,true) : switchScene(scene,(scene.imagensCena || []).length ? null : maps[0]?.link || null,(scene.imagensCena || [])[0] || null)}><small>CENA {String(index+1).padStart(2,"0")}</small><strong>{scene.nome}</strong><span>{maps.length ? `${maps.length} mapa(s) 3D` : "Sem mapa 3D"}</span></button>{isSpecialSceneAvailable(scene) && <button type="button" disabled={!mestre || switchingScene} onClick={()=>switchScene(scene,null,null,true)}>Apresentar cena especial</button>}{maps.length>0 && <div>{maps.map(({link,map}) => <button type="button" key={link.id} className={active && map.id===activeMapId ? "active" : ""} disabled={!mestre || switchingScene} onClick={() => switchScene(scene,link)}>{map.nome}</button>)}</div>}{(scene.imagensCena || []).length>0 && <div>{scene.imagensCena.map(image => <button type="button" key={image.id} className={active && staticScene?.id===image.id ? "active" : ""} disabled={!mestre || switchingScene} onClick={() => switchScene(scene,null,image)}>{image.nome || "Cena estática"}</button>)}</div>}</article>;})}{!(campaign?.cenas || []).length && <p>Nenhuma cena cadastrada nesta campanha.</p>}</div>{!mestre && <small className="tt3-scene-sync-note">A troca de cena é controlada pelo mestre e sincronizada automaticamente.</small>}<button type="button" className="tt3-primary" onClick={() => {setPositions(tabletopPeople.map(person => [...person.start]));setNotice("Personagens nas posições iniciais.");}}>Reiniciar posições</button></div>);
   const renderNativeBackground = () => (<div className="tt3-drawer-content tt3-background-panel">
           <p>Adicione uma imagem panorâmica ou uma fotografia de floresta, cidade ou outro ambiente para preencher o horizonte deste mapa.</p>
@@ -1408,7 +1464,7 @@ export class SceneBoundary extends Component {
   const renderNativeTokens = () => (<aside className="tt3-token-panel tt3-token-inspector" aria-label="Importar e ajustar token">
         <header><div><span>PERSONAGEM / AJUSTES NO TABULEIRO</span><strong>{editableTokenData ? editableTokenData.name : "Adicionar token"}</strong></div><button type="button" onClick={() => setTokenPanelOpen(false)} aria-label="Fechar">×</button></header>
         <div className="tt3-token-inspector-body">
-        {mestre && [...tabletopPeople.filter(person=>sheetTokenTransforms[person.id]?.removed).map(person=>({...person,fromSheet:true})),...customTokens.filter(token=>token.removed)].map(token=><button type="button" key={token.id} onClick={()=>{if(token.fromSheet)updateSheetToken(token.id,{removed:false});else saveCustomTokens(customTokens.map(item=>item.id===token.id?{...item,removed:false}:item));}}>Recolocar na mesa: {token.name}</button>)}
+        {mestre && [...tabletopPeople.filter(person=>sheetTokenTransforms[person.id]?.removed).map(person=>({...person,fromSheet:true})),...customTokens.filter(token=>tokenInScene(token) && token.removed)].map(token=><button type="button" key={token.id} onClick={()=>{if(token.fromSheet)updateSheetToken(token.id,{removed:false});else saveCustomTokens(customTokens.map(item=>item.id===token.id?{...item,removed:false}:item));}}>Recolocar na mesa: {token.name}</button>)}
 
         {editableTokenData && <div className="tt3-token-transform">
           <div className="tt3-token-overview">{editableTokenData.image ? <img src={editableTokenData.image} alt={`Token de ${editableTokenData.name || 'personagem'}`}/> : <span aria-hidden="true">◇</span>}<div><strong>{editableTokenData.name || 'Personagem'}</strong><small>{editableTokenData.fromSheet ? 'Vinculado à ficha do personagem' : 'Token personalizado da cena'}</small><p>Ajustes aplicados diretamente no tabuleiro.</p></div></div>
@@ -1475,7 +1531,7 @@ export class SceneBoundary extends Component {
           fallback={<div className="tt3-fallback">Seu navegador não oferece suporte a WebGL.</div>}
         >
           <TabletopResolutionLimit/>
-          <Camera rightMouseLook={!mestre && movementMode==="click"} overShoulder shoulderSide={shoulderSide} touchNavigation={mobile && !mestre} characterDistance={mestre ? null : effectivePlayerDistance} allowRightLook={mestre} cameraSpeed={mestre ? cameraSpeed : 1}
+          <Camera keyboardNavigation={!mestre || !masterTokenMovement || tacticalMode} rightMouseLook={!mestre && movementMode==="click"} overShoulder shoulderSide={shoulderSide} touchNavigation={mobile && !mestre} characterDistance={mestre ? null : effectivePlayerDistance} allowRightLook={mestre} cameraSpeed={mestre ? cameraSpeed : 1}
             view={view}
             interactionLocked={draggingToken || Boolean(staticScene) || tacticalMode || Boolean(examinedClue) || Boolean(quickToken)}
             mode={mestre ? (masterFocusId ? "character" : "free") : hudPanel==="sheet" && !hudHidden ? "character" : movementMode==="click" ? "character" : playerCameraMode}
@@ -1504,6 +1560,11 @@ export class SceneBoundary extends Component {
           <HandheldCameraMotion key={activeMapId} {...localCameraMotion(cameraMotionForViewer(cameraMotion,mestre),mestre?1:motionReduction)}
             walking={!mestre && playerCameraMode==='character' && !staticScene && !tacticalMode && !hudPanel && !tokenPanelOpen && !draggingToken}
             getWalkingPosition={() => renderedTokenPoses.current.get(tabletopPeople[playerCharacterIndex]?.id)?.position || playerFollowPosition}/>
+          {mestre && <PlayerTokenNavigation key={'master:'+activeMapId+':'+masterMoveTarget?.id} movementMode="wasd" destination={null} collision speed={tokenSpeed}
+            enabled={masterTokenMovement && Boolean(masterMoveTarget) && !tacticalMode && !staticScene && !hudPanel && !tokenPanelOpen && !draggingToken && !quickToken}
+            position={masterMovePosition} elevation={Number(masterMoveCustom?.elevation ?? sheetTokenTransforms[masterMovePerson?.id]?.elevation)||0}
+            baseElevation={Number(activeSpawnPoints.tokens?.y)||0} scale={masterMoveCustom?.scale || sheetTokenTransforms[masterMovePerson?.id]?.scale || .35}
+            onMove={moveMasterToken} onStop={stopMasterToken}/>}
           <PlayerTokenNavigation movementMode={movementMode} destination={clickDestination} onDestinationEnd={finishClickMovement} speed={tokenSpeed} key={activeMapId} collision={!tacticalMode} elevation={Number(sheetTokenTransforms[tabletopPeople[playerCharacterIndex]?.id]?.elevation)||0} baseElevation={Number(activeSpawnPoints.tokens?.y)||0} scale={sheetTokenTransforms[tabletopPeople[playerCharacterIndex]?.id]?.scale} collisionController={playerCollisionController} enabled={!tacticalMode && !staticScene && !mestre && playerCharacterIndex>=0 && !hudPanel && !tokenPanelOpen && !draggingToken && !examinedClue && !quickToken} cameraRelative={!tacticalMode} position={playerFollowPosition} onMove={movePlayerToken} onStop={() => {if(playerCharacterIndex>=0 && playerFollowPosition) updateSheetToken(tabletopPeople[playerCharacterIndex].id,{x:playerFollowPosition[0],z:playerFollowPosition[1],elevation:Number(sheetTokenTransforms[tabletopPeople[playerCharacterIndex]?.id]?.elevation)||0});}}/>
           <WeatherEnvironment weather={renderedWeather}/>
           <PanoramaBackground url={activeBackgroundUrl}/>
@@ -1535,9 +1596,9 @@ export class SceneBoundary extends Component {
       {!mestre && !hudPanel && !mechanicsOpen && !mobileMenu && <SurvivalIndicators campaign={campaign} playerId={routeParams.get("vinculo") || (routeParams.get('sistema')==='espiral' ? `espiral:${playerSheetId}` : playerSheetId)} compact/>}
 
       {mestre && <div className="tt3-cast-bar" aria-label="Personagens na cena">
-        <div className="tt3-cast-heading"><span>EM CENA</span><b>{tabletopPeople.filter(person=>!sheetTokenTransforms[person.id]?.removed).length+customTokens.filter(token=>!token.removed).length}</b></div>
-        {tabletopPeople.map((person,index) => !sheetTokenTransforms[person.id]?.removed && <button type="button" key={person.id} aria-pressed={!tokenMode && selected===index} onClick={() => {setSelected(index);setTokenMode(false);setSelectedToken(null);if(mestre){setMasterFocusId(person.id);setMasterFocusRequest(value=>value+1);setTacticalMode(false);}}} onContextMenu={event => {event.preventDefault();setSelected(index);setTokenMode(false);setSelectedToken(null);setQuickToken({kind:"person",id:person.id});setHudPanel(null);}} title={`${person.name} · ${person.role} · botão direito para editar`}><i style={{backgroundColor:person.color,backgroundImage:person.image ? `url("${person.image}")` : undefined}}/><span>{person.name}</span></button>)}
-        {customTokens.filter(token=>!token.removed && (mestre || !token.uvOnly)).map(token => <button type="button" key={token.id} aria-pressed={tokenMode && selectedToken===token.id} onClick={() => {setTokenMode(true);setPendingToken(null);setSelectedToken(token.id);if(mestre){setMasterFocusId(token.id);setMasterFocusRequest(value=>value+1);setTacticalMode(false);}}} onContextMenu={event => {event.preventDefault();setTokenMode(true);setPendingToken(null);setSelectedToken(token.id);setQuickToken({kind:"custom",id:token.id});setHudPanel(null);}} title={`Token · ${token.name} · botão direito para editar`}><i style={{backgroundColor:token.color || "#7a5b78",backgroundImage:token.image ? `url("${token.image}")` : undefined}}/><span>{token.name}</span></button>)}
+        <div className="tt3-cast-heading"><span>EM CENA</span><b>{tabletopPeople.filter(person=>!sheetTokenTransforms[person.id]?.removed).length+customTokens.filter(token=>tokenInScene(token) && !token.removed).length}</b></div>
+        {tabletopPeople.map((person,index) => !sheetTokenTransforms[person.id]?.removed && <button type="button" key={person.id} aria-pressed={!tokenMode && selected===index} onClick={() => {setSelected(index);setTokenMode(false);setSelectedToken(null);if(mestre && !masterTokenMovement){setMasterFocusId(person.id);setMasterFocusRequest(value=>value+1);setTacticalMode(false);}}} onContextMenu={event => {event.preventDefault();setSelected(index);setTokenMode(false);setSelectedToken(null);setQuickToken({kind:"person",id:person.id});setHudPanel(null);}} title={`${person.name} · ${person.role} · botão direito para editar`}><i style={{backgroundColor:person.color,backgroundImage:person.image ? `url("${person.image}")` : undefined}}/><span>{person.name}</span></button>)}
+        {customTokens.filter(token=>!token.removed && (mestre || !token.uvOnly)).map(token => <button type="button" key={token.id} aria-pressed={tokenMode && selectedToken===token.id} onClick={() => {setTokenMode(true);setPendingToken(null);setSelectedToken(token.id);if(mestre && !masterTokenMovement){setMasterFocusId(token.id);setMasterFocusRequest(value=>value+1);setTacticalMode(false);}}} onContextMenu={event => {event.preventDefault();setTokenMode(true);setPendingToken(null);setSelectedToken(token.id);setQuickToken({kind:"custom",id:token.id});setHudPanel(null);}} title={`Token · ${token.name} · botão direito para editar`}><i style={{backgroundColor:token.color || "#7a5b78",backgroundImage:token.image ? `url("${token.image}")` : undefined}}/><span>{token.name}</span></button>)}
       </div>}
 
       {!mobilePlayer && normalFlashlight}

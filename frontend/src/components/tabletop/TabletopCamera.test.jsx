@@ -110,3 +110,14 @@ test('mouse-look mode does not translate the camera with WASD even in free view'
  fireEvent.keyDown(window,{key:'w'});for(let i=0;i<30;i++)frame(1/60);fireEvent.keyUp(window,{key:'w'});
  expect(mockCamera.position.toArray()).toEqual(before);
 });
+
+test('token keyboard mode releases held camera keys and keeps the free camera stationary',()=>{
+ const {rerender}=render(<TabletopCamera mode="free" view="room"/>);
+ fireEvent.keyDown(window,{key:'w'});
+ rerender(<TabletopCamera keyboardNavigation={false} mode="free" view="room"/>);
+ const before=mockCamera.position.toArray();
+ for(let i=0;i<30;i++)frame(1/60);
+ fireEvent.keyDown(window,{key:'d'});for(let i=0;i<30;i++)frame(1/60);
+ expect(mockCamera.position.toArray()).toEqual(before);
+ fireEvent.keyUp(window,{key:'w'});fireEvent.keyUp(window,{key:'d'});
+});
