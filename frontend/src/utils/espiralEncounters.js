@@ -1,7 +1,9 @@
-import { isProtocolSheet, protocolDefenses, freshProtocolSheet, protocolPool, resolveProtocolRoll } from '../data/protocoloDarkness';
+import {resolveOpposition} from './opposition';
+import { isProtocolSheet, protocolDefenses, freshProtocolSheet } from '../data/protocoloDarkness';
 import { ATTRIBUTES, RESOURCES, freshSheet, integrityMax, resolveRoll } from '../data/espiral';
 
-export const ESPIRAL_ENCOUNTERS_KEY = 'espiral:encounters:v1';
+import { ESPIRAL_ENCOUNTERS_KEY } from '../services/encounterImages';
+export { ESPIRAL_ENCOUNTERS_KEY };
 export const ESPIRAL_ENCOUNTERS_CHANGED = 'espiral:encounters-changed';
 
 export function espiralEncounterForTabletop(record) {
@@ -43,7 +45,9 @@ export function readEspiralEncounters(storage, storageKey = ESPIRAL_ENCOUNTERS_K
   if (!raw) return [];
   const data = JSON.parse(raw);
   if (data.version !== 1 || !Array.isArray(data.records) || data.records.some(record => !record?.id || record.version !== 1 || record.sistema !== 'espiral')) {
-    throw new Error('O arquivo de encontros ESPIRAL é inválido. Os dados foram preservados.');
+    const error = new Error('O arquivo de encontros ESPIRAL é inválido. Os dados foram preservados.');
+    error.name = 'InvalidEncounterArchive';
+    throw error;
   }
   return data.records.map(normalizeEspiralEncounter);
 }
@@ -76,25 +80,7 @@ export function writeEspiralEncounter(
     records: next
   });
 
-  try {
-    storage.setItem(storageKey, serialized);
-  } catch (error) {
-    console.error(
-      "[Darkness] Falha ao salvar encontros:",
-      error
-    );
-
-    console.error("[Darkness] Diagnóstico:", {
-      errorName: error.name,
-      storageKey,
-      encounters: next.length,
-      totalKB: (
-        new Blob([serialized]).size / 1024
-      ).toFixed(2),
-    });
-
-    throw error;
-  }
+  storage.setItem(storageKey, serialized);
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(
@@ -112,8 +98,10 @@ export function rollEspiralEncounter(sheet, attribute, resource, difficulty, die
   const count = 1 + normalized.resources[resource];
   const pressure = normalized.pressure + (resource === 'Controle Mental' && normalized.sanity === 0 ? 1 : 0);
   if (isProtocolSheet(normalized)) {
-    const pool = protocolPool({ count, pressure });
-    return { ...resolveProtocolRoll(Array.from({ length: pool.count }, () => die(sides)), Array.from({ length: pool.pressure }, () => die(6)), sides, Math.round(bounded(difficulty, 1, 5))), label: `${ATTRIBUTES[attribute].name} + ${resource}`, sides };
+    const config=typeof difficulty==='object'&&difficulty ? difficulty : {};
+    const oppositionDice={capacity:{sides,value:die(sides)},opposition:{sides:config.opposition||6,value:die(config.opposition||6)}};
+    for(const key of ['impulse','tension'])if(config[key])oppositionDice[key]={sides:config[key],value:die(config[key])};
+    return {...resolveOpposition(oppositionDice),label:ATTRIBUTES[attribute].name+' · '+resource,sides};
   }
   return { ...resolveRoll(Array.from({ length: count }, () => die(sides)), Array.from({ length: pressure }, () => die(6)), sides, bounded(difficulty, 1, 30)), label: `${ATTRIBUTES[attribute].name} + ${resource}`, sides };
 }

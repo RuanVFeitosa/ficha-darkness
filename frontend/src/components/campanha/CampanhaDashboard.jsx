@@ -1,3 +1,4 @@
+import { darknessTabletopEnabled } from '../../tabletop/entry';
 import ProtocolLogo from '../ui/ProtocolLogo';
 import SceneMedia from '../tabletop/SceneMedia';
 import '../../styles/TabletopWorkspace.css';
@@ -881,6 +882,8 @@ const CampanhaDashboard = ({ mestreId, sistemaPainel, permite3D = !mestreId } = 
             Editar mapas
           </a>}
           <a href={urlTabletopCampanha(campanha)}>{isOrdem ? 'Abrir mesa 2D de Ordem' : 'Abrir tabletop'}</a>
+          {darknessTabletopEnabled && !isOrdem &&
+            <a href={'/?' + new URLSearchParams({ campanha: campanha.codigo, papel: 'mestre', tabletop: 'darkness', sistema: campaignSystem(campanha) })}>Darkness Tabletop</a>}
           <button type="button" onClick={async () => {
             const codigo = campanha.codigo;
             const url = new URL('/', window.location.origin);

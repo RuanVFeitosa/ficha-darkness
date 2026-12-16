@@ -1,8 +1,5 @@
 import book from '../data/ordemRulebook.json';
-import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
-
-export const STORAGE_KEY = 'ordem:fichas:v1';
-const COMPRESSED_PREFIX = 'lz16:';
+export { readOrdemSheets, writeOrdemSheets, STORAGE_KEY } from './ordemStorage';
 export const attributes = {
   AGI: 'Agilidade', FOR: 'Força', INT: 'Intelecto', PRE: 'Presença', VIG: 'Vigor',
 };
@@ -18,27 +15,19 @@ export const skills = Object.entries({
 });
 
 export const resources = { pv: 'Pontos de vida', san: 'Sanidade', pe: 'Pontos de esforço' };
+export const determinationGrowth = { Combatente: 3, Especialista: 4, Ocultista: 5 };
+export const experienceLevel = sheet => sheet.level ?? Math.max(1, Math.min(20, Math.floor(sheet.nex / 5) + Number(sheet.nex === 99)));
+export const progressionNex = sheet => sheet.horrorRules?.experience
+  ? (experienceLevel(sheet) === 20 ? 99 : experienceLevel(sheet) * 5)
+  : sheet.nex;
+
+export function initialDetermination(sheet) {
+  const growth = determinationGrowth[sheet.classe];
+  const level = progressionNex(sheet) === 99 ? 20 : Math.max(1, Math.floor(progressionNex(sheet) / 5));
+  const max = growth ? growth * (level + 1) + sheet.attributes.PRE * level : 0;
+  return { max, current: max, temp: 0 };
+}
 export const ordemId = () => window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-export function readOrdemSheets() {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  const json = stored?.startsWith(COMPRESSED_PREFIX)
-    ? decompressFromUTF16(stored.slice(COMPRESSED_PREFIX.length))
-    : stored;
-  if (stored && json === null) throw new Error('Não foi possível ler as fichas salvas.');
-  const saved = JSON.parse(json);
-  return Array.isArray(saved) ? saved : [];
-}
-
-export function writeOrdemSheets(sheets) {
-  const json = JSON.stringify(sheets);
-  try {
-    localStorage.setItem(STORAGE_KEY, json);
-  } catch (error) {
-    if (error?.name !== 'QuotaExceededError') throw error;
-    localStorage.setItem(STORAGE_KEY, COMPRESSED_PREFIX + compressToUTF16(json));
-  }
-}
 
 export function newOrdemSheet() {
   return {
@@ -46,7 +35,7 @@ export function newOrdemSheet() {
     nome: '', jogador: '', origem: '', classe: '', trilha: '', afinidade: '', nex: 5, limitePe: 1,
     attributes: Object.fromEntries(Object.keys(attributes).map(key => [key, 1])),
     resources: Object.fromEntries(Object.keys(resources).map(key => [key, { current: 0, max: 0, temp: 0 }])),
-    skills: {}, attacks: [], defenseBonus: 0, displacement: 9,
+    skills: {}, attacks: [], counters: [], defenseBonus: 0, displacement: 9,
     rituals: [], inventory: [], abilities: [], conditions: '', notes: '',
   };
 }
@@ -92,10 +81,15 @@ export const rituals = ritualHeadings.flatMap(([heading, title, elements], index
   }));
 });
 
-export function rollOrdemTest(attribute, diceBonus, bonus, random = Math.random) {
+export function ordemTestPool(attribute, diceBonus) {
   const pool = attribute + diceBonus;
   const lowest = pool < 1;
   const count = lowest ? (attribute || 2) + Math.abs(diceBonus) : pool;
+  return { lowest, count };
+}
+
+export function rollOrdemTest(attribute, diceBonus, bonus, random = Math.random) {
+  const { lowest, count } = ordemTestPool(attribute, diceBonus);
   const dice = Array.from({ length: count }, () => 1 + Math.floor(random() * 20));
   const chosen = lowest ? Math.min(...dice) : Math.max(...dice);
   return { dice, chosen, bonus, total: chosen + bonus, lowest };

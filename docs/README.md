@@ -10,5 +10,3 @@
 - [Arquivos e mídia](ARQUIVOS_R2.md)
 - [Publicação do tabletop](PUBLICACAO_TABLETOP.md)
 - [Tarefas de infraestrutura](TODO.md)
-
-Capturas e registros antigos ficam em [archive/development](../archive/development/README.md).

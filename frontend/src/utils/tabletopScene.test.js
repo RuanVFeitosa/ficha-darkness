@@ -40,6 +40,6 @@ test('cutscene ativa sem URL de mídia abre uma cena especial; projeto desativad
 });
 
 test('nova apresentação recebe identificação para reiniciar a cutscene nos espectadores',()=>{
- expect(newSpecialPresentationId()).toMatch(/^especial:d+-[a-z0-9]+$/);
+ expect(newSpecialPresentationId()).toMatch(/^especial:\d+-[a-z0-9]+$/);
  expect(newSpecialPresentationId()).not.toBe(newSpecialPresentationId());
 });

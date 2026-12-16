@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState } from 'react';
-import MasterSystemPanel from '../components/mestre/MasterSystemPanel';
+import DarknessMasterHeader from '../components/mestre/DarknessMasterHeader';
 import CampanhaDashboard from '../components/campanha/CampanhaDashboard';
 import MasterSystemTabs, { masterSystems } from '../components/mestre/MasterSystemTabs';
 import { masterSections } from '../constants/masterSections';
@@ -10,7 +10,6 @@ const DarknessEquipment = lazy(() => import('../components/mestre/DarknessEquipm
 const DarknessAbilities = lazy(() => import('../components/mestre/DarknessAbilities'));
 const DarknessRulebook = lazy(() => import('../components/mestre/DarknessRulebook'));
 const DarknessEncounters = lazy(() => import('../components/espiral/DarknessEncounters'));
-const arte = { '--darkness-master-sigil': 'url("/simbolo-darkness.png")' };
 const areas = masterSections.filter(({ id }) => ['campanha', 'fichas', 'inimigos', 'loja', 'habilidades', 'regras'].includes(id));
 
 export default function PainelMestreIndividual({ usuario, onSair }) {
@@ -30,8 +29,9 @@ export default function PainelMestreIndividual({ usuario, onSair }) {
 
   if (sistema === 'ordem') return <PainelMestreOrdem usuario={usuario} onSair={onSair}>{seletor}</PainelMestreOrdem>;
 
-  return <MasterSystemPanel theme="personal-master" style={arte} usuario={usuario} onSair={onSair}
-    seletor={seletor} navLabel="Ferramentas de Darkness" areas={areas} area={area} onAreaChange={setArea}>
+  return <main className="darkness-personal-workspace">
+    <DarknessMasterHeader usuario={usuario} onSair={onSair}
+      seletor={seletor} areas={areas} area={area} onNavigate={setArea}>
     <Suspense fallback={<p role="status">Abrindo ferramentas de Darkness…</p>}>
       {area === 'campanha' && <CampanhaDashboard mestreId={usuario.id} sistemaPainel="absoluto" permite3D={false} />}
       {area === 'fichas' && <section className="personal-master-empty">
@@ -44,5 +44,6 @@ export default function PainelMestreIndividual({ usuario, onSair }) {
       {area === 'habilidades' && <DarknessAbilities readOnly />}
       {area === 'regras' && <DarknessRulebook readOnly />}
     </Suspense>
-  </MasterSystemPanel>;
+    </DarknessMasterHeader>
+  </main>;
 }

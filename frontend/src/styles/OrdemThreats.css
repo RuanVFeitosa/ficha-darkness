@@ -1,74 +1,587 @@
-.ot-panel .ot-groups { margin: 0; }
-.ot-groups button[aria-pressed="true"] { border-color: #756294; background: #35294b; color: #f0e7ff; }
-.ot-layout { display: grid; gap: 18px; align-items: start; }
-.ot-layout-open { grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); }
-.ot-directory { display: grid; gap: 10px; min-width: 0; }
-.ot-directory ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 175px), 1fr)); gap: 10px; list-style: none; margin: 0; padding: 3px; }
-.ot-layout-open .ot-directory ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 126px), 1fr)); max-height: 62vh; overflow: auto; }
-.ot-directory li { min-width: 0; }
-.ot-card { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; gap: 3px; padding: 0 0 9px; overflow: hidden; text-align: left; color: var(--ma-text); background: #232432; border: 1px solid #49465d; border-radius: 9px; }
-.ot-card[aria-expanded="true"], .ot-card:hover { background: #35294b; border-color: #a990d8; }
-.ot-card-art { width: 100%; height: 110px; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 22%, #504365, #22202b 78%); color: #bcafce; }
-.ot-card[data-element="sangue"] .ot-card-art { background: radial-gradient(ellipse at 50% 22%, #82404b, #29212b 83%); }
-.ot-card[data-element="morte"] .ot-card-art { background: radial-gradient(ellipse at 50% 22%, #686969, #222125 83%); }
-.ot-card[data-element="conhecimento"] .ot-card-art { background: radial-gradient(ellipse at 50% 22%, #88653e, #29232c 83%); }
-.ot-card[data-element="energia"] .ot-card-art { background: radial-gradient(ellipse at 50% 22%, #725598, #272035 83%); }
-.ot-card-art img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
-.ot-card-vd { position: absolute; inset: 6px 6px auto auto; padding: 2px 5px; background: #16111be8; color: #fff; border-radius: 4px; font-size: 10px; }
-.ot-card-info { display: flex; justify-content: space-between; gap: 3px; align-items: center; width: 100%; padding: 3px 8px 0; font-size: 13px; text-transform: capitalize; }
-.ot-card-info strong { overflow-wrap: anywhere; }
-.ot-card-info svg { flex-shrink: 0; }
-.ot-card > small { padding: 0 8px; font-size: 11px; }
-.ot-detail { min-width: 0; position: sticky; top: 10px; max-height: calc(100vh - 24px); overflow: auto; padding: 2px; scrollbar-gutter: stable; }
-.ot-detail-toolbar { display: flex; align-items: stretch; flex-wrap: wrap; gap: 6px; padding-bottom: 7px; }
-.ot-detail-toolbar button { display: flex; align-items: center; gap: 4px; padding: 5px 8px; border: 1px solid var(--ma-line); border-radius: 6px; color: var(--ma-text); background: var(--ma-panel); }
-.ot-detail-toolbar .ot-close { margin-left: auto; }
-.ot-panel .ot-art-feedback { margin: 0 0 7px; font-size: 13px; color: var(--ma-text); }
+.ordem-master .ot-panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.ot-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ma-line);
+}
+.ot-heading h2 {
+  margin: 0;
+  font:
+    600 clamp(19px, 1.6vw, 25px)/1.2 system-ui,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.ot-heading span {
+  color: var(--ma-muted);
+  font-size: 12px;
+}
+.ot-toolbar,
+.ot-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ot-toolbar {
+  justify-content: space-between;
+  gap: 16px;
+}
+.ot-panel .ot-groups {
+  margin: 0;
+  gap: 4px;
+}
+.ot-panel .ot-groups button,
+.ot-empty button {
+  min-height: 40px;
+  border-radius: 5px;
+  color: #cec6c7;
+  background: transparent;
+  border: 1px solid transparent;
+  font:
+    500 14px system-ui,
+    sans-serif;
+}
+.ot-panel .ot-groups button:hover {
+  background: #252024;
+}
+.ot-panel .ot-groups button[aria-pressed="true"],
+.ot-empty button {
+  border-color: #97404c;
+  background: #461b23;
+  color: #fff;
+}
+.ot-filters {
+  flex: 1 1 395px;
+  max-width: 570px;
+}
+.ot-filters label {
+  position: relative;
+  flex: 1 1 185px;
+  min-width: 0;
+}
+.ot-filters label svg {
+  position: absolute;
+  left: 12px;
+  top: 11px;
+  color: var(--ma-muted);
+}
+.ot-panel .ot-filters :is(input, select) {
+  background: #171518;
+  height: 42px;
+  font:
+    14px system-ui,
+    sans-serif;
+  min-width: 0;
+}
+.ot-panel .ot-filters input {
+  width: 100%;
+  padding-left: 40px;
+}
+.ot-filters input::placeholder {
+  color: var(--ma-muted);
+}
+.ot-filters select {
+  flex: 0 1 178px;
+}
+.ot-empty {
+  padding: 40px 10px;
+  text-align: center;
+}
+.ot-empty button {
+  padding-inline: 15px;
+  margin-top: 12px;
+}
+.ot-layout {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ot-layout-open {
+  grid-template-columns: clamp(245px, 21vw, 345px) minmax(0, 1fr);
+}
+.ot-directory {
+  min-width: 0;
+}
+.ot-directory ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 198px), 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 3px;
+}
+.ot-layout-open .ot-directory ul {
+  grid-template-columns: 1fr;
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  gap: 7px;
+}
+.ot-directory li {
+  min-width: 0;
+}
+.ot-card {
+  --element: #b7acbd;
+  --glow: #403846;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 12px;
+  overflow: hidden;
+  text-align: left;
+  color: var(--ma-text);
+  background: #19171a;
+  border: 1px solid var(--ma-line);
+  border-radius: 8px;
+}
+.ot-card[data-element="sangue"] {
+  --element: #ff8186;
+  --glow: #70232e;
+}
+.ot-card[data-element="morte"] {
+  --element: #d4d6d1;
+  --glow: #535852;
+}
+.ot-card[data-element="conhecimento"] {
+  --element: #efc36f;
+  --glow: #735325;
+}
+.ot-card[data-element="energia"] {
+  --element: #cf9bff;
+  --glow: #583281;
+}
+.ot-card[data-element="medo"] {
+  --element: #aed6ea;
+  --glow: #365667;
+}
+.ot-card:is([aria-expanded="true"], :hover) {
+  background: #252125;
+  border-color: var(--element);
+}
+.ot-card-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 200px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 45%, var(--glow), #100f13 84%);
+  color: var(--element);
+  border-bottom: 1px solid var(--glow);
+}
+.ot-card-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ot-card-vd {
+  position: absolute;
+  inset: 9px 9px auto auto;
+  padding: 3px 7px;
+  background: #0c090de8;
+  color: #fff;
+  border: 1px solid #ffffff30;
+  border-radius: 4px;
+  font: 600 11px monospace;
+}
+.ot-card-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  align-items: center;
+  width: 100%;
+  padding: 11px 12px 5px;
+  text-transform: capitalize;
+}
+.ot-card-info strong {
+  font:
+    650 15px/1.25 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.ot-card-info svg {
+  flex-shrink: 0;
+  color: var(--ma-muted);
+}
+.ot-panel .ot-card > small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  color: var(--element);
+  font-size: 11px;
+}
+.ot-card .os-element-symbol {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  background: currentColor;
+  mask: var(--os-element-image) center / contain no-repeat;
+}
+@media (max-width: 630px) {
+  .ot-directory ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ot-panel .ot-groups button {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .ot-panel .ot-groups {
+    gap: 2px;
+  }
+  .ot-filters label {
+    flex-basis: 151px;
+  }
+  .ot-filters select {
+    flex: 1 1 165px;
+  }
+  .ot-card-info strong {
+    font-size: 14px;
+  }
+}
+.ot-layout-open .ot-card {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  padding: 0;
+}
+.ot-layout-open .ot-card-art { grid-row: span 2; height: 100%; min-height: 76px; aspect-ratio: auto; }
+.ot-layout-open .ot-card-vd { inset: auto auto 3px 3px; padding: 1px 4px; }
+.ot-layout-open .ot-card-info { align-self: end; padding: 8px 9px 4px; }
+.ot-layout-open .ot-card-info strong { font-size: 14px; }
+.ot-layout-open .ot-card > small { padding: 0 9px 10px; }
 
-.ot-sheet { --ot-ink: #231b1a; --ot-accent: #54456d; --ot-paper: #ece5db; min-width: 0; color: var(--ot-ink); padding: clamp(13px, 2vw, 26px); border-radius: 8px; background: radial-gradient(ellipse at 100% 0, #b88c7e52, transparent 55%), repeating-linear-gradient(119deg, #ffffff12 0 2px, transparent 2px 7px), var(--ot-paper); box-shadow: inset 0 0 50px #3a211224; font-family: Georgia, serif; }
-.ot-sheet[data-element="sangue"] { --ot-accent: #b21418; --ot-paper: #e5c8bf; background: linear-gradient(#e9d9d3dc, #e1c6bfe8), var(--ot-blood-texture, none) center top / cover var(--ot-paper); }
-.ot-sheet[data-element="morte"] { --ot-accent: #353942; --ot-paper: #e2e0d7; }
-.ot-sheet[data-element="conhecimento"] { --ot-accent: #6a4b1a; --ot-paper: #f0e5ce; }
-.ot-sheet[data-element="energia"] { --ot-accent: #553279; --ot-paper: #e9e0eb; }
-.ot-sheet[data-element="medo"] { --ot-accent: #3c5058; }
-.ot-sheet .ot-sheet-heading { display: grid; gap: 6px; margin-bottom: 6px; }
-.ot-title-banner { display: flex; justify-content: space-between; align-items: stretch; min-height: 58px; color: #fff; background: linear-gradient(115deg, #0002, transparent 52%), var(--ot-accent); }
-.ot-title-name { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 8px 10px; }
-.ot-title-symbol { display: inline-flex; flex: 0 0 auto; }
-.ot-title-symbol .os-element-symbol { display: block; width: clamp(18px, 2.4vw, 30px); height: clamp(18px, 2.4vw, 30px); margin: 0; background: #fff; mask: var(--os-element-image) center / contain no-repeat; }
-.ot-sheet h3 { margin: 0; color: inherit; font: 750 clamp(17px, 2.55vw, 30px)/1.08 Georgia, serif; text-transform: uppercase; letter-spacing: -.025em; overflow-wrap: anywhere; }
-.ot-sheet .ot-title-name p, .ot-sheet .ot-sheet-type { margin: 4px 0 0; font: 800 11px/1.2 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .055em; }
-.ot-sheet .ot-title-name p { color: #fff; }
-.ot-sheet .ot-sheet-type { color: var(--ot-ink); }
-.ot-sheet .ot-vd { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 4px clamp(13px, 2vw, 25px) 4px clamp(16px, 2.7vw, 34px); color: white; background: #110e0f; clip-path: polygon(12% 0, 92% 0, 100% 48%, 91% 100%, 10% 100%, 0 51%); white-space: nowrap; }
-.ot-vd span { font: 700 clamp(11px, 1.35vw, 18px)/1 system-ui, sans-serif; }
-.ot-vd strong { font: 800 clamp(27px, 4vw, 54px)/.9 Georgia, serif; letter-spacing: -.065em; }
-.ot-sheet-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 2.35vw, 32px); border-top: 6px solid #100d0c; }
-.ot-stats { margin: 0; }
-.ot-stat { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 3px 7px; padding: 3px 0 5px; border-top: 1px solid #211817; }
-.ot-stat-stacked { flex-direction: column; }
-.ot-stat > dt, .ot-sheet h4 { width: fit-content; margin: 0; padding: 2px 4px; color: white; background: #100d0c; text-transform: uppercase; font: 900 11px/1.35 system-ui, sans-serif; }
-.ot-stat-secondary { border-top: none; padding-block: 1px 3px; }
-.ot-stat-secondary > dt { min-width: 105px; padding: 0; text-align: right; color: #110e0d; background: transparent; font-family: Georgia, serif; }
-.ot-stat dd { margin: 0; }
-.ot-stat > dd { min-width: 0; }
-.ot-stat dl { margin: 0; }
-.ot-stat > dd, .ot-sheet .ot-actions p, .ot-sheet .ot-hazard p { color: #110e0d; white-space: pre-line; font: 13px/1.3 Georgia, serif; }
-.ot-senses { display: grid; gap: 1px 7px; grid-template-columns: auto minmax(0, 1fr); }
-.ot-senses > span:not(.ot-sense-note) { grid-column: 1; }
-.ot-sense-note { grid-column: 2; grid-row: 1 / span 2; }
-.ot-defense { display: flex; gap: 8px; }
-.ot-defense > b { border-right: 1px solid #211817; padding-right: 7px; }
-.ot-defense strong, .ot-senses strong { text-transform: uppercase; font-size: .88em; }
-.ot-attributes { display: flex; flex-wrap: wrap; gap: 6px; }
-.ot-attributes div { display: flex; align-items: center; gap: 3px; font: 700 10px system-ui, sans-serif; }
-.ot-attributes dd { background: #231b1a; color: white; min-width: 22px; min-height: 22px; display: grid; place-items: center; clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); }
-.ot-actions { padding-top: 5px; }
-.ot-attacks { border-top: 1px solid #211817; }
-.ot-actions > div { margin-top: 8px; }
-.ot-actions h5 { margin: 0 0 1px; color: #100d0c; font: 800 13px/1.18 Georgia, serif; }
-.ot-actions h5 span { font-weight: 400; color: inherit; }
-.ot-sheet .ot-actions p { padding-left: clamp(10px, 2vw, 26px); }
-.ot-sheet footer { margin-top: 14px; padding-top: 5px; border-top: 1px solid #35261d77; font: 700 11px system-ui, sans-serif; }
-@media (max-width: 1060px) { .ot-layout-open { grid-template-columns: 1fr; } .ot-layout-open .ot-directory ul { max-height: 245px; } .ot-detail { position: static; max-height: none; overflow: visible; } }
-@media (max-width: 610px) { .ot-sheet-columns { grid-template-columns: 1fr; } }
+/* O rodapé permanece alinhado mesmo quando o nome ocupa duas linhas. */
+.ot-card.ot-creature {
+  --art-position: right center;
+  --shade: linear-gradient(transparent 40%, #09070a70 62%, #09070add 85%);
+  --light: radial-gradient(ellipse at 35% 35%, color-mix(in srgb, var(--glow) 70%, transparent), transparent 68%);
+  padding: 0;
+  isolation: isolate;
+  background: var(--shade), var(--light), var(--ot-art) var(--art-position) / cover no-repeat #100e11;
+  text-shadow: 0 1px 3px #000;
+  border-color: color-mix(in srgb, var(--element) 32%, #151116);
+  box-shadow: 0 5px 14px #0005;
+}
+.ot-creature[data-element="energia"] {
+  --light: radial-gradient(ellipse at 35% 35%, #200d4280, transparent 68%);
+}
+/* O círculo de Medo está no lado oposto ao dos demais elementos. */
+.ot-creature[data-element="medo"] {
+  --art-position: left center;
+  --light: radial-gradient(ellipse at 65% 35%, #14283c88, transparent 68%);
+}
+.ot-creature[data-element="morte"] {
+  background-blend-mode: normal, screen, normal;
+}
+.ot-creature .ot-card-art {
+  flex: none;
+  aspect-ratio: .96;
+  max-height: 285px;
+  background: transparent;
+  border: 0;
+}
+.ot-creature .ot-card-art img {
+  inset: auto;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  padding: 0;
+  mask-image: linear-gradient(90deg, transparent, black 7% 93%, transparent),
+    linear-gradient(transparent, black 5% 89%, transparent);
+  mask-composite: intersect;
+  filter: brightness(1.12) drop-shadow(0 4px 5px #0009);
+}
+/* A ilustração original de Enpap-X tem fundo branco opaco. */
+.ot-creature img[src="/ordem-ameacas/criatura-193.webp"] {
+  mix-blend-mode: multiply;
+  filter: brightness(1.6);
+}
+.ot-creature:has(img[src="/ordem-ameacas/criatura-193.webp"]) {
+  --light: radial-gradient(ellipse at 50% 33%, #e39b94, transparent 65%);
+}
+.ot-creature[data-scene] .ot-card-art {
+  position: static;
+}
+.ot-creature[data-scene] .ot-card-art img {
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  padding: 0;
+  mask-image: radial-gradient(ellipse 77% 63% at 50% 27%, black 36%, #0009 62%, transparent 100%);
+  filter: brightness(1.12);
+}
+.ot-creature .ot-card-vd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--element);
+  background: #0a080beb;
+  border-color: color-mix(in srgb, var(--element) 45%, transparent);
+  font: 750 11px system-ui, sans-serif;
+  border-radius: 4px;
+}
+.ot-creature .ot-card-vd b { font: 700 14px system-ui, sans-serif; color: white; }
+.ot-panel .ot-creature > small {
+  position: relative;
+  padding: 0 13px;
+  margin-top: -8px;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  font: 700 10px/1.4 system-ui, sans-serif;
+}
+.ot-creature-name {
+  padding: 5px 13px 13px;
+  font: bold 19px/1.15 Georgia, serif;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.ot-creature-stats {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: calc(100% - 26px);
+  margin: auto 13px 0;
+  padding: 9px 0;
+  border-top: 1px solid #ffffff24;
+  color: #bdb6bb;
+}
+.ot-creature-stats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 10px system-ui, sans-serif;
+  text-transform: uppercase;
+}
+.ot-creature-stats b { color: white; font: 650 13px system-ui, sans-serif; }
+.ot-creature-stats svg { color: var(--element); }
+.ot-creature-stats > svg { margin-left: auto; }
+.ot-creature:is(:hover,:focus-visible,[aria-expanded="true"]) {
+  border-color: var(--element);
+  box-shadow: inset 0 -3px var(--element), 0 6px 18px #0009;
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .ot-creature .ot-card-art img { transition: transform .24s ease; }
+  .ot-creature:hover .ot-card-art img { transform: scale(1.045); }
+}
+.ot-layout-open .ot-creature {
+  --shade: linear-gradient(90deg, transparent, #09070acc 36%, #09070ab3);
+  --light: radial-gradient(ellipse 38% 90% at 15% 50%, var(--glow), transparent);
+  grid-template-columns: 80px minmax(0,1fr);
+  grid-template-rows: auto 1fr auto;
+}
+.ot-layout-open .ot-creature[aria-expanded="true"] {
+  box-shadow: inset -3px 0 var(--element);
+}
+.ot-layout-open .ot-creature .ot-card-art { grid-row: span 3; }
+.ot-layout-open .ot-creature[data-scene] .ot-card-art img {
+  width: 100px;
+  object-position: center 28%;
+  mask-image: linear-gradient(90deg, black 45%, transparent);
+}
+.ot-layout-open .ot-creature > small { margin: 8px 0 0; padding: 0 8px; }
+.ot-layout-open .ot-creature-name { padding: 3px 8px; font-size: 16px; }
+.ot-layout-open .ot-creature-stats { padding: 2px 0 8px; margin: 0 8px; border: 0; }
+.ot-layout-open .ot-creature-stats svg { display: none; }
+.ot-layout-open .ot-creature .ot-card-vd { inset: auto auto 5px 5px; }
+@media (max-width: 460px) {
+  .ot-creature-name { padding: 5px 8px 10px; font-size: 16px; }
+  .ot-panel .ot-creature > small { padding: 0 8px; letter-spacing: .04em; }
+  .ot-creature-stats { gap: 9px; margin-inline: 8px; width: calc(100% - 16px); }
+  .ot-creature-stats svg { display: none; }
+  .ot-creature .ot-card-vd { inset: 4px 4px auto auto; padding: 2px 5px; }
+}
+
+.ot-detail {
+  container-type: inline-size;
+  min-width: 0;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  scroll-margin-top: 10px;
+  scroll-padding-top: 56px;
+  scrollbar-gutter: stable;
+  scrollbar-color: #8d7f80 #151316;
+  border-radius: 8px;
+  background: #151316;
+}
+.ot-detail-toolbar {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #151316;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px;
+}
+.ot-detail-toolbar button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid var(--ma-line);
+  border-radius: 5px;
+  color: var(--ma-text);
+  font: 500 13px system-ui, sans-serif;
+  background: #242125;
+}
+.ot-detail-toolbar button:hover { border-color: var(--ma-muted); }
+.ot-detail-toolbar .ot-close { margin-left: auto; }
+.ot-panel .ot-art-feedback { padding: 4px 12px 10px; font-size: 13px; color: var(--ma-text); }
+
+.ot-sheet {
+  --ot-accent: #54456d;
+  --ot-rule: #32211335;
+  --ot-pad: clamp(14px, 2.5cqi, 32px);
+  color: #211e1b;
+  background: repeating-linear-gradient(115deg, #ffffff12 0 1px, transparent 1px 5px), #f3eee5;
+  overflow-wrap: anywhere;
+}
+.ot-sheet[data-element="sangue"] { --ot-accent: #991f28; }
+.ot-sheet[data-element="morte"] { --ot-accent: #38413e; }
+.ot-sheet[data-element="conhecimento"] { --ot-accent: #785011; }
+.ot-sheet[data-element="energia"] { --ot-accent: #61338b; }
+.ot-sheet[data-element="medo"] { --ot-accent: #365468; }
+.ot-sheet .ot-sheet-heading { display: block; }
+.ot-title-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px var(--ot-pad);
+  color: white;
+  background: linear-gradient(100deg, #09070acd, #09070a38 70%, #09070adb),
+    var(--ot-art, none) center / cover, var(--ot-accent);
+  border-bottom: 4px solid var(--ot-accent);
+}
+.ot-title-name { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.ot-title-symbol .os-element-symbol {
+  display: block;
+  width: clamp(34px, 5cqi, 60px);
+  aspect-ratio: 1;
+  height: auto;
+  margin: 0;
+  background: white;
+  mask: var(--os-element-image) center / contain no-repeat;
+}
+.ot-sheet h3 {
+  margin: 0;
+  font: bold clamp(24px, 4cqi, 44px)/1.12 Georgia, serif;
+  letter-spacing: -.025em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.ot-sheet .ot-title-name p {
+  margin-top: 7px;
+  color: white;
+  font: 650 12px/1.4 system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+.ot-vd {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  border-left: 1px solid #ffffff65;
+  padding-left: var(--ot-pad);
+}
+.ot-vd span { font: 700 15px system-ui, sans-serif; }
+.ot-vd strong { font: 750 clamp(32px, 5cqi, 56px)/1 system-ui, sans-serif; letter-spacing: -.04em; }
+.ot-sheet-columns, .ot-hazard { padding: var(--ot-pad); }
+.ot-sheet-columns { display: grid; gap: calc(var(--ot-pad) * 1.25); }
+.ot-sheet-columns > * { min-width: 0; }
+.ot-sheet h4 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 6px;
+  color: var(--ot-accent);
+  font: 800 14px/1.4 system-ui, sans-serif;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.ot-sheet h4::after { content: ''; flex: 1; height: 2px; background: currentColor; }
+.ot-stats, .ot-stat dd, .ot-attributes { margin: 0; }
+.ot-stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ot-rule);
+}
+.ot-stat > dt, .ot-stat strong, .ot-attributes dt, .ot-action b {
+  font: 750 12px/1.5 system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
+.ot-stat > dt { color: var(--ot-accent); }
+.ot-stat > dd { font: 15px/1.45 system-ui, sans-serif; white-space: pre-line; }
+.ot-stat[data-stat="PONTOS DE VIDA"] > dd { font-weight: 750; font-size: 17px; }
+.ot-senses { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.ot-senses > span, .ot-defense > div { font: 14px/1.6 monospace; }
+.ot-senses .ot-sense-note { flex-basis: 100%; font: italic 15px Georgia, serif; }
+.ot-defense { display: flex; align-items: center; gap: 14px; }
+.ot-defense > b { font: 800 26px system-ui, sans-serif; color: var(--ot-accent); border-right: 1px solid var(--ot-rule); padding-right: 14px; }
+.ot-stat:has(.ot-attributes) > dd { width: 100%; }
+.ot-attributes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.ot-attributes div { text-align: center; padding: 5px 0; border: 1px solid var(--ot-rule); background: #ffffff70; }
+.ot-attributes dd { font: 750 20px/1.2 system-ui, sans-serif; }
+.ot-attacks { margin-top: 22px; }
+.ot-action { padding: 11px 0; }
+.ot-action + .ot-action { border-top: 1px solid var(--ot-rule); }
+.ot-action h5 { margin: 0 0 5px; font: 800 15px/1.5 system-ui, sans-serif; }
+.ot-action h5 span {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: var(--ot-accent);
+  color: white;
+  font: 700 11px/1.3 system-ui, sans-serif;
+  vertical-align: 1px;
+}
+.ot-sheet :is(.ot-actions, .ot-hazard) p { font: 16px/1.48 Georgia, serif; color: #211e1b; }
+.ot-sheet .ot-hazard p { white-space: pre-line; }
+.ot-action em { font: italic 15px Georgia, serif; }
+.ot-action p + p:has(em), .ot-action p + p:has(> b:only-child) { margin-top: 8px; }
+.ot-sheet footer { border-top: 1px solid var(--ot-rule); padding: 13px var(--ot-pad); font: 600 12px system-ui, sans-serif; color: #65594f; }
+@container (min-width: 720px) {
+  .ot-has-actions { grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); }
+  .ot-has-actions > .ot-actions { border-left: 1px solid var(--ot-rule); padding-left: var(--ot-pad); }
+}
+@container (max-width: 540px) {
+  .ot-title-banner { flex-wrap: wrap; gap: 10px; padding-block: 15px; }
+  .ot-title-name { gap: 10px; }
+  .ot-title-name h3 { font-size: clamp(18px, 5.5cqi, 24px); }
+  .ot-sheet .ot-title-name p { font-size: 10px; }
+  .ot-vd { border: 0; padding-left: 44px; align-items: center; }
+  .ot-vd strong { font-size: 23px; }
+  .ot-detail-toolbar button { padding: 7px 5px; font-size: 12px; }
+}
+@media (max-width: 1060px) {
+  .ot-layout-open { grid-template-columns: minmax(0, 1fr); }
+  .ot-layout-open .ot-directory { display: none; }
+  .ot-detail { max-height: none; overflow: visible; }
+}

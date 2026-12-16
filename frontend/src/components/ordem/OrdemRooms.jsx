@@ -1,12 +1,17 @@
+import CollectionBanners from './CollectionBanners';
+import TrailPicker from './TrailPicker';
+import { trailPowersFor } from '../../services/ordemTrails';
+import { AnimatedDetails } from './Disclosure';
 import React, { useState } from "react";
 import Icon from "@mdi/react";
 import { mdiBookOpenOutline, mdiBriefcaseOutline, mdiCheck, mdiChevronRight, mdiDiceD20Outline, mdiDiamondOutline, mdiShieldOutline, mdiSword, mdiTarget } from "@mdi/js";
 import { classes } from "../../services/ordemCreation";
 import { equipmentCatalog } from "../../services/ordemEquipment";
 import { powerCatalog } from "../../services/ordemPowerCatalog";
-import { normalizeOrdem, ordemId } from "../../services/ordemSheet";
+import { determinationGrowth, initialDetermination, normalizeOrdem, ordemId, progressionNex } from "../../services/ordemSheet";
 import { equipmentIcons } from "./equipmentIcons";
 import ElementSymbol from "./ElementSymbol";
+import { elementBackdrop } from "./elementBackdrops";
 
 const affinityElements = {
   Sangue: { key: "sangue", opposing: "Morte", accent: "#ff9aa8", glow: "#551a27" },
@@ -15,7 +20,7 @@ const affinityElements = {
   Energia: { key: "energia", opposing: "Conhecimento", accent: "#ddaaff", glow: "#492461" },
 };
 
-function ElementalAffinity({ sheet, element, onPatch }) {
+function ElementalAffinity({ sheet, element, onPatch, onOpenNex }) {
   const [choice, setChoice] = useState("");
   if (sheet.nex < 50) return <p className="os-muted">A conexão elemental abre em NEX 50%.</p>;
   const selected = element ?? affinityElements[choice];
@@ -56,7 +61,52 @@ function ElementalAffinity({ sheet, element, onPatch }) {
       Firmar conexão
     </button>}
     </div>
-    {element && !active && <button type="button" onClick={() => onPatch({ afinidadeAtiva: true })}>Transcender e ativar afinidade</button>}
+    {element && !active && (sheet.horrorRules?.experience
+      ? onOpenNex && <button type="button" onClick={onOpenNex}>Transcender com Agatha</button>
+      : <button type="button" onClick={() => onPatch({ afinidadeAtiva: true })}>Transcender e ativar afinidade</button>)}
+  </section>;
+}
+
+const nexTranscendenceMilestones = [25, 35, 50, 60, 75, 90];
+
+function NexTranscendence({ sheet, element, onPatch, onChoosePower, onOpenAffinity }) {
+  const experience = sheet.horrorRules?.experience;
+  const used = sheet.nexTranscendence ?? [];
+  const next = nexTranscendenceMilestones.find(level => !used.includes(level));
+  const available = next !== undefined && sheet.nex >= next;
+  const needsAffinity = sheet.nex >= 50 && !Object.hasOwn(affinityElements, sheet.afinidade);
+  const nextNex = sheet.nex === 95 ? 99 : sheet.nex + 5;
+  const canAdvance = advances[sheet.classe] && sheet.nex >= 5 && sheet.nex <= 95 && sheet.nex % 5 === 0 && !needsAffinity;
+  return <section className="os-progression-panel os-nex-transcendence" aria-label="Transcender pelo NEX">
+      <div className="os-work-heading"><h3>NEX {sheet.nex}%</h3></div>
+      <progress className="os-nex-progress" value={sheet.nex} max={99} aria-label="Progresso de NEX" />
+    {experience ? <AnimatedDetails className="os-agatha-exposure">
+      <summary>Subir de NEX</summary>
+      <div className="os-actions" aria-label="Graus de exposição">
+        {[["Moderada", 1], ["Profunda", 2], ["Total", 5]].map(([label, gain]) => (
+          <button key={label} type="button" disabled={sheet.nex >= 99}
+            onClick={() => onPatch({ nex: Math.min(99, sheet.nex + gain) })}>{label} +{gain}%</button>
+        ))}
+      </div>
+    </AnimatedDetails> : canAdvance && <button type="button" onClick={() => onPatch(advanceProgression(sheet, nextNex))}>Avançar para {nextNex}%</button>}
+    {element ? <ElementalAffinity sheet={sheet} element={element} onPatch={onPatch} /> : <div className="os-agatha-affinity">
+      <h3>Afinidade elemental</h3>
+      {sheet.nex < 50 ? <p>Disponível a partir de NEX 50%.</p>
+        : <button type="button" onClick={onOpenAffinity}>Escolher elemento de afinidade</button>}
+    </div>}
+    {experience && <>
+      <h3>Marcos de exposição</h3>
+      <ul className="os-nex-milestones">
+        {nexTranscendenceMilestones.map(level => <li key={level} data-reached={sheet.nex >= level} aria-current={level === next ? "step" : undefined}>
+          <strong>{level}%</strong><small>{used.includes(level) ? "Realizado" : sheet.nex >= level ? "Disponível" : "Bloqueado"}</small>
+        </li>)}
+      </ul>
+    <h3>Ritual de conexão</h3>
+    {available ? <>
+      <p>Ritual de conexão disponível em <strong>NEX {next}%</strong>.</p>
+      <button type="button" disabled={needsAffinity} onClick={() => onChoosePower(next)}>Escolher poder no catálogo</button>
+    </> : <p>{next === undefined ? "Todos os rituais de conexão foram realizados." : `O próximo ritual de conexão abre em NEX ${next}%.`}</p>}
+    </>}
   </section>;
 }
 
@@ -143,23 +193,21 @@ function Equipment({ sheet, onPatch }) {
   return (
     <>
       <div className="os-shop-filters">
+        <div className="os-shop-search">
+          <label>Buscar equipamento
+            <input type="search" value={query} onChange={event => setQuery(event.target.value)} />
+          </label>
+          <span>{visible.length} {visible.length === 1 ? "item" : "itens"}</span>
+        </div>
         <div className="os-shop-categories" role="group" aria-label="Categoria">
           {["", ...Object.keys(equipmentGroupIcons)].map((name) => (
             <button type="button" key={name} aria-pressed={group === name} onClick={() => setGroup(name)}>
+              {name && <Icon path={equipmentGroupIcons[name]} size={.72} aria-hidden="true" />}
               {name || "Todas"}
             </button>
           ))}
         </div>
-        <label>
-          Buscar equipamento
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
       </div>
-      {added && <p role="status">{added} adicionado ao inventário.</p>}
       {featuredItem ? (
         <div className="os-equipment-browser">
           <div
@@ -174,7 +222,7 @@ function Equipment({ sheet, onPatch }) {
                 aria-pressed={item === featuredItem}
                 onClick={() => setSelectedItem(item)}
               >
-                <Icon path={equipmentIcon(item)} size={1.4} aria-hidden="true" />
+                <span className="os-equipment-tile-icon"><Icon path={equipmentIcon(item)} size={1.5} aria-hidden="true" /></span>
                 <strong>{item.name}</strong>
               </button>
             ))}
@@ -183,8 +231,10 @@ function Equipment({ sheet, onPatch }) {
             <div className="os-equipment-display">
               <Icon path={equipmentIcon(featuredItem)} size={3} aria-hidden="true" />
             </div>
-            <small>{featuredItem.group}</small>
-            <h3>{featuredItem.name}</h3>
+            <header>
+              <small>{featuredItem.group}</small>
+              <h3>{featuredItem.name}</h3>
+            </header>
             <dl>{featuredItem.detail.split(" · ").map((detail) => {
               const [label, ...value] = detail.split(" ");
               return <div key={label}><dt>{label}</dt><dd>{value.join(" ")}</dd></div>;
@@ -196,6 +246,7 @@ function Equipment({ sheet, onPatch }) {
             >
               Adicionar ao inventário
             </button>
+            {added && <p className="os-shop-feedback" role="status">{added} adicionado ao inventário.</p>}
           </article>
         </div>
       ) : (
@@ -210,40 +261,22 @@ const advances = {
   Especialista: { pv: 3, san: 4, pe: 3 },
   Ocultista: { pv: 2, san: 5, pe: 4 },
 };
-const trailLevels = [10, 40, 65, 99];
+
 const powerLevels = [15, 30, 45, 60, 75, 90];
 const own = (sheet, entry) =>
   sheet.abilities.some(
     (power) => power.catalogId === entry.catalogId || power.name === entry.name,
   );
 
-function Progression({ sheet, onPatch, element }) {
-  const [milestone, setMilestone] = useState(null);
-  const [power, setPower] = useState(null);
-  if (sheet.nex >= 50 && !element) {
-    return <ElementalAffinity sheet={sheet} onPatch={onPatch} />;
-  }
+function advanceProgression(sheet, next) {
   const advancement = advances[sheet.classe];
-  const next = sheet.nex === 95 ? 99 : sheet.nex + 5;
-  const valid = Boolean(
-    advancement && sheet.nex >= 5 && sheet.nex <= 95 && sheet.nex % 5 === 0,
-  );
-  const classEntries = powerCatalog.filter(
-    (entry) => entry.category === sheet.classe,
-  );
-  const trails = classEntries.filter((entry) => entry.nex === 10);
-  const trailPowers = classEntries.filter(
-    (entry) => entry.group === sheet.trilha && trailLevels.includes(entry.nex),
-  );
-  const classPowers = classEntries.filter((entry) => entry.nex === 15);
-  const milestones = powerLevels.filter((level) => level <= sheet.nex);
-  const chosenLevels = new Set(
-    sheet.abilities.map((power) => power.progressionLevel).filter(Boolean),
-  );
-  const openLevel = milestones.find((level) => !chosenLevels.has(level));
-  const resources = sheet.resources;
+  const experience = sheet.horrorRules?.experience;
+  const determination = sheet.horrorRules?.determination;
+  const nextLevel = next === 99 ? 20 : next / 5;
+  const resources = determination
+    ? { ...sheet.resources, pd: sheet.resources.pd ?? initialDetermination(sheet) }
+    : sheet.resources;
 
-  function advance() {
     const gains = {
       pv:
         advancement.pv +
@@ -253,7 +286,7 @@ function Progression({ sheet, onPatch, element }) {
           Number(
             sheet.abilities.some((power) => power.name === "Sangue de Ferro"),
           ),
-      san: advancement.san + Number(sheet.origem === "Vítima"),
+      san: determination ? 0 : advancement.san + Number(sheet.origem === "Vítima"),
       pe:
         advancement.pe +
         sheet.attributes.PRE +
@@ -264,49 +297,67 @@ function Progression({ sheet, onPatch, element }) {
           ),
         ),
     };
-    onPatch({
-      nex: next,
+    if (determination) {
+      gains.pd = determinationGrowth[sheet.classe] + gains.pe - advancement.pe;
+      gains.pe = 0;
+    }
+    return {
+      ...(experience ? { level: nextLevel } : { nex: next }),
       limitePe:
-        (next === 99 ? 20 : next / 5) +
+        nextLevel +
         Number(sheet.origem === "Universitário"),
       resources: Object.fromEntries(
         Object.entries(resources).map(([key, value]) => [
           key,
           {
             ...value,
-            max: value.max + gains[key],
-            current: value.current + gains[key],
+            max: value.max + (gains[key] ?? 0),
+            current: value.current + (gains[key] ?? 0),
           },
         ]),
       ),
       abilities: [
         ...sheet.abilities,
-        ...trailPowers
-          .filter((entry) => entry.nex === next && !own(sheet, entry))
+        ...trailPowersFor(sheet)
+          .filter(entry => entry.nex === next && !own(sheet, entry))
           .map((entry) => ({ ...entry, id: ordemId() })),
       ],
-    });
-  }
+    };
+}
 
-  function chooseTrail(trail) {
-    const abilities = classEntries.filter(
-      (entry) =>
-        entry.group === trail &&
-        trailLevels.includes(entry.nex) &&
-        entry.nex <= sheet.nex &&
-        !own(sheet, entry),
-    );
-    onPatch({
-      trilha: trail,
-      abilities: [
-        ...sheet.abilities,
-        ...abilities.map((entry) => ({ ...entry, id: ordemId() })),
-      ],
-    });
+function Progression({ sheet, onPatch, element, onOpenNex, operations }) {
+  const [source, setSource] = useState('Todas');
+  const [milestone, setMilestone] = useState(null);
+  const [power, setPower] = useState(null);
+  if (!operations && sheet.nex >= 50 && !element) {
+    return <ElementalAffinity sheet={sheet} onPatch={onPatch} />;
+  }
+  const advancement = advances[sheet.classe];
+  const experience = sheet.horrorRules?.experience;
+  const progression = progressionNex(sheet);
+  const next = progression === 95 ? 99 : progression + 5;
+  const nextLevel = next === 99 ? 20 : next / 5;
+  const formatProgression = value => experience ? `Nível ${value === 99 ? 20 : value / 5}` : `NEX ${value}%`;
+  const valid = Boolean(
+    advancement && progression >= 5 && progression <= 95 && progression % 5 === 0,
+  );
+  const classEntries = powerCatalog.filter(
+    (entry) => entry.category === sheet.classe,
+  );
+  const trailPowers = trailPowersFor(sheet);
+  const classPowers = classEntries.filter((entry) => entry.nex === 15
+    && (source === 'Todas' || (entry.source || 'Livro Base') === source) && (!experience || entry.name !== "Transcender"));
+  const milestones = powerLevels.filter((level) => level <= progression);
+  const chosenLevels = new Set(
+    sheet.abilities.map((power) => power.progressionLevel).filter(Boolean),
+  );
+  const openLevel = milestones.find((level) => !chosenLevels.has(level));
+  function advance() {
+    onPatch(advanceProgression(sheet, next));
   }
 
   const activeMilestone = trailPowers.find(entry => entry.catalogId === milestone)
-    ?? [...trailPowers].reverse().find(entry => entry.nex <= sheet.nex)
+    ?? [...trailPowers].reverse().find(entry => entry.nex <= progression)
     ?? trailPowers[0];
   const activePower = classPowers.find(entry => entry.catalogId === power);
 
@@ -315,7 +366,8 @@ function Progression({ sheet, onPatch, element }) {
       <section className="os-progression-panel" aria-label="Avanço e trilha">
         <div className="os-work-heading">
           <div>
-            <h3>NEX {sheet.nex}%</h3>
+            <h3>{formatProgression(experience ? progression : sheet.nex)}</h3>
+            {experience && <p>NEX {sheet.nex}%</p>}
             <p>
               {classes[sheet.classe]
                 ? sheet.classe
@@ -324,32 +376,14 @@ function Progression({ sheet, onPatch, element }) {
           </div>
           {valid && (
             <button type="button" onClick={advance}>
-              Avançar para {next}%
+              {experience ? `Avançar para o nível ${nextLevel}` : `Avançar para ${next}%`}
             </button>
           )}
         </div>
-        <progress className="os-nex-progress" value={sheet.nex} max={99} aria-label="Progresso de NEX" />
-        {sheet.nex >= 10 && trails.length > 0 && (
-          <label>
-            Trilha de classe
-            <select
-              value={sheet.trilha || ""}
-              disabled={Boolean(sheet.trilha)}
-              onChange={(event) => chooseTrail(event.target.value)}
-            >
-              <option value="">Escolher trilha</option>
-              {trails.map((entry) => (
-                <option key={entry.catalogId}>{entry.group}</option>
-              ))}
-              {sheet.trilha &&
-                !trails.some((entry) => entry.group === sheet.trilha) && (
-                  <option>{sheet.trilha}</option>
-                )}
-            </select>
-          </label>
-        )}
-        {sheet.nex < 10 && (
-          <p className="os-muted">A escolha de trilha abre em NEX 10%.</p>
+        <progress className="os-nex-progress" value={progression} max={99} aria-label={experience ? "Progresso de nível" : "Progresso de NEX"} />
+        {progression >= 10 && advancement && <TrailPicker sheet={sheet} onPatch={onPatch} />}
+        {progression < 10 && (
+          <p className="os-muted">A escolha de trilha abre em {formatProgression(10)}.</p>
         )}
         {activeMilestone && (
           <>
@@ -357,18 +391,18 @@ function Progression({ sheet, onPatch, element }) {
               {trailPowers.map(entry => (
                 <button type="button" key={entry.catalogId}
                   aria-pressed={entry === activeMilestone}
-                  data-reached={entry.nex <= sheet.nex}
+                  data-reached={entry.nex <= progression}
                   onClick={() => setMilestone(entry.catalogId)}>
-                  <span>{entry.nex}%</span>
+                  <span>{experience ? formatProgression(entry.nex) : `${entry.nex}%`}</span>
                   {entry.name}
                 </button>
               ))}
             </div>
             <article className="os-progression-reading">
-              <small>{own(sheet, activeMilestone) ? "Adquirido" : `NEX ${activeMilestone.nex}%`}</small>
+              <small>{own(sheet, activeMilestone) ? "Adquirido" : formatProgression(activeMilestone.nex)}</small>
               <h4>{activeMilestone.name}</h4>
               <p>{activeMilestone.detail}</p>
-              {activeMilestone.nex <= sheet.nex && !own(sheet, activeMilestone) && (
+              {activeMilestone.nex <= progression && !own(sheet, activeMilestone) && (
                 <button type="button" onClick={() => onPatch({
                   abilities: [...sheet.abilities, { ...activeMilestone, id: ordemId() }],
                 })}>Aprender</button>
@@ -377,15 +411,18 @@ function Progression({ sheet, onPatch, element }) {
           </>
         )}
       </section>
-      <div className="os-progression-symbol">
+      {!operations && <div className="os-progression-symbol">
         <img src="/ordem-salas/transcendencia.png" alt="Selo de Transcendência" />
         {element && <ElementSymbol element={element.key} />}
-      </div>
+      </div>}
       <section className="os-progression-panel os-progression-powers" aria-label="Poderes de classe">
-        <ElementalAffinity sheet={sheet} element={element} onPatch={onPatch} />
+        {!operations && <ElementalAffinity sheet={sheet} element={element} onPatch={onPatch} onOpenNex={onOpenNex} />}
         {openLevel ? (
           <>
-            <header className="os-power-deck-heading"><h3>Poder de classe</h3><span>NEX {openLevel}%</span></header>
+            <header className="os-power-deck-heading"><h3>Poder de classe</h3><span>{formatProgression(openLevel)}</span></header>
+            <CollectionBanners label="Coleções de poderes de classe" value={source}
+              onChange={value => { setSource(value); setPower(null); }} />
+            {!classPowers.length && <p className="os-muted">Nenhum poder de classe nesta coleção.</p>}
             {activePower ? (
               <article className="os-progression-reading">
                 <button type="button" onClick={() => setPower(null)}>← Ver cartas</button>
@@ -414,7 +451,7 @@ function Progression({ sheet, onPatch, element }) {
         ) : (
           <>
             <h3>Poderes de classe</h3>
-            <p className="os-muted">Nenhuma escolha disponível neste NEX.</p>
+            <p className="os-muted">Nenhuma escolha disponível {experience ? "neste nível" : "neste NEX"}.</p>
           </>
         )}
       </section>
@@ -433,8 +470,35 @@ export default function OrdemRooms({
   const [agatha, setAgatha] = useState(
     entry?.catalog === "Poderes" ? "Poderes Paranormais" : "Rituais",
   );
+  const [nexChoice, setNexChoice] = useState(null);
+  const [returnToAgatha, setReturnToAgatha] = useState(false);
+  function openAffinityFromAgatha() {
+    setReturnToAgatha(true);
+    setRoom("transcendencia");
+  }
+  function patchProgression(changes) {
+    onPatch(changes);
+    if (returnToAgatha && (changes.afinidade || changes.afinidadeAtiva)) {
+      setReturnToAgatha(false);
+      setRoom("agatha");
+    }
+  }
+  const openNex = () => { setNexChoice(null); setAgatha("Poderes Paranormais"); setRoom("agatha"); };
+  function chooseNexPower(power) {
+    const used = sheet.nexTranscendence ?? [];
+    if (nexChoice == null || sheet.nex < nexChoice || used.includes(nexChoice)) return;
+    onPatch({
+      nexTranscendence: [...used, nexChoice],
+      abilities: [...sheet.abilities, { ...power, id: ordemId(), transcendenceNex: nexChoice }],
+      ...(sheet.nex >= 50 && sheet.afinidadeAtiva === false ? { afinidadeAtiva: true } : {}),
+    });
+    openNex();
+  }
   const selected = rooms.find((entry) => entry.id === room);
-  const element = room === "transcendencia" && sheet.nex >= 50 ? affinityElements[sheet.afinidade] : undefined;
+  const experience = sheet.horrorRules?.experience;
+  const operations = room === "transcendencia" && experience && !returnToAgatha;
+  const title = operations ? "Sala de Operações" : selected?.title;
+  const element = !operations && ["transcendencia", "agatha"].includes(room) && sheet.nex >= 50 ? affinityElements[sheet.afinidade] : undefined;
   if (!selected)
     return (
       <section className="os-rooms-hub" aria-label="Salas da Ordem">
@@ -447,10 +511,10 @@ export default function OrdemRooms({
               className={`os-room-card os-room-${entry.id}`}
               onClick={() => setRoom(entry.id)}
             >
-              <img src={`/ordem-salas/${entry.id}.png`} alt="" />
+              <img src={experience && entry.id === "transcendencia" ? "/ordem-salas/verissimo.png" : `/ordem-salas/${entry.id}.png`} alt="" />
               <span>
-                <strong>{entry.title}</strong>
-                <small>{entry.description}</small>
+                <strong>{experience && entry.id === "transcendencia" ? "Sala de Operações" : entry.title}</strong>
+                <small>{experience && entry.id === "transcendencia" ? "Nível, trilhas e habilidades de classe" : entry.description}</small>
               </span>
             </button>
           ))}
@@ -461,14 +525,19 @@ export default function OrdemRooms({
     <section
       className="os-room-stage"
       data-room={room}
+      data-operations={operations || undefined}
+      data-affinity={element?.key}
       style={element ? { "--room-accent": element.accent, "--room-glow": element.glow } : undefined}
-      aria-label={selected.title}
+      aria-label={title}
     >
-      {room === "transcendencia" && sheet.nex >= 50 && (
+      {room === "transcendencia" && !returnToAgatha && (
+        <img className="os-room-scenery os-verissimo-scenery" src="/ordem-salas/verissimo.png" alt="" />
+      )}
+      {!operations && (element || (room === "transcendencia" && sheet.nex >= 50)) && (
         <div className={`os-affinity-backdrops${element ? " os-affinity-backdrop-connected" : ""}`} aria-hidden="true">
           {(element ? [element] : Object.values(affinityElements)).map(({ key }) => (
             <div key={key} data-element={key} style={{
-              "--affinity-texture": `url("/ordem-texturas/${key}.jpg")`,
+              "--affinity-texture": room === "agatha" ? elementBackdrop(key) : `url("/ordem-texturas/${key}.jpg")`,
               "--affinity-sigil": key === "conhecimento" ? 'url("/ordem-texturas/alfabeto-conhecimento.webp")' : `url("/ordem-elementos/${key}.png")`,
               "--affinity-blood-sea": key === "sangue" ? 'url("/ordem-texturas/mar-de-sangue.gif")' : undefined,
             }}>
@@ -477,7 +546,7 @@ export default function OrdemRooms({
           ))}
         </div>
       )}
-      {room !== "transcendencia" && <img
+      {room !== "transcendencia" && !element && <img
         className="os-room-scenery"
         src={
           room === "agatha"
@@ -486,13 +555,6 @@ export default function OrdemRooms({
         }
         alt=""
       />}
-      {room === "agatha" && (
-        <img
-          className="os-agatha-portrait"
-          src="/ordem-salas/agatha-retrato.png"
-          alt=""
-        />
-      )}
       <div className="os-room-content">
         <button
           type="button"
@@ -500,32 +562,54 @@ export default function OrdemRooms({
           onClick={() => {
             setRoom("");
             setAgatha("Rituais");
+            setNexChoice(null);
+            setReturnToAgatha(false);
           }}
         >
           ← Todas as salas
         </button>
-        <h2>{selected.title}</h2>
+        <h2>{title}</h2>
         <div className="os-room-controls">
           {room === "ivete" && <Equipment sheet={sheet} onPatch={onPatch} />}
           {room === "transcendencia" && (
-            <Progression sheet={sheet} onPatch={onPatch} element={element} />
+            <Progression sheet={sheet} onPatch={patchProgression} element={element} onOpenNex={openNex} operations={operations} />
           )}
           {room === "agatha" && (
-            <>
+            <div className="os-progression os-agatha-layout">
+              <NexTranscendence sheet={sheet} element={element} onPatch={onPatch}
+                onChoosePower={level => { setNexChoice(level); setAgatha("Poderes Paranormais"); }}
+                onOpenAffinity={openAffinityFromAgatha} />
+              <div className="os-agatha-seal">
+                <div className="os-progression-symbol">
+                  <img src="/ordem-salas/transcendencia.png" alt="Selo de Transcendência" />
+                  {element && <ElementSymbol element={element.key} />}
+                </div>
+                <img className="os-agatha-portrait" src="/ordem-salas/agatha-retrato.png" alt="Agatha" />
+              </div>
+              <section className="os-progression-panel os-agatha-catalog" aria-label="Catálogo da Agatha">
               <nav className="os-room-tabs" aria-label="Catálogos da Agatha">
                 {["Rituais", "Poderes Paranormais"].map((name) => (
                   <button
                     type="button"
                     key={name}
                     aria-pressed={agatha === name}
-                    onClick={() => setAgatha(name)}
+                    onClick={() => { setNexChoice(null); setAgatha(name); }}
                   >
                     {name}
                   </button>
                 ))}
               </nav>
-              {agatha === "Rituais" ? renderRituals() : renderPowers()}
-            </>
+              <div className="os-agatha-catalog-body" key={agatha} tabIndex={0} aria-label={agatha}>
+              {agatha === "Rituais" ? renderRituals() : <>
+                  {nexChoice != null && <div className="os-work-heading">
+                    <p>Escolha o poder do ritual de conexão de NEX {nexChoice}%.</p>
+                    <button type="button" onClick={openNex}>Cancelar escolha</button>
+                  </div>}
+                  {renderPowers(nexChoice == null ? undefined : chooseNexPower, nexChoice)}
+                </>}
+              </div>
+              </section>
+            </div>
           )}
         </div>
       </div>

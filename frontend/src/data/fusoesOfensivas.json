@@ -13,10 +13,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Prepare um ataque desarmado até o fim do próximo turno: +1 dado no ataque e no dano. Seu dano desarmado mínimo é 1d6.",
-      "No acerto, também pode repetir um dado de dano com resultado 1, aceitando o novo resultado.",
-      "A preparação passa a ser uma ação livre. Os bônus não aumentam."
+    "limit": "cena",
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/cena. Prepare um ataque desarmado até o fim do próximo turno. Receba Impulso d4 nesse ataque.",
+      "1×/cena. Prepare um ataque desarmado até o fim do próximo turno. Receba Impulso d6 nesse ataque.",
+      "1×/cena. Prepare um ataque desarmado até o fim do próximo turno. Receba Impulso d8 nesse ataque."
     ]
   },
   {
@@ -32,10 +34,12 @@
       3,
       2
     ],
-    "effects": [
-      "1×/cena. Faça um ataque corpo a corpo com +1 dado no teste e, se acertar, +1 dado de dano.",
-      "No acerto, pode trocar o dado adicional de dano por ignorar 2 de Proteção.",
-      "Ao trocar o dado de dano, ignore 3 de Proteção. Não ignora Defesa."
+    "limit": "cena",
+    "method": "Categoria",
+    "levels": [
+      "1×/cena. Aumente a Capacidade em uma categoria (máximo d12) em um ataque corpo a corpo feito com uma ação padrão.",
+      "1×/cena. Aumente a Capacidade em duas categorias (máximo d12) em um ataque corpo a corpo feito com uma ação padrão.",
+      "1×/cena. Aumente a Capacidade em três categorias (máximo d12) em um ataque corpo a corpo feito com uma ação padrão."
     ]
   },
   {
@@ -50,10 +54,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Faça um ataque corpo a corpo. Se acertar, escolha +1 dado de dano ou ignorar 2 de Proteção.",
-      "O ataque também recebe +1 dado no teste.",
-      "Ao escolher perfuração, ignore 3 de Proteção em vez de 2."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Em Sucesso corpo a corpo, ignore 2 de Proteção ou cause perda extra de 1d4 de Integridade.",
+      "1×/cena. Em Sucesso corpo a corpo, ignore 2 de Proteção ou cause perda extra de 1d6 de Integridade.",
+      "1×/cena. Em Sucesso corpo a corpo, ignore 2 de Proteção ou cause perda extra de 1d8 de Integridade."
     ]
   },
   {
@@ -70,10 +76,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Quando um inimigo ao alcance errar um ataque corpo a corpo contra você, gaste a reação para atacá-lo. Pode usar arma corpo a corpo ou de fogo; consuma munição normalmente.",
-      "O contra-ataque recebe +1 dado no teste.",
-      "Se acertar, escolha +1 dado de dano ou desarmar o alvo se ele falhar em Pulso com Atletismo (DT 2). Não gera novos ataques."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Quando um inimigo ao alcance falhar corpo a corpo contra você, ataque-o como reação.",
+      "1×/cena. Quando um inimigo ao alcance falhar corpo a corpo contra você, ataque-o como reação e avance meio deslocamento.",
+      "1×/cena. Quando um inimigo ao alcance falhar corpo a corpo contra você, ataque-o sem gastar reação."
     ]
   },
   {
@@ -87,10 +95,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Após sofrer dano corpo a corpo, use a reação para atacar o agressor ao alcance com −1 dado. Este ataque não gera outros ataques.",
-      "O contra-ataque deixa de sofrer −1 dado.",
-      "Se acertar, receba +1 Proteção contra o próximo ataque desse agressor até seu próximo turno."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Após sofrer dano corpo a corpo, ataque o agressor ao alcance como reação se ainda tiver metade da Integridade.",
+      "1×/cena. Após sofrer dano corpo a corpo, ataque o agressor ao alcance como reação se estiver consciente.",
+      "1×/cena. Após sofrer dano corpo a corpo, ataque o agressor ao alcance sem gastar reação se estiver consciente."
     ]
   },
   {
@@ -110,10 +120,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Ao acertar com Armas ou Pontaria um alvo que não percebeu você, esteja surpreendido ou distraído por um aliado, adicione +1 dado de dano. Exige percepção real do alvo.",
-      "Pode trocar o dado adicional de dano por ignorar 2 de Proteção.",
-      "Ao trocar o dado de dano, ignore 3 de Proteção; ou mantenha o dado adicional e repita um dado de dano com resultado 1. Aceite o novo resultado."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Ao acertar um alvo que não percebeu você ou está distraído por um aliado, cause perda extra de 1d4 de Integridade.",
+      "1×/cena. Ao acertar um alvo que não percebeu você ou está distraído por um aliado, cause perda extra de 1d6 de Integridade.",
+      "1×/cena. Ao acertar um alvo que não percebeu você ou está distraído por um aliado, cause perda extra de 1d8 de Integridade."
     ]
   },
   {
@@ -129,10 +141,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Faça um ataque de Armas ou Pontaria a partir de uma posição oculta, ou contra alvo distraído por um aliado, com +1 dado no teste.",
-      "Se acertar, o alvo perde sua próxima reação até o fim do próximo turno.",
-      "Após o acerto, pode mover metade do deslocamento até uma cobertura acessível. Não fica oculto automaticamente."
+    "limit": "cena",
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/cena. Receba Impulso d4 ao atacar de posição oculta ou contra um alvo distraído por um aliado.",
+      "1×/cena. Receba Impulso d6 ao atacar de posição oculta ou contra um alvo distraído por um aliado.",
+      "1×/cena. Receba Impulso d8 ao atacar de posição oculta ou contra um alvo distraído por um aliado."
     ]
   },
   {
@@ -150,10 +164,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Mova-se uma distância curta por caminho livre e faça um ataque corpo a corpo com +1 dado. O movimento não provoca reação do alvo atacado.",
-      "Se acertar, escolha +1 dado de dano ou empurrar o alvo uma distância curta por caminho livre.",
-      "Se errar, pode recuar metade do deslocamento até uma cobertura acessível. Não atravessa obstáculos."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Avance por caminho livre e ataque corpo a corpo em uma ação. Percorra até meio deslocamento sem provocar reação do alvo.",
+      "1×/cena. Avance por caminho livre e ataque corpo a corpo em uma ação. Percorra até um deslocamento sem provocar reação do alvo.",
+      "1×/cena. Avance por caminho livre e ataque corpo a corpo em uma ação. Percorra até dois deslocamentos sem provocar reação do alvo."
     ]
   },
   {
@@ -169,10 +185,12 @@
       0,
       0
     ],
-    "effects": [
-      "1×/cena. Receba +1 dado em um ataque ou manobra com arma leve ou desarmado. Não concede outro ataque nem dano adicional.",
-      "No mesmo teste, também ignore −1 dado por lutar com duas armas leves.",
-      "Pode usar duas vezes por cena, em testes diferentes."
+    "limit": "cena",
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/cena. Receba Impulso d4 em um ataque ou manobra desarmada ou com arma leve.",
+      "1×/cena. Receba Impulso d6 em um ataque ou manobra desarmada ou com arma leve.",
+      "1×/cena. Receba Impulso d8 em um ataque ou manobra desarmada ou com arma leve."
     ]
   },
   {
@@ -189,10 +207,12 @@
       3,
       2
     ],
-    "effects": [
-      "1×/cena. Faça dois ataques, com armas empunhadas ou desarmado, contra um ou dois alvos ao alcance. Resolva Defesa, dano e munição separadamente. Nenhum deles gera ataques extras.",
-      "Após resolver os ataques, mova-se até metade do deslocamento por caminho livre.",
-      "Se os dois acertarem o mesmo alvo, ele sofre −1 dado na próxima ação até o fim do próximo turno."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Faça dois ataques ao alcance em uma ação completa. Resolva-os separadamente.",
+      "1×/cena. Faça dois ataques ao alcance em uma ação padrão contra o mesmo alvo ou completa contra dois. Resolva-os separadamente.",
+      "1×/cena. Faça dois ataques ao alcance em uma ação padrão. Resolva-os separadamente."
     ]
   },
   {
@@ -209,10 +229,12 @@
       3,
       2
     ],
-    "effects": [
-      "1×/cena. Após seu ataque neste turno, use Movimento para atacar novamente o mesmo alvo com uma arma empunhada ou desarmado, com −1 dado. Consuma munição normalmente. Não gera ataques extras.",
-      "O ataque adicional deixa de sofrer −1 dado.",
-      "Se ambos acertarem, o alvo testa Pulso com Atletismo (DT 2); na falha, perde sua reação até o próximo turno."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Após atacar neste turno, ataque novamente o mesmo alvo gastando movimento e reação.",
+      "1×/cena. Após atacar neste turno, ataque novamente o mesmo alvo gastando movimento.",
+      "1×/cena. Após atacar neste turno, ataque novamente o mesmo alvo como ação livre."
     ]
   },
   {
@@ -228,10 +250,12 @@
       3,
       2
     ],
-    "effects": [
-      "1×/cena. Ao reduzir uma ameaça real a 0 de Integridade, use a reação para atacar outra ameaça ao alcance com −1 dado. Consuma munição normalmente. Não gera outra sequência.",
-      "Pode mover metade do deslocamento antes do ataque, por caminho livre.",
-      "O ataque adicional deixa de sofrer −1 dado. Não recupera Esperança."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Ao reduzir uma ameaça real a zero de Integridade, ataque outra ao alcance gastando a reação, se não tiver se movido.",
+      "1×/cena. Ao reduzir uma ameaça real a zero de Integridade, ataque outra ao alcance gastando a reação.",
+      "1×/cena. Ao reduzir uma ameaça real a zero de Integridade, ataque outra ao alcance sem gastar reação."
     ]
   },
   {
@@ -248,10 +272,12 @@
       3,
       2
     ],
-    "effects": [
-      "1×/cena. Ataque até dois alvos diferentes ao alcance com −1 dado em cada teste. Use uma arma compatível com cada alvo e resolva dano e munição separadamente. Não gera ataques extras.",
-      "Pode atingir até três alvos diferentes, mantendo a penalidade.",
-      "Após resolver os ataques, um alvo atingido sofre −1 dado no próximo ataque até o fim do próximo turno."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Ataque dois alvos distintos ao alcance em uma ação completa. Resolva os ataques separadamente.",
+      "1×/cena. Ataque dois alvos distintos ao alcance em uma ação padrão. Resolva os ataques separadamente.",
+      "1×/cena. Ataque dois alvos distintos ao alcance em uma ação padrão com meio deslocamento entre eles. Resolva os ataques separadamente."
     ]
   },
   {
@@ -271,10 +297,12 @@
       3,
       2
     ],
-    "effects": [
-      "1×/cena. Mire e faça um disparo contra alvo visível no alcance da arma com +1 dado no ataque. Ignore cobertura parcial; cobertura total impede o disparo.",
-      "Se acertar, adicione +1 dado de dano.",
-      "Ignore também até −1 dado por vento, distância ou movimento do alvo. Não aumenta o alcance da arma."
+    "limit": "cena",
+    "method": "Categoria",
+    "levels": [
+      "1×/cena. Após mirar, aumente a Capacidade em uma categoria (máximo d12) no disparo contra um alvo visível sem cobertura total.",
+      "1×/cena. Após mirar, aumente a Capacidade em duas categorias (máximo d12) no disparo contra um alvo visível sem cobertura total.",
+      "1×/cena. Após mirar, aumente a Capacidade em três categorias (máximo d12) no disparo contra um alvo visível sem cobertura total."
     ]
   },
   {
@@ -289,10 +317,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Prepare seu próximo disparo até o fim do próximo turno: se acertar, ignore 2 de Proteção. Exige alvo visível no alcance da arma.",
-      "O disparo também ignora cobertura parcial. Cobertura total continua impedindo o ataque.",
-      "Ignore 3 de Proteção em vez de 2."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Prepare o próximo disparo até o fim do próximo turno. Em Sucesso, ignore até 2 de Proteção ao calcular a perda de Integridade.",
+      "1×/cena. Prepare o próximo disparo até o fim do próximo turno. Em Sucesso, ignore até 3 de Proteção ao calcular a perda de Integridade.",
+      "1×/cena. Prepare o próximo disparo até o fim do próximo turno. Em Sucesso, ignore até 4 de Proteção ao calcular a perda de Integridade."
     ]
   },
   {
@@ -309,10 +339,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Mire sem se deslocar: seu próximo disparo até o fim do próximo turno recebe +1 dado e ignora −1 dado por vento ou movimento do alvo. Deslocar-se encerra a mira.",
-      "Se permanecer imóvel por uma rodada inteira, adicione +1 dado de dano no acerto.",
-      "Pode ignorar até −2 dados por vento ou movimento. A mira não acumula bônus por rodadas."
+    "limit": "cena",
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/cena. Se permanecer imóvel até disparar, reduza em uma categoria a Tensão causada pelo vento ou movimento do alvo.",
+      "1×/cena. Se permanecer imóvel até disparar, reduza em duas categorias a Tensão causada pelo vento ou movimento do alvo.",
+      "1×/cena. Se permanecer imóvel até disparar, reduza em três categorias a Tensão causada pelo vento ou movimento do alvo."
     ]
   },
   {
@@ -327,10 +359,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Ignore até −1 dado de penalidade por distância em um disparo contra alvo visível no alcance da arma.",
-      "Ignore até −2 dados de penalidade por distância.",
-      "Se não houver penalidade de distância, receba +1 dado no ataque. Não aumenta o alcance da arma."
+    "limit": "cena",
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/cena. Contra alvo visível ao alcance, reduza em uma categoria a Tensão causada pela distância no disparo.",
+      "1×/cena. Contra alvo visível ao alcance, reduza em duas categorias a Tensão causada pela distância no disparo.",
+      "1×/cena. Contra alvo visível ao alcance, reduza em três categorias a Tensão causada pela distância no disparo."
     ]
   },
   {
@@ -348,10 +382,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Faça um disparo com +1 dado no ataque; se acertar, adicione +1 dado de dano. Não soma atributos ao dano.",
-      "Se acertar com 2 êxitos além da Defesa, o alvo sofre −1 dado na próxima ação até o fim do próximo turno.",
-      "Após o disparo, pode recarregar a arma como ação livre, consumindo a munição disponível."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Em Sucesso no disparo, cause perda adicional de 1d4 de Integridade.",
+      "1×/cena. Em Sucesso no disparo, cause perda adicional de 1d6 de Integridade.",
+      "1×/cena. Em Sucesso no disparo, cause perda adicional de 1d8 de Integridade."
     ]
   },
   {
@@ -365,10 +401,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Prepare uma posição de tiro. Até o fim do próximo turno, receba +1 dado em disparos enquanto não sair dela.",
-      "Receba também +1 Defesa contra o próximo ataque enquanto mantiver a posição, máximo 5.",
-      "A posição dura até três rodadas. Mover-se encerra todos os benefícios."
+    "limit": "cena",
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/cena. Até o fim do próximo turno, receba Impulso d4 nos disparos enquanto permanecer na posição preparada.",
+      "1×/cena. Até o fim do próximo turno, receba Impulso d6 nos disparos enquanto permanecer na posição preparada.",
+      "1×/cena. Até o fim do próximo turno, receba Impulso d8 nos disparos enquanto permanecer na posição preparada."
     ]
   },
   {
@@ -383,10 +421,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Teste Voz com Influência (DT 2) contra uma ameaça que o ouça. No sucesso, o próximo ataque dela contra outro alvo sofre −1 dado até o fim do próximo turno. Não força suas escolhas.",
-      "Se ela atacar você durante esse prazo, seu próximo ataque contra ela recebe +1 dado até o fim do próximo turno.",
-      "Pode provocar até duas ameaças com a mesma ação; faça um teste para cada uma."
+    "limit": "cena",
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/cena. Em Sucesso de Influência contra uma ameaça que o ouça, imponha Tensão d4 ao próximo ataque dela contra outra pessoa até seu turno.",
+      "1×/cena. Em Sucesso de Influência contra uma ameaça que o ouça, imponha Tensão d6 ao próximo ataque dela contra outra pessoa até seu turno.",
+      "1×/cena. Em Sucesso de Influência contra uma ameaça que o ouça, imponha Tensão d8 ao próximo ataque dela contra outra pessoa até seu turno."
     ]
   },
   {
@@ -401,10 +441,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Receba +1 dado em Pulso com Atletismo para agarrar ou manter agarrado um alvo de porte compatível.",
-      "Ao manter o agarre com sucesso, pode causar 1d6 de dano de impacto após a Proteção, uma vez nesta ativação.",
-      "O alvo sofre −1 dado na primeira tentativa de escapar até sua próxima ação. Não causa dano automático por rodada."
+    "limit": "cena",
+    "method": "Domínio",
+    "levels": [
+      "1×/cena. Ao tentar agarrar ou manter preso um alvo de porte compatível, use o Domínio de Rerrolagem sem custo em Atletismo.",
+      "1×/cena. Ao tentar agarrar ou manter preso um alvo de porte compatível, use o Domínio de Consistência sem custo em Atletismo.",
+      "1×/cena. Ao tentar agarrar ou manter preso um alvo de porte compatível, use o Domínio de Maximização sem custo em Atletismo."
     ]
   },
   {
@@ -419,10 +461,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Após acertar corpo a corpo ou quando um inimigo ao alcance errar um ataque contra você, o próximo ataque contra ele até o fim do próximo turno recebe +1 dado.",
-      "Pode aplicar o benefício a um aliado que perceba a abertura.",
-      "Se o ataque beneficiado acertar, ele pode ignorar 1 de Proteção. Não reduz a Defesa do alvo."
+    "limit": "cena",
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/cena. Após acertar corpo a corpo ou evitar um golpe ao alcance, conceda Impulso d4 ao próximo ataque contra esse inimigo até seu turno.",
+      "1×/cena. Após acertar corpo a corpo ou evitar um golpe ao alcance, conceda Impulso d6 ao próximo ataque contra esse inimigo até seu turno.",
+      "1×/cena. Após acertar corpo a corpo ou evitar um golpe ao alcance, conceda Impulso d8 ao próximo ataque contra esse inimigo até seu turno."
     ]
   },
   {
@@ -437,10 +481,12 @@
       3,
       2
     ],
-    "effects": [
-      "1×/cena. Ataque uma região com Lesão Grave ou Crítica, ou um alvo já incapacitado. No acerto, adicione +1 dado de dano. Não causa morte ou mutilação automática.",
-      "Pode trocar o dado adicional por ignorar 2 de Proteção.",
-      "Se o alvo já estiver incapacitado, receba também +1 dado no teste de ataque."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Ao acertar uma região com Trauma ou um alvo incapacitado, cause perda extra de 1d4 de Integridade. Não provoca morte automática.",
+      "1×/cena. Ao acertar uma região com Trauma ou um alvo incapacitado, cause perda extra de 1d6 de Integridade. Não provoca morte automática.",
+      "1×/cena. Ao acertar uma região com Trauma ou um alvo incapacitado, cause perda extra de 1d8 de Integridade. Não provoca morte automática."
     ]
   },
   {
@@ -456,10 +502,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Faça um ataque desarmado ou com arma leve. Se acertar, o alvo testa Pulso com Atletismo (DT 2); na falha, sofre −1 dado na próxima ação até o fim do próximo turno. Pode declarar dano não letal antes do ataque.",
-      "O ataque recebe +1 dado no teste.",
-      "Na falha do teste de resistência, o alvo também perde sua reação até o próximo turno. Não causa inconsciência automática."
+    "limit": "cena",
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/cena. Após um acerto desarmado ou com arma leve, se o alvo falhar em Atletismo, imponha Tensão d4 à próxima ação dele até seu turno.",
+      "1×/cena. Após um acerto desarmado ou com arma leve, se o alvo falhar em Atletismo, imponha Tensão d6 à próxima ação dele até seu turno.",
+      "1×/cena. Após um acerto desarmado ou com arma leve, se o alvo falhar em Atletismo, imponha Tensão d8 à próxima ação dele até seu turno."
     ]
   },
   {
@@ -473,10 +521,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Com uma superfície rígida visível adequada, dispare com −1 dado contra alvo percebido em cobertura parcial, ignorando essa cobertura. Não atravessa cobertura total.",
-      "O disparo deixa de sofrer −1 dado.",
-      "Se acertar, um segundo alvo adjacente sofre 1d4 de dano após Proteção. Exige munição ou cenário compatível."
+    "limit": "cena",
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/cena. Com superfície adequada à vista, reduza em uma categoria a Tensão da cobertura parcial de um alvo percebido. Cobertura total ainda impede o ataque.",
+      "1×/cena. Com superfície adequada à vista, reduza em duas categorias a Tensão da cobertura parcial de um alvo percebido. Cobertura total ainda impede o ataque.",
+      "1×/cena. Com superfície adequada à vista, reduza em três categorias a Tensão da cobertura parcial de um alvo percebido. Cobertura total ainda impede o ataque."
     ]
   },
   {
@@ -491,10 +541,12 @@
       3,
       2
     ],
-    "effects": [
-      "1×/cena. Faça um ataque. Se acertar, o alvo testa Pulso com Atletismo (DT 2); na falha, perde sua reação até o próximo turno.",
-      "No acerto com 2 êxitos além da Defesa, ele também sofre −1 dado na próxima ação até o fim do próximo turno.",
-      "Pode usar como reação a uma ação hostil de um alvo percebido ao alcance. Não cancela ações já resolvidas nem gera outro ataque."
+    "limit": "cena",
+    "method": "Exceções mecânicas",
+    "levels": [
+      "1×/cena. Ao acertar, se o alvo falhar em Atletismo, ele perde uma reação.",
+      "1×/cena. Ao acertar, se o alvo falhar em Atletismo, ele perde todas as reações até seu turno.",
+      "1×/cena. Ao acertar, se o alvo falhar em Atletismo, ele perde as reações e o próximo movimento."
     ]
   },
   {
@@ -512,10 +564,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Ao ficar com metade ou menos da Integridade ou derrotar uma ameaça real, receba +1 dado no próximo ataque corpo a corpo até o fim do próximo turno.",
-      "Se acertar, adicione +1 dado de dano.",
-      "Após resolver o ataque, receba +1 Proteção contra o próximo dano físico até sua próxima ação. Não recupera Esperança nem acumula bônus."
+    "limit": "cena",
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/cena. Ao cair à metade da Integridade ou derrotar uma ameaça, receba Impulso d4 no próximo ataque corpo a corpo até seu turno.",
+      "1×/cena. Ao cair à metade da Integridade ou derrotar uma ameaça, receba Impulso d6 no próximo ataque corpo a corpo até seu turno.",
+      "1×/cena. Ao cair à metade da Integridade ou derrotar uma ameaça, receba Impulso d8 no próximo ataque corpo a corpo até seu turno."
     ]
   },
   {
@@ -531,10 +585,12 @@
       2,
       1
     ],
-    "effects": [
-      "1×/cena. Marque uma ameaça visível até o fim do próximo turno. Seu próximo ataque contra ela recebe +1 dado. Só uma marca ativa.",
-      "Se acertar esse ataque, adicione +1 dado de dano.",
-      "Ao avançar contra a marca, pode mover uma distância curta adicional por caminho livre. A marca não se transfere nem gera novos ataques."
+    "limit": "cena",
+    "method": "Categoria",
+    "levels": [
+      "1×/cena. Marque uma ameaça visível até o fim do próximo turno. Aumente a Capacidade em uma categoria (máximo d12) no próximo ataque contra ela. Só uma marca ativa.",
+      "1×/cena. Marque uma ameaça visível até o fim do próximo turno. Aumente a Capacidade em duas categorias (máximo d12) no próximo ataque contra ela. Só uma marca ativa.",
+      "1×/cena. Marque uma ameaça visível até o fim do próximo turno. Aumente a Capacidade em três categorias (máximo d12) no próximo ataque contra ela. Só uma marca ativa."
     ]
   },
   {
@@ -550,10 +606,11 @@
       2
     ],
     "limit": "sessão",
-    "effects": [
-      "1×/sessão. Faça um ataque de Armas ou Pontaria contra alvo percebido ao alcance, com +2 dados no teste. Se acertar, adicione +1 dado de dano; se errar, receba 2 Dados de Pressão.",
-      "Se acertar, adicione +2 dados de dano em vez de +1.",
-      "O ataque também ignora cobertura parcial. Cobertura total continua impedindo o ataque."
+    "method": "Impulso e Tensão",
+    "levels": [
+      "1×/sessão. Receba Impulso d4 ao atacar um alvo percebido ao alcance. Em Falha, eleve a Pressão em duas categorias.",
+      "1×/sessão. Receba Impulso d6 ao atacar um alvo percebido ao alcance. Em Falha, eleve a Pressão em duas categorias.",
+      "1×/sessão. Receba Impulso d8 ao atacar um alvo percebido ao alcance. Em Falha, eleve a Pressão em duas categorias."
     ]
   }
 ]

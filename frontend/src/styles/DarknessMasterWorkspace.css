@@ -1,0 +1,611 @@
+.darkness-workspace {
+  --base: #0e0f11;
+  --panel: #17181b;
+  --line: #2c2d30;
+  --muted: #a5a5ab;
+  --gold: #e2c18b;
+  --ink: #f3eee6;
+  --gutter: clamp(22px, 3.6vw, 68px);
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  color: var(--ink);
+  background: var(--base);
+  color-scheme: dark;
+  text-align: left;
+  font:
+    14px/1.5 "Segoe UI",
+    Arial,
+    sans-serif;
+  min-height: 100dvh;
+}
+.darkness-workspace:not(:has(> aside)) {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+.darkness-workspace
+  :is(
+    .dw-rail,
+    .dw-bar,
+    .dw-hero,
+    .dw-desk,
+    .dw-heading,
+    .dw-roster,
+    .dw-shortcuts,
+    .dw-dialog
+  )
+  * {
+  box-sizing: border-box;
+}
+.darkness-workspace
+  :is(
+    .dw-rail,
+    .dw-bar,
+    .dw-hero,
+    .dw-desk,
+    .dw-heading,
+    .dw-roster,
+    .dw-shortcuts,
+    .dw-dialog
+  )
+  :is(button, a):not(:where(.ad-agent-wrapper *, .master-system-tabs *)) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: left;
+}
+.darkness-workspace :is(button, a, input, textarea, summary):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.dw-rail {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: transparent;
+  border-right: 1px solid var(--line);
+  padding: 0 16px;
+}
+.dw-brand summary {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  cursor: pointer;
+  height: 100px;
+  padding: 0 10px;
+  font:
+    19px Georgia,
+    serif;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.dw-brand img {
+  width: 300px;
+  height: 90px;
+  object-fit: contain;
+  filter: brightness(0) invert(85%) sepia(30%);
+}
+.dw-brand svg,
+.dw-rail small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.dw-brand .master-system-tabs {
+  display: grid;
+}
+.dw-rail > nav {
+  flex: 1;
+  padding-bottom: 32px;
+}
+.dw-rail > nav > span,
+.dw-hero > span,
+.dw-identity > small {
+  display: block;
+  font:
+    600 10px/1.4 "Segoe UI",
+    sans-serif;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.dw-rail > nav > span {
+  margin: 30px 12px 12px;
+  color: #8a8b92;
+}
+.darkness-workspace .dw-rail > nav button {
+  color: #babac0;
+  width: 100%;
+  padding: 11px 12px;
+  margin: 2px 0;
+  gap: 13px;
+}
+.darkness-workspace .dw-rail > nav button[aria-current] {
+  background: #e3bd8116;
+  color: var(--gold);
+  font-weight: 600;
+}
+.darkness-workspace .dw-rail > nav button:hover:not([aria-current]),
+.darkness-workspace .dw-bar button:hover,
+.darkness-workspace .dw-filters button:hover {
+  background: #ffffff09;
+  color: var(--ink);
+}
+.dw-rail footer,
+.dw-bar,
+.dw-heading,
+.dw-filters,
+.dw-desk h2,
+.dw-notes h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dw-rail footer {
+  padding: 20px 4px;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+}
+.dw-rail footer :is(a, span) {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dw-rail footer small,
+.dw-shortcuts small {
+  display: block;
+  font:
+    12px/1.6 "Segoe UI",
+    sans-serif;
+  color: var(--muted);
+}
+.dw-rail footer b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  background: #302a22;
+  color: var(--gold);
+  border-radius: 50%;
+}
+.dw-main {
+  min-width: 0;
+}
+.dw-bar {
+  min-height: 68px;
+  padding: 0 var(--gutter);
+  color: var(--muted);
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.dw-bar > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dw-bar strong {
+  margin-right: auto;
+  color: var(--ink);
+  font-weight: 500;
+}
+.darkness-workspace .dw-bar button {
+  padding: 8px;
+  gap: 6px;
+}
+.darkness-workspace .dw-bar button.dw-menu {
+  display: none;
+}
+.dw-body {
+  max-width: 1580px;
+  margin: auto;
+  padding: 34px var(--gutter) 90px;
+  box-sizing: border-box;
+  container-type: inline-size;
+}
+.dw-heading {
+  justify-content: space-between;
+  margin-bottom: 26px;
+  flex-wrap: wrap;
+}
+.darkness-workspace .dw-heading h1,
+.darkness-workspace .dw-hero h1 {
+  margin: 0;
+  font:
+    normal clamp(32px, 3vw, 46px)/1.15 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  text-transform: none;
+}
+.dw-hero {
+  background-position: 70% 40%;
+  background-size: cover;
+  padding: clamp(30px, 4vw, 68px);
+  border: 1px solid #ffffff1f;
+  border-radius: 14px;
+}
+.darkness-workspace .dw-hero h1 {
+  font-size: clamp(35px, 4vw, 66px);
+  margin: 10px 0 28px;
+}
+.darkness-workspace .dw-body :is(.dw-hero, .dw-heading) .dw-primary {
+  background: var(--gold);
+  padding: 11px 17px;
+  color: #211c16;
+  font-size: 14px;
+  font-weight: 600;
+  width: fit-content;
+}
+.darkness-workspace .dw-body .dw-primary:hover {
+  background: #f0d3a6;
+}
+.dw-shortcuts,
+.dw-desk {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+.darkness-workspace .dw-shortcuts button,
+.dw-desk > section,
+.dw-dialog {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 23px;
+  color: var(--ink);
+}
+.darkness-workspace .dw-shortcuts button {
+  gap: 16px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.dw-shortcuts svg,
+.dw-desk h2 svg,
+.dw-notes h2 svg {
+  color: var(--gold);
+}
+.dw-shortcuts svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.dw-desk {
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+}
+.dw-desk > :only-child {
+  grid-column: 1/-1;
+}
+.darkness-workspace .dw-desk h2,
+.darkness-workspace .dw-notes h2 {
+  margin: 0 0 18px;
+  font:
+    600 16px/1.5 "Segoe UI",
+    sans-serif;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+.darkness-workspace .dw-preview h2 button {
+  margin-left: auto;
+  color: var(--gold);
+  font:
+    13px "Segoe UI",
+    sans-serif;
+}
+.dw-notes {
+  display: flex;
+  flex-direction: column;
+}
+.darkness-workspace .dw-body .dw-notes textarea {
+  background: var(--base) !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  padding: 12px !important;
+  color: var(--ink) !important;
+  width: 100%;
+  min-height: 135px;
+  flex: 1;
+  resize: vertical;
+  font:
+    14px/1.65 "Segoe UI",
+    sans-serif !important;
+}
+.dw-notes small,
+.dw-empty {
+  color: var(--muted);
+}
+.dw-dialog {
+  width: min(460px, 80vw);
+}
+.dw-dialog::backdrop {
+  background: #000a;
+}
+.dw-dialog > button {
+  position: absolute;
+  right: 22px;
+  top: 22px;
+}
+.dw-empty {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  border: 1px dashed #ffffff22;
+  border-radius: 9px;
+  padding: 15px;
+}
+.dw-preview {
+  container-type: inline-size;
+}
+@media (max-width: 940px) {
+  .darkness-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dw-rail {
+    display: none;
+    position: fixed;
+    top: 58px;
+    width: min(290px, 100vw);
+    height: calc(100dvh - 58px);
+    z-index: 50;
+    box-shadow: 10px 20px 45px #0009;
+    box-sizing: border-box;
+  }
+  .dw-rail[data-open="true"] {
+    display: flex;
+  }
+  .dw-bar {
+    min-height: 58px;
+    background: var(--base);
+    position: sticky;
+    top: 0;
+    z-index: 51;
+  }
+  .darkness-workspace .dw-bar button.dw-menu {
+    display: flex;
+  }
+}
+@container (max-width:790px) {
+  .dw-desk {
+    grid-template-columns: 100%;
+  }
+  .dw-shortcuts {
+    gap: 8px;
+  }
+  .darkness-workspace .dw-shortcuts button {
+    padding: 16px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .dw-shortcuts svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .darkness-workspace {
+    --gutter: 16px;
+  }
+  .dw-body {
+    padding-top: 20px;
+  }
+  .dw-bar > span,
+  .dw-bar button span {
+    display: none;
+  }
+  .dw-bar {
+    gap: 5px;
+  }
+  .dw-heading {
+    gap: 10px;
+  }
+  .dw-hero {
+    background-position: 65% center;
+    padding: 28px 18px;
+  }
+  .darkness-workspace .dw-hero h1 {
+    max-width: 180px;
+  }
+  .dw-shortcuts {
+    grid-template-columns: 100%;
+  }
+  .dw-shortcuts small {
+    display: inline;
+    margin-left: 12px;
+  }
+  .dw-shortcuts svg:last-child {
+    display: block;
+  }
+  .dw-desk > section {
+    padding: 15px;
+  }
+  .darkness-workspace .dw-body .dw-heading .dw-primary {
+    padding: 10px;
+    font-size: 12px;
+  }
+}
+
+/* Keep the dashboard type independent of the global monospace reset. */
+:where(.darkness-workspace)
+  :where(
+    .dw-rail,
+    .dw-bar,
+    .dw-heading,
+    .dw-hero,
+    .dw-desk,
+    .dw-roster,
+    .dw-shortcuts,
+    .dw-dialog
+  )
+  :where(span, small, b, button, a, div, strong, label) {
+  font-family: inherit;
+}
+.darkness-workspace .dw-rail .dw-brand summary svg {
+  flex-shrink: 0;
+}
+.darkness-workspace .dw-brand summary {
+  font-size: 17px;
+}
+.dw-notes small {
+  margin-top: 10px;
+}
+.darkness-workspace .dw-desk .dw-preview h2 {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.darkness-workspace .dw-rail footer button {
+  padding: 8px;
+}
+.darkness-workspace .dw-body .dw-filters input {
+  font-weight: 400;
+  padding: 0 !important;
+}
+.darkness-workspace .dw-filters input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+  font-family: "Segoe UI", sans-serif;
+}
+.dw-portrait img {
+  object-position: center 12%;
+}
+.dw-rail > nav button svg,
+.dw-filters label svg {
+  flex-shrink: 0;
+}
+.darkness-workspace
+  .dw-body
+  :is(.de-heading, .ed-section-heading, .tas-heading, .rb-heading)
+  h2,
+.darkness-workspace .dw-body .tas-heading .tas-eyebrow,
+.darkness-workspace
+  .dw-body
+  .tabletop-hub
+  .campanha-dashboard-topo
+  > div:first-child,
+.darkness-workspace .dn-overview,
+.darkness-workspace .personal-master-empty h2 {
+  display: none;
+}
+.darkness-workspace
+  .dw-body
+  :is(.de-heading, .ed-section-heading, .rb-heading, .tas-heading) {
+  padding-block: 18px;
+}
+.darkness-workspace .dw-body .tabletop-hub .campanha-dashboard-topo {
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0 0 18px;
+}
+.darkness-workspace .dw-body .tabletop-hub .tabletop-hub-toolbar {
+  background: var(--base);
+  border-radius: 8px;
+}
+.darkness-workspace .dw-body :is(.de-search, .de-search input) {
+  background: var(--base) !important;
+  border: 0 !important;
+}
+.darkness-workspace .dw-body .de-search {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+.darkness-workspace .dw-body .de-search input {
+  flex: 1;
+  min-width: 0;
+}
+.darkness-workspace .dw-body .de-search:focus-within {
+  outline: 1px solid var(--gold);
+}
+.darkness-workspace .dw-body .de-search input:focus {
+  outline: none !important;
+}
+.darkness-workspace .dw-body .tas {
+  --tas-ink: var(--ink);
+  --tas-line: var(--line);
+  --tas-muted: var(--muted);
+  --tas-accent: var(--gold);
+  --tas-paper: var(--base);
+}
+.darkness-workspace
+  .dw-body
+  .tas
+  :is(
+    .tas-card,
+    .tas-preview,
+    .tas-sheet-source,
+    .tas-status,
+    label.tas-upload,
+    .tas-slider output,
+    .tas-card-heading > span:first-child
+  ) {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.darkness-workspace
+  .dw-body
+  .tas
+  :is(input:not([type="range"]):not([type="file"]), select, button:hover) {
+  background: #232428 !important;
+  color: var(--ink) !important;
+}
+.darkness-workspace
+  .dw-body
+  .tas
+  button:is(.tas-primary, .is-active, [aria-pressed="true"]) {
+  background: var(--gold) !important;
+  color: var(--base) !important;
+}
+.darkness-workspace .dw-body .tas .tas-card {
+  border-radius: 12px;
+}
+body
+  .mestre-page.darkness-master
+  .dw-body
+  :is(
+    .tabletop-hub,
+    .mestre-analises,
+    .marcas-form,
+    .marcas-lista,
+    .mestre-modal-ficha,
+    .marcas-card
+  ) {
+  background: var(--panel) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+}
+.darkness-workspace .dw-body .mestre-analises-topo h2 {
+  font:
+    500 20px "Segoe UI",
+    sans-serif;
+  text-transform: none;
+}
+.darkness-workspace
+  .dw-body
+  :is(
+    .marcas-form,
+    .marcas-lista,
+    .marcas-card,
+    .mestre-analises,
+    .de-equipment,
+    .darkness-encounters,
+    .rb-book,
+    .tas
+  )
+  :where(p, span, label, small, b, button, div) {
+  font-family: "Segoe UI", sans-serif;
+}
+.darkness-workspace .dw-body :is(.marcas-form, .marcas-lista) label {
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}

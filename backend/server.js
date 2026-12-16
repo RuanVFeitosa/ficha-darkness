@@ -447,7 +447,7 @@ const requestSupabase = async (pathAndQuery, options = {}, table) => {
   return response.json();
 };
 
-const readJsonBody = (req) => {
+const readJsonBody = (req, limit = 5 * 1024 * 1024) => {
   if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) {
     return Promise.resolve(req.body);
   }
@@ -462,17 +462,17 @@ const readJsonBody = (req) => {
 
   return new Promise((resolve, reject) => {
     let body = "";
+    let bytes = 0;
+    req.setEncoding('utf8');
 
     req.on("data", (chunk) => {
+      bytes += Buffer.byteLength(chunk);
+      if (bytes > limit) return reject(new Error("Payload muito grande"));
       body += chunk;
-
-      if (body.length > 5 * 1024 * 1024) {
-        reject(new Error("Payload muito grande"));
-        req.destroy();
-      }
     });
 
     req.on("end", () => {
+      if (bytes > limit) return;
       try {
         resolve(body ? JSON.parse(body) : {});
       } catch (error) {
@@ -825,6 +825,21 @@ const handleRequest = async (req, res) => {
   }
 
   try {
+    if (url.pathname === '/api/ordem/retrato' && req.method === 'POST') {
+      const { fetchPortrait } = require('./cris/portrait.cjs');
+      const body = await readJsonBody(req);
+      try {
+        const portrait = await fetchPortrait(body?.src);
+        return sendJson({ req, res, statusCode: 200, payload: { portrait }, cacheControl: 'no-store' });
+      } catch {
+        return sendJson({ req, res, statusCode: 422, payload: { error: 'Retrato indisponível.' }, cacheControl: 'no-store' });
+      }
+    }
+    if (url.pathname.startsWith('/api/ordem/cris/') && req.method === 'POST') {
+      const { importCris } = require('./cris/index.cjs');
+      const result = await importCris(url.pathname.slice('/api/ordem/cris/'.length));
+      return sendJson({ req, res, ...result, cacheControl: 'no-store' });
+    }
     if (
       (url.pathname === "/api" || url.pathname === "/api/health") &&
       req.method === "GET"
@@ -1121,12 +1136,16 @@ const handleRequest = async (req, res) => {
 
 const { createMasterAccounts, routes: masterAccountRoutes } = require('./masterAccounts');
 const { createMasterStore } = require('./masterStore');
+const { createCreatureHandler } = require('./ordemCreatures');
 const masterSecret = process.env.DARKNESS_MASTER_SECRET?.trim() || SUPABASE_SERVICE_ROLE_KEY;
 const handleMasterAccounts = createMasterAccounts({
   ownerCode: process.env.DARKNESS_OWNER_CODE?.trim(),
   signingSecret: masterSecret,
   codeSecret: masterSecret,
   readBody: readJsonBody,
+  handleCreatures: createCreatureHandler(DATA_DIR, USE_SUPABASE
+    ? (query, options) => requestSupabase(query, options, 'ordem_criaturas_mestre')
+    : null),
   createCampaign3D: USE_SUPABASE ? async payload => {
     const [campanha] = await requestSupabase('', {
       method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(payload),

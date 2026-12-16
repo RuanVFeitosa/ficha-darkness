@@ -1,3 +1,4 @@
+import { EspiralDie } from './EspiralDice';
 import React,{useState} from 'react';
 import Icon from '@mdi/react';
 import {mdiEyeOffOutline} from '@mdi/js';
@@ -15,7 +16,7 @@ export default function HidingControl({sheet,onRoll,onClear,onToggleDie,disabled
  const stage=Math.max(1,Math.min(5,Number(sheet.attributes?.pulso)||2));
  const sides=stage*2+2;
  return <section className="pd-hiding-control" aria-label="Se esconder">
- <div className="pd-hiding-actions"><Icon path={mdiEyeOffOutline} size={.8} aria-hidden="true"/><div className="pd-hiding-count"><button type="button" aria-label="Retirar dado de circunstância de ocultação" disabled={disabled||count<=2} onClick={()=>setCount(value=>value-1)}>−</button><span aria-live="polite">{count}d{sides}</span><button type="button" aria-label="Adicionar dado de circunstância de ocultação" disabled={disabled||count>=6} onClick={()=>setCount(value=>value+1)}>+</button></div><button type="button" className="pd-hiding-roll" title="Pulso · 2 dados por padrão + circunstâncias · até 6" disabled={disabled} onClick={()=>onRoll(count)}>Se esconder</button></div>
+ <div className="pd-hiding-actions"><Icon path={mdiEyeOffOutline} size={.8} aria-hidden="true"/><div className="pd-hiding-count"><button type="button" aria-label="Retirar dado de circunstância de ocultação" disabled={disabled||count<=2} onClick={()=>setCount(value=>value-1)}>−</button><span aria-live="polite">{count} × <EspiralDie sides={sides}/></span><button type="button" aria-label="Adicionar dado de circunstância de ocultação" disabled={disabled||count>=6} onClick={()=>setCount(value=>value+1)}>+</button></div><button type="button" className="pd-hiding-roll" title="Pulso · 2 dados por padrão + circunstâncias · até 6" disabled={disabled} onClick={()=>onRoll(count)}>Se esconder</button></div>
  <div className="pd-hiding-tray">{showSaved&&<SavedHidingDice sheet={sheet} onToggleDie={onToggleDie} onClear={onClear} disabled={disabled} rolling={rolling}/>}</div>
  </section>;
 }

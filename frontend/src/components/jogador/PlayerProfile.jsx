@@ -3,8 +3,8 @@ import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import { prepararFotoPerfil } from '../../utils/playerProfilePhoto';
 
-export default function PlayerProfile({perfil,onSave}) {
- const [aberto,setAberto]=useState(!perfil.perfilConfigurado && !perfil.fotoPerfil);
+export default function PlayerProfile({perfil,onSave,ordem=false}) {
+ const [aberto,setAberto]=useState(!ordem && !perfil.perfilConfigurado && !perfil.fotoPerfil);
  const [nome,setNome]=useState(perfil.nome || '');
  const [pronome,setPronome]=useState(perfil.perfilConfigurado ? perfil.pronome || '' : '');
  const [foto,setFoto]=useState(perfil.fotoPerfil || '');
@@ -27,7 +27,7 @@ export default function PlayerProfile({perfil,onSave}) {
    {perfil.fotoPerfil ? <img src={perfil.fotoPerfil} alt="Foto do jogador"/> : <span className="pj-profile-avatar" aria-hidden="true">{perfil.nome?.slice(0,1).toUpperCase() || '?'}</span>}<span>{perfil.nome}</span>
   </button>
   {aberto && portalRoot && createPortal(<div className="pj-profile-backdrop"><section className="pj-profile-dialog" role="dialog" aria-modal="true" aria-labelledby="pj-profile-title" ref={dialog} onKeyDown={e=>{if(e.key==='Escape'&&!ocupado)fechar();if(e.key==='Tab'){const els=[...dialog.current.querySelectorAll('button:not(:disabled),input,select')];const first=els[0],last=els[els.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}}>
-   <small>SEU PERFIL NO UNIVERSO DARKNESS</small><h2 id="pj-profile-title">Como você quer aparecer?</h2><p>Esta é a sua identidade como jogador. O nome, o pronome e as fotos dos personagens continuam nas fichas.</p>
+   <small>{ordem ? 'PERFIL DO JOGADOR' : 'SEU PERFIL NO UNIVERSO DARKNESS'}</small><h2 id="pj-profile-title">Como você quer aparecer?</h2><p>Esta é a sua identidade como jogador. O nome, o pronome e as fotos dos personagens continuam nas fichas.</p>
    <form onSubmit={salvar}><label className="pj-profile-photo">{foto ? <img src={foto} alt="Prévia da foto de perfil"/> : <span className="pj-profile-preview" aria-hidden="true">{nome?.slice(0,1).toUpperCase() || '?'}</span>}Foto de perfil<input type="file" accept="image/png,image/jpeg,image/webp" onChange={carregarFoto} disabled={ocupado}/></label>
    <label>Nome do jogador<input value={nome} onChange={e=>setNome(e.target.value)} maxLength={80}/></label><label>Pronome do jogador<select value={pronome} onChange={e=>setPronome(e.target.value)}><option value="">Prefiro não informar</option><option value="Ele">Ele · bem-vindo</option><option value="Ela">Ela · bem-vinda</option><option value="Elu">Elu · bem-vinde</option></select></label>
    {erro && <p role="alert">{erro}</p>}<div className="pj-profile-actions"><button type="button" onClick={fechar} disabled={ocupado}>Agora não</button><button disabled={ocupado}>{ocupado?'Salvando…':'Salvar perfil'}</button></div></form>

@@ -1,14 +1,14 @@
+import EspiralDice from './EspiralDice';
 import { useDarknessAbilityCatalog } from '../../utils/darknessAbilityCatalog';
 import React, { useMemo, useState } from 'react';
 import { darknessAbilityName } from '../../utils/darknessAbilityName';
-import { HABILIDADES_ESPIRAL, APRIMORAMENTOS_HABILIDADES_ESPIRAL, CUSTOS_ESPERANCA_HABILIDADES } from '../../data/habilidadesEspiral';
-import { HABILIDADES_DARKNESS_ADAPTADAS } from '../../data/habilidadesDarkness';
+import { CATALOGO_HABILIDADES, HABILIDADES_ESPIRAL, niveisHabilidade, CUSTOS_ESPERANCA_HABILIDADES } from '../../data/habilidadesEspiral';
 
 const normalize = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const metadata = new Map(HABILIDADES_DARKNESS_ADAPTADAS.map(entry => [entry.name, entry]));
+const metadata = new Map(CATALOGO_HABILIDADES.map(entry => [entry.name, entry]));
 const entries = Object.entries(HABILIDADES_ESPIRAL).flatMap(([category, items]) => items.map((ability, index) => {
   const meta = metadata.get(ability[0]);
-  return { id: `${category}:${ability[0]}`, name: ability[0], title: darknessAbilityName(ability[0]), action: ability[1], detail: ability[2], rules: meta?.rules, category, ability, index, limit: meta?.limit };
+  return { id: `${category}:${ability[0]}`, name: ability[0], title: darknessAbilityName(ability[0]), action: ability[1], detail: ability[2], method: meta?.method, rules: meta?.rules, category, ability, index, limit: meta?.limit };
 }));
 const pageSize = 12;
 
@@ -28,7 +28,7 @@ export default function DarknessTransformationCatalog({ owned = [], points, busy
   const filtered = useMemo(() => catalogEntries.filter(entry =>
     (!category || entry.category === category) &&
     (!ownership || (ownership === 'owned' ? ownedMap.has(entry.id) : !ownedMap.has(entry.id))) &&
-    (!query.trim() || normalize(`${entry.title} ${entry.detail} ${entry.category}`).includes(normalize(query.trim())))
+    (!query.trim() || normalize(`${entry.title} ${entry.method} ${entry.detail} ${entry.category}`).includes(normalize(query.trim())))
   ), [category, ownership, query, ownedMap, catalogEntries]);
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pages - 1);
@@ -37,11 +37,12 @@ export default function DarknessTransformationCatalog({ owned = [], points, busy
   const visible = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
   const selected = catalogEntries.find(entry => entry.id === selectedId);
   const acquired = selected && ownedMap.get(selected.id);
-  const details = selected ? acquired?.levels || selected.levels || APRIMORAMENTOS_HABILIDADES_ESPIRAL[selected.name] || [selected.detail] : [];
+  const details = selected ? (acquired?.customized && acquired.levels) || niveisHabilidade(selected) || [selected.detail] : [];
   const costs = selected ? acquired?.hope || selected.hope || CUSTOS_ESPERANCA_HABILIDADES[selected.name] || [0, 0] : [0, 0];
   const rawEffect = details[level - 1] || 'Sem aprimoramento registrado para este nível.';
   const effect = level > 1 && rawEffect.startsWith(details[0]) ? rawEffect.slice(details[0].length).trim() : rawEffect.split(' Reservas de teste')[0];
-  const rules = selected?.rules;
+  const custom = acquired?.customized || selected?.customized;
+  const rules = !custom && selected?.rules;
   function select(entry) { setSelectedId(entry.id); setLevel(ownedMap.get(entry.id)?.level || 1); }
   function clear() { setCategory(''); setQuery(''); setOwnership(''); setPage(0); }
 
@@ -85,9 +86,9 @@ export default function DarknessTransformationCatalog({ owned = [], points, busy
           <p className="dt-provenance">Habilidade Darkness</p>
           <div className="dt-facts"><div><span>Ação</span><strong>{selected.action}</strong></div><div><span>Aquisição</span><strong>3 pontos</strong></div><div><span>Uso</span><strong>{selected.limit === 'constante' ? 'Passiva' : selected.limit ? `1 / ${selected.limit}` : 'Conforme o efeito'}</strong></div></div>
           <div className="dt-level-tabs" role="group" aria-label="Níveis da habilidade">{[1, 2, 3].map(value => <button type="button" key={value} aria-pressed={level === value} onClick={() => setLevel(value)}>Nível {['I', 'II', 'III'][value - 1]}{acquired?.level === value && <small>Atual</small>}</button>)}</div>
-          <div className="dt-effect"><span>EFEITO / NÍVEL {['I', 'II', 'III'][level - 1]}</span>{level > 1 && rawEffect.startsWith(details[0]) && <small>Mantém o efeito do nível I e acrescenta:</small>}<p>{effect}</p></div>
-          {rules && <details className="dt-rules"><summary>Regras de uso e limites</summary><p>{rules}</p></details>}
-          <div className="dt-hope"><span>Custo de Esperança</span><strong>{costs[0] ? `${costs[0]} no fracasso · ${costs[1]} no sucesso com consequência` : 'Sem custo de Esperança'}</strong></div>
+          <div className="dt-effect"><span>{custom ? "EFEITO" : selected.method} / NÍVEL {['I', 'II', 'III'][level - 1]}</span>{level > 1 && rawEffect.startsWith(details[0]) && <small>Mantém o efeito do nível I e acrescenta:</small>}<p><EspiralDice value={effect}/></p></div>
+          {rules && <details className="dt-rules"><summary>Regras de uso e limites</summary><p><EspiralDice value={rules}/></p></details>}
+          <div className="dt-hope"><span>Custo de Esperança</span><strong>{costs[0] ? `${costs[0]} na Falha · ${costs[1]} no Impasse` : 'Sem custo de Esperança'}</strong></div>
           <div className="dt-purchase"><div><span>{acquired ? `Adquirida · nível ${acquired.level}` : 'Incorporar ao repertório'}</span><strong>{acquired?.level >= 3 ? 'Domínio completo' : '3 pontos de evolução'}</strong></div>
             <button type="button" disabled={busy || points < 3 || acquired?.level >= 3} onClick={() => acquired ? onUpgrade(acquired.id) : onAcquire(selected.ability, selected.category)}>{acquired ? acquired.level >= 3 ? 'Nível máximo' : `Aprimorar para o Nível ${acquired.level + 1} · 3 pontos` : 'Adquirir · 3 pontos'} <span aria-hidden="true">↗</span></button>
             {points < 3 && acquired?.level !== 3 && <small>Saldo insuficiente. Você precisa de {3 - points} ponto{3 - points === 1 ? '' : 's'} para este avanço.</small>}

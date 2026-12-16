@@ -1,3 +1,5 @@
+import { normalizarMidiasCena } from '../tabletop/core/legacyScene';
+import { portableEncounter } from './encounterImages';
 import { readLocalCampaign, writeLocalCampaign, removeLocalCampaign, listenLocalCampaign } from './localCampaignStorage';
 import { mediaStorage, externalizarImagens, r2Configurado } from "./mediaStorage";
 import { supabase, supabaseConfigurado, supabaseObrigatorioAusente } from "./supabase";
@@ -127,34 +129,6 @@ const resolverMapas3DLocais = async (mapas = []) => Promise.all((mapas || []).ma
   })),
 })));
 
-const normalizarMidiasCena = (cena = {}) => {
-  // Durante a edição existem, ao mesmo tempo, os campos vindos do Supabase
-  // (imagens_cena/mapas_batalha) e os campos usados pela interface
-  // (imagensCena/mapasBatalha). A interface precisa ter prioridade, inclusive
-  // quando o array está vazio, para que adicionar/remover mídias seja persistido.
-  const temImagensDaInterface = Object.prototype.hasOwnProperty.call(cena, "imagensCena");
-  const temMapasDaInterface = Object.prototype.hasOwnProperty.call(cena, "mapasBatalha");
-  const imagensOrigem = temImagensDaInterface ? cena.imagensCena : cena.imagens_cena;
-  const mapasOrigem = temMapasDaInterface ? cena.mapasBatalha : cena.mapas_batalha;
-  const imagens = Array.isArray(imagensOrigem) ? imagensOrigem : [];
-  const mapas = Array.isArray(mapasOrigem) ? mapasOrigem : [];
-  const imagemAntiga = cena.imagemUrl || cena.imagem_url;
-  const mapaAntigo = cena.mapaUrl || cena.mapa_url;
-  return {
-    ...cena,
-    visualizarTodos: cena.visualizar_todos ?? cena.visualizarTodos ?? true,
-    jogadoresVisiveis: Array.isArray(cena.jogadores_visiveis)
-      ? cena.jogadores_visiveis.map(String)
-      : Array.isArray(cena.jogadoresVisiveis)
-        ? cena.jogadoresVisiveis.map(String)
-        : [],
-    dificuldades: cena.dificuldades || {ambiente:4,combateAmbiente:4,conflitos:4},
-    lojaDisponivel: Boolean(cena.loja_disponivel ?? cena.lojaDisponivel),
-    cenaEspecial: Object.prototype.hasOwnProperty.call(cena,'cenaEspecial') ? cena.cenaEspecial : (cena.cena_especial || null),
-    imagensCena: imagens.length ? imagens : imagemAntiga ? [{ id: `cena-${cena.id || "nova"}-1`, nome: "Cena principal", url: imagemAntiga }] : [],
-    mapasBatalha: mapas.length ? mapas : mapaAntigo ? [{ id: `mapa-${cena.id || "nova"}-1`, nome: "Mapa principal", url: mapaAntigo, larguraGrade: cena.largura_grade || cena.larguraGrade || 12, alturaGrade: cena.altura_grade || cena.alturaGrade || 8 }] : [],
-  };
-};
 const resolverMidiasLocais = async (cena) => {
   const normalizada = normalizarMidiasCena(cena);
   const [imagensCena, mapasBatalha, midiaEspecialUrl, audioEspecialUrl] = await Promise.all([
@@ -234,6 +208,35 @@ const normalizarCampanha = (campanha, cenas = [], membros = [], tokens = [], rol
   mecanicasEspeciais: normalizeMechanics(campanha.mecanicas_especiais),
 });
 
+// A reconciliação precisa do mapa ativo no mesmo instante que os tokens.
+// A FK de tokens_mapa para campanhas permite obter ambos em uma leitura.
+export async function buscarTokensPorCodigo(codigo) {
+  const code = String(codigo || "").trim().toUpperCase();
+  if (!supabaseConfigurado) {
+    const campanha = listarCampanhasDemo().find(item => item.codigo === code);
+    if (!campanha) return null;
+    const demo = await carregarDemo(campanha.id);
+    return tokensDaDemo(campanha.id, demo);
+  }
+  const { data, error } = await supabase.from("campanhas")
+    .select("cena_ativa_id,midia_ativa_id,tokens_mapa(*)")
+    .eq("codigo", code)
+    .maybeSingle();
+  if (error) {
+    // Bancos legados sem a coluna de mídia ou sem a relação no cache do PostgREST.
+    if (error.code === "PGRST200" || colunaAusente(error, "midia_ativa_id")) {
+      return (await buscarCampanhaPorCodigo(code))?.tokens ?? null;
+    }
+    throw error;
+  }
+  return data ? aplicarPosicaoDoMapa(data.tokens_mapa, data) : null;
+}
+
+async function tokensDaDemo(id, demo) {
+  const tokens = await readLocalTokenStates(id, demo.tokens || TOKENS_DEMO);
+  return aplicarPosicaoDoMapa(tokens, { cena_ativa_id: demo.cenaAtivaId, midia_ativa_id: demo.midiaAtivaId });
+}
+
 export const buscarCampanhaPorCodigo = async (codigo) => {
   const codigoNormalizado = String(codigo || "").trim().toUpperCase();
 
@@ -242,7 +245,7 @@ export const buscarCampanhaPorCodigo = async (codigo) => {
     if (!campanha) return null;
     const demo = await carregarDemo(campanha.id);
     const cenas = await Promise.all(demo.cenas.map(resolverMidiasLocais));
-    const tokens = aplicarPosicaoDoMapa(await readLocalTokenStates(campanha.id,demo.tokens || TOKENS_DEMO), { cena_ativa_id: demo.cenaAtivaId, midia_ativa_id: demo.midiaAtivaId });
+    const tokens = await tokensDaDemo(campanha.id, demo);
     const documentosInvestigacao = await Promise.all((demo.documentosInvestigacao || []).map(async (documento) => ({
       ...documento,
       urlPersistida: documento.urlPersistida || documento.url,
@@ -308,7 +311,7 @@ export async function salvarCapaCampanha(campanhaId, url) {
   return { capa_url: await resolverImagemLocal(url), capaPersistida: url, capaLocal: local };
 }
 
-export const listarCampanhasDaFicha = async (fichaId) => {
+export const listarCampanhasDaFicha = async (fichaId, { resumo = false } = {}) => {
   const id = String(fichaId || "").trim();
   if (!id) return [];
   if (supabaseObrigatorioAusente) {
@@ -316,6 +319,10 @@ export const listarCampanhasDaFicha = async (fichaId) => {
   }
   if (!supabaseConfigurado) {
     const campanhas = listarCampanhasDemo();
+    if (resumo) {
+      const locais = await Promise.all(campanhas.map(campanha => carregarDemo(campanha.id)));
+      return campanhas.filter((_, i) => locais[i].membros?.some(membro => membro.ficha_id === id));
+    }
     const completas = await Promise.all(campanhas.map((campanha) => buscarCampanhaPorCodigo(campanha.codigo)));
     return completas.filter((campanha) => campanha?.membros?.some((membro) => membro.ficha_id === id));
   }
@@ -330,10 +337,11 @@ export const listarCampanhasDaFicha = async (fichaId) => {
 
   const { data: campanhas, error: erroCampanhas } = await supabase
     .from("campanhas")
-    .select("codigo")
+    .select(resumo ? "id,codigo,nome,sistema" : "codigo")
     .in("id", ids)
     .order("criado_em", { ascending: false });
   if (erroCampanhas) throw erroCampanhas;
+  if (resumo) return campanhas || [];
   return Promise.all((campanhas || []).map((campanha) => buscarCampanhaPorCodigo(campanha.codigo)));
 };
 
@@ -1699,7 +1707,8 @@ export const desvincularFicha = async (campanhaId, fichaId) => {
   if (membroError || tokenError) throw membroError || tokenError;
 };
 
-export const vincularInimigo = async (campanhaId, inimigo) => {
+export const vincularInimigo = async (campanhaId, record) => {
+  const inimigo = await portableEncounter(record);
   const referencia = String(inimigo.id || inimigo.fichaId);
   if (!supabaseConfigurado || campanhaId === "demo" || String(campanhaId).startsWith("demo-")) {
     const demo = await carregarDemo(campanhaId);

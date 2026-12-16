@@ -1,0 +1,92 @@
+body:has(dialog.dsv[open]) { overflow:hidden }
+dialog.dsv {
+  --line:#ffffff19; --gold:#e4c38c; --muted:#aeafb6;
+  width:min(1020px,94vw); max-width:none; max-height:92dvh; padding:0; margin:auto;
+  background:#17181b; color:#f3f0e9; color-scheme:dark; border:1px solid #ffffff24;
+  border-radius:17px; box-shadow:0 30px 120px #0009; text-align:left;
+  font:14px/1.5 "Segoe UI",Arial,sans-serif; scrollbar-width:thin; scrollbar-color:#48484b transparent;
+}
+.dsv::backdrop { background:#050506ca; backdrop-filter:blur(7px) }
+.dsv * { box-sizing:border-box; font-family:inherit; min-width:0 }
+.dsv :is(button,a,input) { color:inherit; background:none; border:0; font:inherit; padding:0 }
+.dsv :is(button,a) { display:flex; align-items:center; justify-content:center; gap:7px; text-decoration:none; cursor:pointer; border-radius:7px; min-height:38px }
+.dsv :is(button,a):hover { color:var(--gold); background:#ffffff08 }
+.dsv :is(button,a,input):focus-visible { outline:2px solid var(--gold); outline-offset:1px }
+.dsv button:disabled { opacity:.5; cursor:default }
+.dsv .dsv-close { position:absolute; top:15px; right:16px; z-index:2; width:38px; border-radius:50%; color:var(--muted); background:#ffffff08 }
+.dsv-layout { position:relative; display:grid; grid-template-columns:32% minmax(0,1fr) }
+.dsv-profile { display:flex; flex-direction:column; background:#101113; border-right:1px solid var(--line); padding-bottom:24px }
+.dsv-portrait { isolation:isolate; position:relative; display:flex; align-items:end; min-height:clamp(260px,37dvh,365px); overflow:hidden; background:radial-gradient(ellipse at 50% 35%,#554638,#18181b 75%); padding:145px 26px 0; overflow-wrap:anywhere }
+.dsv-portrait img,.dsv-portrait:after { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 15%; z-index:-2 }
+.dsv-portrait img.dsv-symbol { width:48%; height:50%; object-fit:contain; margin:8% auto; opacity:.6 }
+.dsv-portrait:after { content:""; z-index:-1; background:linear-gradient(transparent 25%,#10111344 44%,#101113ee 82%,#101113) }
+.dsv-portrait small { font-size:11px; text-transform:uppercase; letter-spacing:.16em; color:var(--gold); font-weight:600 }
+.dsv-portrait h2 { font:normal 40px/1.08 Georgia,serif; letter-spacing:-.035em; margin:6px 0 }
+.dsv p { margin:4px 0; color:var(--muted) }
+.dsv-health { margin:24px 26px; display:grid; gap:16px; font-size:13px }
+.dsv-health > div { display:grid; grid-template-columns:1fr auto; align-items:center; gap:7px }
+.dsv-health strong { font-weight:600; font-variant-numeric:tabular-nums }
+.dsv-health strong span { color:var(--muted); font-weight:400 }
+.dsv-health i { display:block; height:5px; border-radius:6px; background:#313236; grid-column:1/-1 }
+.dsv-health > div:last-child { border-top:1px solid var(--line); padding-top:15px }
+.dsv-profile a { margin:auto 26px 0; border:1px solid #ffffff25; font-weight:500 }
+.dsv-details { display:flex; flex-direction:column; max-height:90dvh; --pad:clamp(20px,3vw,36px) }
+.dsv nav { display:flex; gap:26px; padding:0 62px 0 var(--pad); border-bottom:1px solid var(--line) }
+.dsv nav button { min-height:68px; border-radius:0; border-bottom:2px solid transparent; color:var(--muted); font-weight:500 }
+.dsv nav button[aria-pressed=true] { color:var(--gold); border-color:currentColor }
+.dsv nav span { font-size:12px; padding:1px 6px; border-radius:5px; background:#ffffff0c }
+.dsv-content { padding:28px var(--pad); flex:1; overflow:auto; scrollbar-width:thin; scrollbar-color:#48484b transparent }
+.dsv h3 { margin:0 0 15px; font-size:17px; font-weight:600 }
+.dsv-attributes { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:30px }
+.dsv-attributes > div { display:grid; padding:14px 5px; text-align:center; border:1px solid var(--line); border-radius:9px; background:#ffffff03; font-weight:500 }
+.dsv-attributes b { font:26px/1.5 Georgia,serif; color:var(--gold) }
+.dsv-attributes span { color:var(--muted); font-size:12px; font-weight:400 }
+.dsv-skills { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; margin:0 }
+.dsv-skills div,.dsv li { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+.dsv-skills dd { margin:0; flex:none; font-size:12px; color:var(--gold) }
+.dsv-evolution,.dsv-add,.dsv-stepper,.dsv-evolution > div { display:flex; align-items:center; gap:10px }
+.dsv-evolution { flex-wrap:wrap; border-top:1px solid var(--line); padding:20px var(--pad); background:#ffffff02 }
+.dsv-evolution > div:first-child { flex:1 1 185px; font-size:13px }
+.dsv-evolution strong,.dsv-evolution > div:first-child svg { color:var(--gold); font-size:23px }
+.dsv .dsv-stepper,.dsv-add input { background:#101113; border:1px solid var(--line); border-radius:7px; gap:0 }
+.dsv-stepper input { width:42px; text-align:center; appearance:textfield; -moz-appearance:textfield }
+.dsv-stepper input::-webkit-inner-spin-button,.dsv-stepper input::-webkit-outer-spin-button { appearance:none }
+.dsv-stepper button,.dsv li button { width:34px; flex:none; color:var(--muted) }
+.dsv .dsv-gold { background:var(--gold); color:#211c16; padding:0 16px; font-weight:600; flex:none }
+.dsv .dsv-gold:hover { background:#f0d4a8; color:#211c16 }
+.dsv-add input { padding:10px 12px; flex:1 }
+.dsv-add { margin-bottom:20px }
+.dsv ul { padding:0; margin:0 }
+.dsv li { padding:7px 0 }
+.dsv [role=alert] { margin:8px var(--pad); color:#efafa2 }
+@media(max-width:800px) {
+  .dsv nav { gap:14px; font-size:13px }
+  .dsv-profile a,.dsv-health { margin-inline:16px }
+  .dsv-portrait { padding-inline:16px }
+  .dsv-skills { column-gap:16px }
+}
+@media(max-width:720px) {
+  dialog.dsv { width:min(100%,520px); max-height:96dvh; border-radius:14px }
+  .dsv-layout { display:block }
+  .dsv-profile { padding:0 16px 14px; border:0 }
+  .dsv-portrait { min-height:0; padding:20px 36px 16px 0; gap:16px; align-items:center; background:none }
+  .dsv-portrait:after { display:none }
+  .dsv-portrait img,.dsv-portrait img.dsv-symbol { position:static; width:82px; height:105px; border-radius:9px; margin:0; flex:none; background:#282729 }
+  .dsv-portrait h2 { font-size:29px }
+  .dsv-portrait p { font-size:12px }
+  .dsv-health { margin:0 0 10px; grid-template-columns:repeat(3,1fr); gap:10px; font-size:12px }
+  .dsv-health > div { grid-template-columns:1fr; gap:4px }
+  .dsv-health > div:last-child { grid-column:1/-1; grid-template-columns:1fr auto; padding-top:8px }
+  .dsv-profile a { margin:0 }
+  .dsv-details { max-height:none; --pad:16px }
+  .dsv-content { overflow:visible; padding-block:18px }
+  .dsv nav { padding:0 var(--pad); justify-content:space-between; gap:5px; position:sticky; top:0; background:#17181b; z-index:1 }
+  .dsv nav button { min-height:48px; gap:4px }
+  .dsv-attributes { gap:5px; font-size:12px; margin-bottom:20px }
+  .dsv-attributes span { font-size:11px; overflow-wrap:anywhere }
+  .dsv-attributes b { font-size:21px }
+  .dsv-evolution { padding-block:14px }
+  .dsv-evolution > div:first-child { flex-basis:100% }
+  .dsv-evolution .dsv-gold { flex:1 }
+  .dsv-skills { grid-template-columns:1fr }
+}

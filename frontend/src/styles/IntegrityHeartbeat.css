@@ -26,3 +26,24 @@
 .pd-heartbeat-readout .pd-heartbeat-maximum { color:var(--es-muted,#aaa); font:13px monospace; }
 .espiral-app.protocolo-app .pd-heartbeat-readout .pd-heartbeat-state { min-width:0; padding:7px 10px; border:1px solid color-mix(in srgb,var(--heartbeat-color) 28%,transparent); border-radius:4px; background:color-mix(in srgb,var(--heartbeat-color) 5%,transparent); font-size:9px; }
 @media(max-width:480px) { .pd-heartbeat-readout .pd-heartbeat-values > strong { font-size:40px; } }
+
+.pd-trauma-panel .pd-heartbeat-values .pd-heartbeat-current-input {
+  appearance: textfield;
+  min-width: 1ch;
+  max-width: 5ch;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--heartbeat-color);
+  font: 500 46px/.95 Georgia, serif;
+  letter-spacing: -2px;
+}
+.pd-heartbeat-current-input::-webkit-inner-spin-button,
+.pd-heartbeat-current-input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.pd-heartbeat-current-input:focus-visible { outline: 1px solid var(--heartbeat-color); outline-offset: 3px; }
+@media (max-width: 480px) {
+  .pd-trauma-panel .pd-heartbeat-values .pd-heartbeat-current-input { font-size: 40px; }
+}

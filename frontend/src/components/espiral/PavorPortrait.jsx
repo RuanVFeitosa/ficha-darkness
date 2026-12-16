@@ -11,6 +11,6 @@ export default function PavorPortrait({ pavor,symbolSrc='/simbolo-darkness.png' 
       <img className="pd-pavor-echo pd-pavor-echo-one" src={symbolSrc} alt="" style={{'--pd-pavor-symbol':`url("${symbolSrc}")`}}/>
       <img className="pd-pavor-echo pd-pavor-echo-two" src={symbolSrc} alt="" style={{'--pd-pavor-symbol':`url("${symbolSrc}")`}}/>
     </div>
-    <div className="pd-pavor-dice-ladder" role="group" aria-label="Escala de Pavor"><small>PAVOR</small>{[4,6,8,10,12].map((die,index)=><div key={die} className={die===sides?'is-current':index<intensity?'is-past':''} role="img" aria-label={die===sides?`Pavor ativo: d${die}`:`Pavor d${die}`}><EspiralDie sides={die}/><span>d{die}</span>{die===sides&&<i aria-hidden="true"/>}</div>)}</div>
+    <div className="pd-pavor-dice-ladder" role="group" aria-label="Escala de Pressão"><small>PRESSÃO</small>{[4,6,8,10,12].map((die,index)=><div key={die} className={die===sides?'is-current':index<intensity?'is-past':''} role="img" aria-label={die===sides?`Pressão ativa: d${die}`:`Pressão d${die}`}><EspiralDie sides={die}/>{die===sides&&<i aria-hidden="true"/>}</div>)}</div>
   </div>;
 }

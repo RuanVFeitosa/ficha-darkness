@@ -1,49 +1,211 @@
 .master-accounts.ordem-master {
-  --ma-bg: #0b0708;
-  --ma-panel: #160a0de8;
-  --ma-line: #5c2a30;
-  --ma-text: #fff0ee;
-  --ma-muted: #d2b1b4;
+  --ma-bg: #0c0b0e;
+  --ma-panel: #151316;
+  --ma-line: #373136;
+  --ma-text: #f6f1ec;
+  --ma-muted: #b9b0b2;
   --ma-accent: #ff858a;
-  --master-backdrop: #090607;
-  --master-control: #16090ce8;
-  --master-tab-active: #6b1824;
-  --master-tab-border: #b74a56;
-  --master-tab-text: #fff;
+  --master-backdrop: #0c0b0e;
+  grid-template-columns: 244px minmax(0, 1fr);
+  background: var(--ma-bg);
+  color-scheme: dark;
 }
-.master-accounts.master-system-panel {
-  isolation: isolate;
+.ordem-master :is(button, a, input, select):focus-visible {
+  outline: 2px solid var(--ma-accent);
+  outline-offset: 2px;
+}
+.master-system-bar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px;
+  background: transparent;
+  border-right: 1px solid var(--ma-line);
+}
+.ms-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--ma-line);
+}
+.ordem-master .master-system-tabs {
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.ordem-master .master-system-tabs > * {
+  flex: 1;
+  min-width: 0;
+  padding: 3px;
+  background: #09090b;
+}
+.ordem-master .master-system-tabs [data-system] img {
+  width: 100%;
+}
+.ms-toggle {
+  display: none;
+}
+.ms-tools {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.master-system-nav {
+  display: grid;
+  gap: 5px;
+  padding: 22px 0;
+}
+.master-system-bar
+  :is(.master-system-nav, .master-system-controls)
+  :is(button, a) {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  color: #c6bfc0;
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+  padding: 12px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  trasnition: 0.2s ease-in-out;
+}
+.ms-tools svg {
+  color: #a2999c;
+}
+.master-system-bar .ms-tools :is(button, a):hover {
+  background: linear-gradient(100deg, #561c24, #30151b);
+  color: white;
+  transition: 0.2s ease-in-out;
+}
+.master-system-bar .master-system-nav button[aria-current] {
+  box-shadow: inset 2px 0 #ff555f;
+  background: var(--ordem-master-sigil) right 30% / cover ;
+  color: white;
+}
+.master-system-nav [aria-current] svg {
+  color: var(--ma-accent);
+}
+.master-system-controls {
+  margin-top: auto;
+  padding: 16px 0;
+  border-top: 1px solid var(--ma-line);
+}
+.master-system-controls strong {
   display: block;
-  background: var(--master-backdrop);
+  padding: 0 12px 8px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
 }
-.master-system-panel::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
+.master-system-inner {
+  min-width: 0;
+  width: min(100%, 1750px);
+  margin-inline: auto;
+  padding: 0 clamp(18px, 3vw, 56px) 70px;
+  background: url(../../../frontend/public/ordem-texturas/fundo-ordem.jpg) center/cover no-repeat;
 }
-.ordem-master::before {
-  background: linear-gradient(to bottom, transparent 22rem, #090607 58rem), var(--ordem-master-sigil) right top / max(1100px, 100vw) auto no-repeat;
+.master-system-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-height: clamp(138px, 11vw, 184px);
+  padding-block: 24px;
+  background:
+    none
 }
-.master-system-inner { width: min(100%, 1690px); margin: 0 auto; padding: 0 clamp(16px, 5vw, 70px) 48px; }
-.master-system-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--ma-line); }
-.master-system-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.master-system-controls :is(a, button) {
-  padding: 7px 10px; border: 1px solid var(--ma-line); border-radius: 3px;
-  background: var(--master-control); color: var(--ma-text); font: inherit; font-size: 13px;
+.master-system-hero p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--ma-accent);
+  font: 700 12px monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
-.master-system-hero { display: grid; align-content: center; min-height: clamp(156px, 16vw, 230px); gap: 8px; padding-block: 20px; }
-.master-system-hero p { color: var(--ma-accent); font-size: 14px; font-weight: 700; }
-.master-system-hero h1 { max-width: 100%; font: 700 clamp(30px, 4vw, 56px)/1.05 Georgia, serif; letter-spacing: -.045em; }
-.master-system-hero a { display: inline-flex; align-items: center; justify-self: start; gap: 8px; margin-top: 9px; padding: 10px 14px; border-radius: 3px; background: #ac2937; color: #fff; font-weight: 700; }
-.master-accounts .master-system-nav { border-block: 1px solid var(--ma-line); padding: 10px 0; margin-bottom: 16px; }
-.master-system-panel .master-system-nav button { border-radius: 3px; }
-.master-system-panel .master-system-nav button:is([aria-current], :hover) { background: var(--master-tab-active); border-color: var(--master-tab-border); color: var(--master-tab-text); }
-.ordem-master .master-order-panel { background: var(--ma-panel); }
-.ordem-master .ot-card { background: #190e11; border-color: var(--ma-line); }
-.ordem-master .ot-card:is(:hover, [aria-expanded="true"]), .ordem-master .ot-groups button[aria-pressed="true"] { background: #581a24; border-color: #b74a56; }
-.ordem-master .rb-book { --rb-gold: #f48b90; }
-@media (max-width: 620px) {
-  .ordem-master::before { background-position: center, right -145px top; }
+.master-system-hero h1 {
+  margin: 0;
+  font:
+    700 clamp(30px, 3.4vw, 54px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  outline: none;
+}
+.master-system-hero a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 5px;
+  background: #b62938;
+  color: white;
+  font:
+    650 14px system-ui,
+    sans-serif;
+  box-shadow: inset 0 1px #ffffff30;
+}
+.master-system-hero a:hover {
+  background: #ce3240;
+}
+.ordem-master .rb-book {
+  --rb-gold: #f48b90;
+}
+@media (max-width: 960px) {
+  .master-accounts.ordem-master {
+    display: block;
+  }
+  .master-system-bar {
+    position: static;
+    height: auto;
+    border: 0;
+    border-bottom: 1px solid var(--ma-line);
+  }
+  .ms-switcher {
+    padding: 10px 0;
+    border: 0;
+  }
+  .ordem-master .master-system-tabs {
+    max-width: min(235px, 78%);
+  }
+  .ms-toggle {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    background: transparent;
+    color: white;
+    border: 1px solid var(--ma-line);
+    border-radius: 5px;
+  }
+  .ms-tools[data-open="false"] {
+    display: none;
+  }
+  .master-system-nav {
+    padding: 8px 0;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  }
+  .master-system-controls {
+    padding: 10px 0;
+  }
+  .master-system-hero {
+    min-height: 110px;
+    padding-block: 18px;
+  }
+}
+@media (max-width: 530px) {
+  .master-system-inner {
+    padding-inline: 12px;
+  }
+  .master-system-hero a {
+    font-size: 13px;
+    padding: 9px 12px;
+  }
 }

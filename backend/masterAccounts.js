@@ -1,15 +1,17 @@
 const { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } = require('node:crypto');
+const { route: creatureRoute } = require('./ordemCreatures');
 
 const PAGE_SIZE = 40;
 const SESSION_TTL = 8 * 60 * 60 * 1000;
 const ATTEMPT_WINDOW = 60 * 1000;
 const routes = new Set(['/api/mestres/entrar', '/api/mestres/cadastro', '/api/mestres/sessao', '/api/master/usuarios', '/api/master/mestres', '/api/master/campanhas-3d']);
+routes.add(creatureRoute);
 const validCode = code => typeof code === 'string' && /^\d{4,16}$/.test(code);
 const validOwnerCode = code => typeof code === 'string' && /^\d{8,16}$/.test(code);
 const digest = code => createHash('sha256').update(code).digest();
 const safeEqual = (a, b) => a.length === b.length && timingSafeEqual(a, b);
 
-function createMasterAccounts({ ownerCode, signingSecret = randomBytes(32), codeSecret, ownerName = 'Proprietário', readBody, store, listPlayers, createCampaign3D }) {
+function createMasterAccounts({ ownerCode, signingSecret = randomBytes(32), codeSecret, ownerName = 'Proprietário', readBody, store, listPlayers, createCampaign3D, handleCreatures }) {
   const attempts = new Map();
   const owner = { id: 'owner', nome: ownerName, papel: 'proprietario' };
   const ownerDigest = validOwnerCode(ownerCode) ? digest(ownerCode) : null;
@@ -55,7 +57,8 @@ function createMasterAccounts({ ownerCode, signingSecret = randomBytes(32), code
     const isLogin = route === '/api/mestres/entrar';
     const isSession = route === '/api/mestres/sessao';
     const isList = route === '/api/master/usuarios';
-    if (req.method !== (isSession || isList ? 'GET' : 'POST')) {
+    const methods = route === creatureRoute ? ['GET', 'POST', 'DELETE'] : [isSession || isList ? 'GET' : 'POST'];
+    if (!methods.includes(req.method)) {
       return send(405, { error: 'Método não permitido.' });
     }
     if (!ownerDigest) return send(503, { error: 'O acesso de mestre ainda precisa ser configurado.' });
@@ -86,6 +89,7 @@ function createMasterAccounts({ ownerCode, signingSecret = randomBytes(32), code
       const usuario = readSession(req.headers.authorization);
       if (!usuario) return send(401, { error: 'Entre com seu código de mestre.' });
       if (isSession) return send(200, { usuario });
+      if (route === creatureRoute) return await handleCreatures(req, url, send, usuario, readBody);
       if (usuario.papel !== 'proprietario') return send(403, { error: 'Permissão insuficiente.' });
 
       if (isList) {
@@ -127,6 +131,7 @@ function createMasterAccounts({ ownerCode, signingSecret = randomBytes(32), code
       }
       return send(503, { error: 'Não foi possível gerar o código. Tente novamente.' });
     } catch (error) {
+      if (route === creatureRoute) return send(502, { error: 'Não foi possível sincronizar as criaturas. Tente novamente.' });
       console.error('Contas de mestre:', error.message);
       return send(502, { error: 'Não foi possível consultar o serviço de contas. Tente novamente.' });
     }

@@ -14,6 +14,8 @@ COPY frontend/package.json ./frontend/package.json
 RUN npm ci --workspace backend --omit=dev --ignore-scripts && npm cache clean --force
 
 COPY backend ./backend
+RUN apt-get update && apt-get install -y --no-install-recommends libnss3 libatk-bridge2.0-0 libgbm1 libasound2 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libxkbcommon0 libcups2 libpango-1.0-0 libcairo2 ca-certificates && rm -rf /var/lib/apt/lists/* \
+    && npm run setup:cris
 RUN mkdir -p /data
 
 EXPOSE 4000

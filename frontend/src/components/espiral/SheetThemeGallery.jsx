@@ -4,6 +4,8 @@ import {
   PRIDE_FLAGS,
   sheetTheme,
   applySheetTheme,
+  portraitAxes,
+  portraitPlacement,
 } from "../../data/sheetThemes";
 import DarknessColorPicker from "../ui/DarknessColorPicker";
 import "../../styles/SheetThemes.css";
@@ -83,6 +85,37 @@ export function PortraitThemeBackdrop({ theme, customColors }) {
   return null;
 }
 
+function PortraitControls({ sheet, setSheet, theme, layer, title }) {
+  const placement = portraitPlacement(sheet, theme, layer);
+  function update(changes) {
+    setSheet(previous => {
+      const all = previous.portraitPlacement || {};
+      const current = all[theme.id];
+      const next = changes ? { ...portraitPlacement(previous, theme, layer), ...changes } : {};
+      return {
+        ...previous,
+        portraitPlacement: { ...all, [theme.id]: { ...current, [layer]: next } },
+      };
+    });
+  }
+  return (
+    <div className="pd-placement" role="group" aria-label={title}>
+      <strong>{title}</strong>
+      {portraitAxes.map(({ key, label, min, max }) => (
+        <label key={key}>
+          <span>{label} <b>{placement[key]}%</b></span>
+          <input type="range" min={min} max={max} value={placement[key]}
+            aria-label={label + ' · ' + title} aria-valuetext={placement[key] + '%'}
+            onChange={event => update({ [key]: event.target.valueAsNumber })} />
+        </label>
+      ))}
+      <button type="button" onClick={() => update(null)} aria-label={'Restaurar padrão · ' + title}>
+        Restaurar padrão
+      </button>
+    </div>
+  );
+}
+
 export default function SheetThemeGallery({ sheet, setSheet }) {
   const active = sheetTheme(sheet.themePreset);
   const [category, setCategory] = useState(active.flag ? "pride" : "universe"),
@@ -110,6 +143,16 @@ export default function SheetThemeGallery({ sheet, setSheet }) {
         </div>
         <small>Atual: {active.name}</small>
       </header>
+      <section className="pd-placement-panel" aria-label="Fundo do retrato">
+        <span className="es-eyebrow">FUNDO DO RETRATO</span>
+        <p>Os ajustes ficam salvos neste tema. O símbolo mantém a posição e o tamanho quando a Pressão está ativa.</p>
+        {(active.flag || active.image) && (
+          <PortraitControls sheet={sheet} setSheet={setSheet} theme={active}
+            layer="backdrop" title={active.flag ? "Bandeira" : "Imagem de fundo"} />
+        )}
+        <PortraitControls sheet={sheet} setSheet={setSheet} theme={active}
+          layer="symbol" title={active.image ? "Símbolo de Pressão" : "Símbolo"} />
+      </section>
       <div
         className="pd-theme-categories"
         role="group"

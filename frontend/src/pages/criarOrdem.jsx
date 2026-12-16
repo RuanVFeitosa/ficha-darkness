@@ -66,7 +66,7 @@ export default function CriarOrdem({ jogadorOrigem, onCreated = id => window.loc
     update({ attributes: { ...draft.attributes, [key]: draft.attributes[key] + amount }, ...skillReset });
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     if (step < 2) {
       if (ready[step]) changeStep(step + 1);
@@ -80,7 +80,8 @@ export default function CriarOrdem({ jogadorOrigem, onCreated = id => window.loc
     }
     try {
       const agent = createAgent(draft, { deferTraining: true });
-      writeOrdemSheets([...readOrdemSheets(), jogadorOrigem ? { ...agent, jogadorOrigem } : agent]);
+      const commit = writeOrdemSheets([...readOrdemSheets(), jogadorOrigem ? { ...agent, jogadorOrigem } : agent]);
+      if (commit) await commit;
       setCreated(agent.id);
       onCreated(agent.id);
     } catch {

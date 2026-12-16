@@ -21,6 +21,9 @@ import {visibleToPlayer,localCameraMotion} from '../utils/tabletopExploration';
 import CharacterCameraObstruction from '../components/tabletop/CharacterCameraObstruction';
 import {confirmarDialogo} from '../components/ui/DialogoGlobal';
 import {initiativeOrder} from '../utils/initiativeOrder';
+import useCampaignState from '../tabletop/useCampaignState';
+import MapCapture from '../tabletop/MapCapture';
+import SessionBridge from '../tabletop/SessionBridge';
 import PlayerInitiativeBar from '../components/tabletop/PlayerInitiativeBar';
 import SceneMedia from '../components/tabletop/SceneMedia';
 import SpecialScene from '../components/tabletop/SpecialScene';
@@ -477,7 +480,7 @@ export class SceneBoundary extends Component {
     const graphics=isWebGLCreationError(this.state.error);
     return <div className="tt3-fallback tt3-scene-error" role="alert"><div><h2>{graphics ? 'O navegador não conseguiu iniciar o 3D' : 'Não foi possível carregar a cena'}</h2><p>{graphics ? 'A criação do contexto WebGL falhou mesmo com a configuração gráfica reduzida. Feche outras abas com conteúdo 3D e reinicie o navegador. No Firefox, confira a aceleração de hardware em Configurações → Geral → Desempenho.' : 'Um recurso da cena não pôde ser carregado. Tente abrir a cena novamente.'}</p><div><button type="button" onClick={() => this.setState({error:null})}>Tentar abrir o 3D novamente</button><a href={tabletop2DUrl(window.location.search)}>Abrir mesa 2D</a></div></div></div>;
   }
-}export default function Tabletop3D({ initialPlayerSheet = null }) {
+}export default function Tabletop3D({ initialPlayerSheet = null, session }) {
   const [mobile,setMobile]=useState(() => window.matchMedia?.("(max-width: 1100px) and (pointer: coarse)")?.matches || false);
   const [mobileMenu,setMobileMenu]=useState(false);
   const sheetPanelRef=useRef(null);
@@ -537,7 +540,9 @@ export class SceneBoundary extends Component {
   const campaignRef=useRef(null);
   const mapAssetsRevisionRef=useRef(localMapAssets.length ? "local" : "");
   const [activeMapId,setActiveMapId]=useState("");
-  const [campaign,setCampaign]=useState(null);
+  const [campaign,setCampaign]=useCampaignState(session);
+  const initialCampaign=useRef(session?.campaign);
+  const unified = Boolean(session);
   const [syncedMasterCamera,setSyncedMasterCamera]=useState(null);
   const [localBackgrounds,setLocalBackgrounds]=useState(() => {
     try { return JSON.parse(readTabletopValue(backgroundStorageKey) || "{}"); }
@@ -661,11 +666,16 @@ export class SceneBoundary extends Component {
     let active = true;
     listarFichasParaCampanha().then(fichas => {
       if (!active) return;
+      if (unified && mestre) {
+        const linked = fichas.filter(item => item.personagem && !/^espiral[:_]/.test(item.fichaId))
+          .map(item => ({ id: tabletopCharacterId(item.fichaId), sheet: item.personagem }));
+        setDarknessCharacters(current => [...new Map([...current, ...linked].map(item => [item.id, item])).values()]);
+      }
       const natives = fichas.filter(ficha => ficha.personagem?.version === 1 && ficha.personagem?.attributes).map(ficha => ({ id: tabletopCharacterId(ficha.fichaId), sheet: ficha.personagem }));
       setEspiralCharacters(current => [...new Map([...current, ...natives].map(character => [character.id, character])).values()]);
     }).catch(() => { /* Preserva as fichas locais se o servidor estiver indisponível. */ });
     return () => { active = false; };
-  }, [campaign?.id]);
+  }, [campaign?.id, unified, mestre]);
   const tabletopPeople=useMemo(() => {
     const entries=new Map(campaignCharacters(campaign,[...espiralCharacters,...darknessCharacters]).map(character => [character.id,character]));
     (campaign?.tokens || []).filter(token => String(token.ficha_id).startsWith("inimigo:") && !token.removido && (mestre || !token.oculto)).forEach(token => {
@@ -688,6 +698,11 @@ export class SceneBoundary extends Component {
       };
     }).map(person=>person.image || person.avatar3D?.modelUrl ? person : {...person,image:person.portrait || "/OAbsoluto.webp"});
   },[campaign,activeMapId,darknessCharacters,espiralCharacters,mestre]);
+  const sessionCharacters = useMemo(() => {
+    if (!unified || !mestre) return {};
+    const sheets = new Map([...espiralCharacters, ...darknessCharacters].map(item => [item.id, item.sheet]));
+    return Object.fromEntries((campaign?.membros || []).map(({ ficha_id }) => [ficha_id, sheets.get(tabletopCharacterId(ficha_id))]));
+  }, [campaign?.membros, espiralCharacters, darknessCharacters, mestre, unified]);
   const playerCharacterIndex=useMemo(() => {
     if(!tabletopPeople.length) return -1;
     const expectedIds=new Set([playerSheetId,`espiral:${playerSheetId}`,`darkness:${playerSheetId}`]);
@@ -770,11 +785,14 @@ export class SceneBoundary extends Component {
   useEffect(() => {
     const refreshSavedCharacters=(event) => {
       if(!event?.key || event.key.startsWith(ESPIRAL_SHEET_PREFIX)) setEspiralCharacters(current => [...new Map([...current, ...loadSavedEspiralCharacters()].map(character => [character.id, character])).values()]);
-      if(!event?.key || event.key.startsWith(DARKNESS_SHEET_PREFIX)) setDarknessCharacters(loadSavedDarknessCharacters());
+      if(!event?.key || event.key.startsWith(DARKNESS_SHEET_PREFIX)) setDarknessCharacters(current => {
+        const local = loadSavedDarknessCharacters();
+        return unified ? [...new Map([...current, ...local].map(item => [item.id, item])).values()] : local;
+      });
     };
     window.addEventListener("storage",refreshSavedCharacters);window.addEventListener("darkness:token-animation-updated",refreshSavedCharacters);
     return () => {window.removeEventListener("storage",refreshSavedCharacters);window.removeEventListener("darkness:token-animation-updated",refreshSavedCharacters);};
-  },[]);
+  },[unified]);
   useEffect(() => {
     setPositions(previous => tabletopPeople.map((person,index) => {
       const saved=sheetTokenTransforms[person.id];
@@ -799,14 +817,18 @@ export class SceneBoundary extends Component {
     window.addEventListener("keydown",onKeyDown);
     return () => window.removeEventListener("keydown",onKeyDown);
   },[mestre]);
-  const applyCampaign = useCallback((loadedCampaign) => {
+  const applyCampaign = useCallback((loadedCampaign, presentationOnly = false) => {
     if(!loadedCampaign) return;
     const maps=Array.isArray(loadedCampaign.mapas3D) ? loadedCampaign.mapas3D : [];
     const scene=loadedCampaign.cenaAtiva || loadedCampaign.cenas?.[0] || null;
     const activeMedia=activeTabletopScene({...loadedCampaign,cenaAtiva:scene});
     const activeLink=activeMedia.type==="map" ? activeMedia.media : null;
     const selectedMap=maps.find((map) => map.id === activeLink?.mapa3dId) || (!scene && maps[0]) || null;
-    setCampaign(previous=>({...loadedCampaign,tokens:mergeTokenSnapshots(previous?.id===loadedCampaign.id ? previous.tokens : [],loadedCampaign.tokens || []),cenaAtiva:scene}));
+    if (presentationOnly) {
+      setCampaign(previous => ({ ...previous, cenaAtiva: scene, modo: loadedCampaign.modo, midiaAtivaId: loadedCampaign.midiaAtivaId }));
+    } else {
+      setCampaign(previous=>({...loadedCampaign,tokens:mergeTokenSnapshots(previous?.id===loadedCampaign.id ? previous.tokens : [],loadedCampaign.tokens || []),cenaAtiva:scene}));
+    }
     const selectedMapRevision=selectedMap ? `${selectedMap.id || ""}:${selectedMap.atualizadoEm || ""}` : "";
     if(mapAssetsRevisionRef.current !== selectedMapRevision) {
       mapAssetsRevisionRef.current=selectedMapRevision;
@@ -825,7 +847,7 @@ export class SceneBoundary extends Component {
         return sameVisualWeather(current,next) ? current : next;
       });
     }
-  },[]);
+  },[setCampaign]);
   const refreshCampaign = useCallback(() => buscarCampanhaPorCodigo(campaignCode)
     .then(applyCampaign)
     .catch(() => setNotice("Não foi possível carregar as cenas 3D desta campanha.")),[applyCampaign,campaignCode]);
@@ -895,14 +917,19 @@ export class SceneBoundary extends Component {
       return;
     }
     refreshCampaign();
-  },[refreshCampaign,mestre]);
+  },[refreshCampaign,mestre,setCampaign]);
   useEffect(() => {
+    if(unified) {
+      if (initialCampaign.current) applyCampaign(initialCampaign.current);
+      initialCampaign.current = null;
+      return;
+    }
     let active=true;
     buscarCampanhaPorCodigo(campaignCode).then((loadedCampaign) => {
       if(active) applyCampaign(loadedCampaign);
     }).catch(() => setNotice("Não foi possível carregar as cenas 3D desta campanha."));
     return () => {active=false;};
-  },[applyCampaign,campaignCode]);
+  },[applyCampaign,campaignCode,unified]);
   const publishMasterCamera=useCallback((pose) => {
     masterCameraPoseRef.current=pose;
     if(!mestre || !campaign?.id) return;
@@ -1046,13 +1073,15 @@ export class SceneBoundary extends Component {
   };
   useEffect(()=>{
     if(!mestre || !campaign?.id || !activeMapId)return;
+    if (unified) return;
     const legacy=customTokens.filter(token=>!token.sceneId && !token.mapId);
     if(!legacy.length)return;
     saveCustomTokens(customTokens.map(token=>!token.sceneId && !token.mapId ? {...token,campaignId:campaign.id,sceneId:campaign.cenaAtiva?.id || activeMapId,mapId:activeMapId}:token));
-  },[mestre,campaign?.id,campaign?.cenaAtiva?.id,activeMapId,customTokens]);
+  },[mestre,campaign?.id,campaign?.cenaAtiva?.id,activeMapId,customTokens,unified]);
   const scopedLegacyEncounters=useRef(new Set());
   useEffect(()=>{
     if(!mestre || !campaign?.id || !activeMapId)return;
+    if (unified) return;
     for(const token of campaign.tokens || []) {
       if(!String(token.ficha_id).startsWith('inimigo:'))continue;
       const state=obterEstadoToken3D(token,activeMapId),key=token.id+':'+activeMapId;
@@ -1062,7 +1091,7 @@ export class SceneBoundary extends Component {
         if(saved)setCampaign(current=>current?{...current,tokens:(current.tokens || []).map(item=>item.id===saved.id?saved:item)}:current);
       }).catch(()=>{scopedLegacyEncounters.current.delete(key);setNotice('Não foi possível vincular o NPC à cena. Tente sincronizar novamente.');});
     }
-  },[mestre,campaign?.id,campaign?.tokens,campaign?.cenaAtiva?.id,activeMapId]);
+  },[mestre,campaign?.id,campaign?.tokens,campaign?.cenaAtiva?.id,activeMapId,unified,setCampaign]);
   const prepareToken = (image, name, animation) => {
     const token = { id: `token-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, image, animation, campaignId:campaign?.id,sceneId:campaign?.cenaAtiva?.id || activeMapId,mapId:activeMapId, name: name || "Token importado", color: "#7a5b78", x: 0, z: 0, elevation: 0, scale: 1 };
     setPendingToken(token);
@@ -1113,6 +1142,7 @@ export class SceneBoundary extends Component {
   };
   const publishedAppearances=useRef(new Set());
   useEffect(()=>{
+    if (unified && !activeMapId) return;
     for(const person of tabletopPeople) {
       if(!mestre && person.id!==tabletopPeople[playerCharacterIndex]?.id) continue;
       const token=campaign?.tokens?.find(item=>tabletopCharacterId(item.ficha_id)===person.id);
@@ -1126,7 +1156,7 @@ export class SceneBoundary extends Component {
       // Upload appearance separately: a media failure cannot block movement.
       externalizarImagens(patch).then(prepared=>salvarEstadoToken3D(token.id,activeMapId,{...prepared,origin:tokenSyncOrigin.current,revision:Date.now()})).catch(error=>setNotice(`Não foi possível compartilhar a aparência de ${person.name}: ${error.message || 'falha de mídia'}.`));
     }
-  },[tabletopPeople,playerCharacterIndex,mestre,campaign?.tokens,activeMapId,sheetTokenTransforms]);
+  },[tabletopPeople,playerCharacterIndex,mestre,campaign?.tokens,activeMapId,sheetTokenTransforms,unified]);
   const resetSheetToken = (personId) => {
     if (!personId) return;
     setSheetTokenTransforms(current => resetTokenCache(current, personId, sheetTokenStorageKey));
@@ -1511,6 +1541,7 @@ export class SceneBoundary extends Component {
         </div>
       </aside>);
   return <main className={`tt3 ${shieldDock === "side" ? "tt3-shield-side" : ""} ${mestre ? "tt3-master" : ""} ${mestre && hudPanel==="shield" && !shieldCollapsed ? "tt3-master-working" : ""} ${mobile ? "tt3-mobile" : ""} ${mobilePlayer ? "tt3-mobile-player" : ""} ${mobileMenu ? "tt3-mobile-menu-open" : ""} ${view==="cinema" && !tacticalMode ? "tt3-letterboxed" : ""} ${!mestre && hudPanel==="sheet" && !hudHidden && !staticScene && !tacticalMode ? "tt3-player-sheet-open" : ""} ${hudHidden ? "tt3-hud-hidden" : ""}`}>
+    {session && mestre && <SessionBridge session={session} characters={sessionCharacters} prepare={() => setTacticalMode(false)} shield={() => { setHudHidden(false); setShieldCollapsed(false); toggleHudPanel('shield'); }} apply={next => applyCampaign(next, true)} place={activeMapId && !staticScene ? placeShieldEnemy : null} />}
     <ContextTransition contextKey={campaign ? `${campaign.cenaAtiva?.id}:${campaign.midiaAtivaId}:${campaign.modo}` : "loading"}/>
     <Suspense fallback={null}><TabletopSessionTools tabletopMapId={activeMapId} open={sessionOpen} tool={sessionTool} requestVersion={sessionRequest} onClose={() => setSessionOpen(false)}/></Suspense>
 
@@ -1530,6 +1561,7 @@ export class SceneBoundary extends Component {
           fallback={<div className="tt3-fallback">Seu navegador não oferece suporte a WebGL.</div>}
         >
           <TabletopResolutionLimit/>
+          {session && mestre && activeMapData && <MapCapture captureRef={session.captureRef} map={activeMapData} />}
           <Camera keyboardNavigation={!mestre || !masterTokenMovement || tacticalMode} rightMouseLook={!mestre && movementMode==="click"} overShoulder shoulderSide={shoulderSide} touchNavigation={mobile && !mestre} characterDistance={mestre ? null : effectivePlayerDistance} allowRightLook={mestre} cameraSpeed={mestre ? cameraSpeed : 1}
             view={view}
             interactionLocked={draggingToken || Boolean(staticScene) || tacticalMode || Boolean(examinedClue) || Boolean(quickToken)}

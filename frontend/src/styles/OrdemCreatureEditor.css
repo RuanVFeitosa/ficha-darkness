@@ -1,0 +1,123 @@
+.ot-panel .ot-add, .oce button:not(.ot-card) {
+  padding: 9px 14px;
+  border: 1px solid #534047;
+  border-radius: 5px;
+  background: #251e23;
+  color: #fff;
+  font: 600 14px system-ui, sans-serif;
+}
+.ot-panel .ot-add, .oce button.oce-save {
+  margin-left: auto;
+  border-color: #d0414d;
+  background: #a62131;
+}
+.ot-panel .ot-add:hover, .oce button:not(.ot-card):hover { filter: brightness(1.23); }
+.ot-sheet .ot-custom-text { white-space: pre-wrap; }
+.ot-creature .ot-card-art > .os-element-symbol { width: 46%; height: 56%; opacity: .85; }
+.oce {
+  width: min(1420px, 96vw);
+  height: min(960px, 94dvh);
+  max-height: none;
+  max-width: none;
+  padding: 0;
+  margin: auto;
+  overflow: hidden;
+  color: #f8eff0;
+  background: #141114;
+  border: 1px solid #604249;
+  border-radius: 10px;
+  box-shadow: 0 20px 90px #000c;
+}
+.oce::backdrop { background: #060305d9; }
+body:has(.oce[open]) { overflow: hidden; }
+.oce form {
+  display: grid;
+  grid-template: auto minmax(0,1fr) auto / minmax(410px, 38%) minmax(0,1fr);
+  height: 100%;
+}
+.oce-top, .oce-bottom {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 22px;
+  border-bottom: 1px solid #433138;
+}
+.oce-top h2 { font: bold 25px Georgia, serif; }
+.oce-bottom { border-top: 1px solid #433138; border-bottom: 0; }
+.oce-bottom button.oce-save { margin: 0; }
+.oce-bottom :is(small,span) { margin-right: auto; }
+.oce small { font: 13px/1.5 system-ui, sans-serif; color: #c7babe; }
+.oce [role=alert] { color: #ff9299; font-size: 13px; }
+.oce-fields, .oce-preview {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-width: 0;
+  padding: 20px;
+}
+.oce-preview {
+  container-type: inline-size;
+  background: radial-gradient(ellipse at top, #35161c, #09090b 62%);
+}
+.oce-preview .ot-sheet { border-radius: 6px; overflow: hidden; }
+.oce-card { width: min(100%, 210px); margin: 0 auto 18px; }
+.oce-fields fieldset {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 13px;
+  margin: 0 0 24px;
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.oce-fields legend {
+  width: 100%;
+  padding-bottom: 9px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #513039;
+  color: #ff9299;
+  font: 650 16px system-ui, sans-serif;
+}
+.oce-fields label { display: flex; flex-direction: column; gap: 6px; font: 500 14px system-ui, sans-serif; }
+.oce-fields :is(input:not([type=checkbox]),select,textarea) {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #493a41;
+  background: #0c0a0c;
+  color: white;
+  border-radius: 5px;
+  padding: 9px;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+.oce-fields textarea { resize: vertical; }
+.oce-fields textarea:focus-visible { outline: 2px solid var(--ma-accent); }
+.oce-fields .oce-check { flex-direction: row; align-items: center; }
+.oce-upload { min-width: 0; }
+.oce-file { position: relative; cursor: pointer; }
+.oce-file input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.oce-file span {
+  border: 1px dashed #90525e;
+  background: #28191e;
+  border-radius: 5px;
+  color: #ffd3d8;
+  font: 600 13px system-ui, sans-serif;
+  text-align: center;
+  padding: 12px 4px;
+}
+.oce-file:focus-within span, .oce-file:hover span { border-color: var(--ma-accent); }
+.oce-upload button { margin-top: 6px; }
+.oce-wide, .oce-entry, .oce-fields button { grid-column: 1 / -1; }
+.oce-attributes { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 7px; }
+.oce-fields .oce-entry { background: #20191d; padding: 12px; border-radius: 5px; margin: 0; }
+.oce-toggle { display: none; }
+@media(max-width: 850px) {
+  .oce { width: 100%; height: 100dvh; border-radius: 0; }
+  .oce form { grid-template-columns: minmax(0,1fr); }
+  .oce-top, .oce-bottom { padding: 12px; flex-wrap: wrap; }
+  .oce-top h2 { font-size: 21px; }
+  .oce-fields, .oce-preview { padding: 12px; }
+  .oce-toggle { display: block; margin-left: auto; }
+  .oce-bottom :is(small,span) { width: 100%; }
+  .oce [data-preview=false] .oce-preview, .oce [data-preview=true] :is(.oce-fields,.oce-save) { display: none; }
+  .oce-fields :is(.oce-upload,label:has(input[name=creature])) { grid-column: 1/-1; }
+}

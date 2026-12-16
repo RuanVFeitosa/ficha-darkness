@@ -1,0 +1,74 @@
+.os-counters,
+.os-counter-card,
+.os-counter-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.os-counter-card,
+.os-counter-form {
+  padding: clamp(12px, 3cqi, 20px);
+  border: 1px solid var(--os-line);
+  border-radius: 10px;
+  background: #0002;
+}
+.os-counter-card {
+  border-left: 3px solid var(--counter-color);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--counter-color) 8%, transparent), #0002);
+  overflow-wrap: anywhere;
+}
+.os-counter-card header, .os-counter-color, .os-counter-marks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.os-counter-card h4 { flex: 1; margin: 0; font-size: 1rem; }
+.os-counter-card p { color: var(--os-muted); font-size: .84rem; }
+.os-counter-value {
+  display: grid;
+  grid-template-columns: minmax(36px, auto) minmax(0, 1fr) minmax(36px, auto);
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+.os-counter-value output {
+  font: 600 1.8rem/1.25 "Segoe UI", sans-serif;
+  color: var(--counter-color);
+  font-variant-numeric: tabular-nums;
+}
+.os-counter-value small { color: var(--os-muted); font-size: 1rem; }
+.os-counters .os-counter-value button {
+  min-height: 36px;
+  color: var(--counter-color);
+  font-size: 1.05rem;
+  max-width: 18cqi;
+  overflow-wrap: anywhere;
+}
+.os-counter-card progress {
+  width: 100%;
+  height: 14px;
+  accent-color: var(--counter-color);
+}
+.os-counter-marks { flex-wrap: wrap; justify-content: center; }
+.os-counters .os-counter-marks button {
+  border: 1px solid var(--counter-color);
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+}
+.os-character-sheet .os-overview-pane .os-counters .os-counter-marks button[aria-pressed="true"] {
+  background: var(--counter-color);
+  box-shadow: inset 0 0 0 3px var(--os-panel);
+}
+.os-counter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.os-counter-wide { grid-column: 1 / -1; }
+.os-counter-color { align-items: end; flex-wrap: wrap; }
+.os-counters .os-counter-color input { width: 50px; padding: 3px; min-height: 34px; cursor: pointer; }
+.os-counter-color button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.os-counter-card .os-counter-form { padding: 12px 0 0; border: 0; border-top: 1px solid var(--os-line); border-radius: 0; background: transparent; }
+@container (max-width: 390px) {
+  .os-counter-form > label:first-child,
+  .os-counter-form > label:nth-child(2),
+  .os-counter-color { grid-column: 1 / -1; }
+}

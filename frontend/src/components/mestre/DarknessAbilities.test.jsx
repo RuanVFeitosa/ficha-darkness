@@ -65,3 +65,14 @@ test('confirma exclusão, persiste a remoção e permite desfazer', () => {
   render(<DarknessAbilities fichas={fichas} onGrant={jest.fn()}/>);
   expect(readAbilityCatalog().some(item => item.id === entry.id)).toBe(false);
 });
+
+test('mostra o dado no cartão e nos níveis de Olhar Treinado', () => {
+  render(<DarknessAbilities fichas={fichas} onGrant={jest.fn()} />);
+  fireEvent.change(screen.getByLabelText('Buscar habilidades'), { target: { value: 'Olhar Treinado' } });
+  expect(screen.getByRole('img', { name: 'Dado de 12 faces' })).toBeVisible();
+  expect(screen.getByText(/Ao observar uma área/)).not.toHaveTextContent(/d12/i);
+  fireEvent.click(screen.getByRole('button', { name: 'Entregar habilidade: Olhar Treinado' }));
+  const dialog = within(screen.getByRole('dialog'));
+  fireEvent.click(dialog.getByRole('button', { name: 'Nível III' }));
+  expect(dialog.getByRole('img', { name: 'Dado de 12 faces' })).toBeVisible();
+});

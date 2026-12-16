@@ -53,7 +53,7 @@ jest.mock('../services/excluirFichaJogador',()=>({excluirFichaJogador:jest.fn()}
 jest.mock('../components/ui/DialogoGlobal',()=>({...jest.requireActual('../components/ui/DialogoGlobal'),confirmarDialogo:jest.fn()}));
 jest.mock('../utils/playerProfilePhoto', () => ({ prepararFotoPerfil: jest.fn() }));
 jest.mock('../services/jogadorApi', () => ({ ...jest.requireActual('../services/jogadorApi'), entrarJogador: jest.fn(), carregarFicha: jest.fn() }));
-jest.mock('../services/personagemApi', () => ({ salvarJogador: jest.fn() }));
+jest.mock('../services/personagemApi', () => ({ salvarJogador: jest.fn(), urlApi: path => '/api' + path }));
 jest.mock('../services/mesaApi', () => ({ listarCampanhasDaFicha: jest.fn(), buscarCampanhaPorCodigo: jest.fn(), resolverCapaCampanha: async campaign => campaign }));
 jest.mock('../components/ui/ComputadorModerno',()=>()=> <div>PC interativo</div>);
 jest.mock('../components/midia/ReprodutorCassete',()=>()=> <div>Fita interativa</div>);
@@ -73,16 +73,58 @@ test('um mestre entra em outra mesa com seu personagem e papel de jogador', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Entrar como jogador' }));
   await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('/?campanha=TEST12&papel=jogador&sistema=absoluto&vinculo=1234&origem=mestre'));
 });
+test('valida o domínio do CRIS e mostra a prévia sem salvar o agente público', async () => {
+  const previous = global.fetch;
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({
+    sheet: { nome: 'Agente público', attributes: { FOR: 3 }, nex: '0%', resources: { VIDA: {current:'10',max:'10'} } },
+  }) });
+  try {
+    render(<PaginaJogador codigo="1234"/>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ordem Paranormal' }));
+    fireEvent.click(await screen.findByText('Importar ficha de Ordem Paranormal'));
+    const field = screen.getByLabelText('Link público do C.R.I.S.');
+    const submit = screen.getByRole('button', { name: 'Buscar ficha' });
+    fireEvent.change(field, { target: { value: 'https://outro.example/agente/01234567890123456789' } });
+    fireEvent.click(submit);
+    expect(await screen.findByText(/Cole o link completo/)).toBeInTheDocument();
+    expect(global.fetch).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: 'https://crisordemparanormal.com/agente/01234567890123456789' } });
+    fireEvent.click(submit);
+    expect(await screen.findByText('Agente público')).toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledWith('/api/ordem/cris/01234567890123456789', expect.objectContaining({ method: 'POST' }));
+    expect(screen.getByText(/PV 10\/10/)).toBeInTheDocument();
+    expect(localStorage.getItem('ordem:fichas:v1')).toBeNull();
+  } finally { global.fetch = previous; }
+});
+
+test('prévia da importação só adiciona o novo agente após confirmação', async () => {
+  render(<PaginaJogador codigo="1234"/>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Ordem Paranormal' }));
+  fireEvent.click(await screen.findByText('Importar ficha de Ordem Paranormal'));
+  const file = new File([JSON.stringify({ nome: 'Vic', atributos: { agi: 2 }, jogadorOrigem: '9999' })], 'vic.json');
+  fireEvent.change(screen.getByLabelText('Arquivo de ficha de Ordem'), { target: { files: [file] } });
+  const confirm = await screen.findByRole('button', { name: 'Adicionar à minha lista' });
+  expect(localStorage.getItem('ordem:fichas:v1')).toBeNull();
+  fireEvent.click(confirm);
+  expect(await screen.findByRole('link', { name: 'Abrir ficha de Vic' })).toHaveAttribute(
+    'href', expect.stringContaining('jogadorOrigem=1234'),
+  );
+  expect(JSON.parse(localStorage.getItem('ordem:fichas:v1'))).toMatchObject([{ nome: 'Vic', jogadorOrigem: '1234' }]);
+});
+
 test('mostra apenas agentes de Ordem vinculados ao perfil', async () => {
   writeOrdemSheets([{ id: 'agente-1', nome: 'Riley', jogadorOrigem: '1234', classe: 'Especialista', nex: 15,
     attributes: { AGI: 2 }, resources: { pv: { current: 12, max: 15 } } },
     { id: 'agente-2', nome: 'Agente avulso' },
     { id: 'agente-3', nome: 'Outro agente', jogadorOrigem: '5678' }]);
   render(<PaginaJogador codigo="1234"/>);
+  expect(await screen.findByRole('link', { name: 'Abrir ficha de Ana' })).toBeInTheDocument();
+  expect(screen.queryByText('Importar ficha de Ordem Paranormal')).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: 'Ordem Paranormal' }));
   expect(await screen.findByRole('link', { name: 'Abrir ficha de Riley' })).toHaveAttribute(
     'href', '?ordem=1&agente=agente-1&jogadorOrigem=1234',
   );
-  expect(await screen.findByRole('link', { name: 'Abrir ficha de Ana' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Abrir ficha de Ana' })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Abrir ficha de Agente avulso' })).not.toBeInTheDocument();
   expect(screen.queryByRole('link', { name: 'Abrir ficha de Outro agente' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Ver resumo de Riley' }));

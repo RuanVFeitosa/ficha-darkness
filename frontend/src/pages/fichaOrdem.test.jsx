@@ -4,14 +4,72 @@ import '@testing-library/jest-dom';
 import FichaOrdem from './fichaOrdem';
 import { compressProfileImage } from '../services/imageCompression';
 import { newOrdemSheet, readOrdemSheets, rituals, rollOrdemDamage, rollOrdemTest, STORAGE_KEY, writeOrdemSheets } from '../services/ordemSheet';
-import { buscarCampanhaPorCodigo, vincularFicha } from '../services/mesaApi';
+import { buscarCampanhaPorCodigo, listarCampanhasDaFicha, vincularFicha } from '../services/mesaApi';
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  listarCampanhasDaFicha.mockResolvedValue([]);
   localStorage.clear();
   window.history.replaceState({}, '', '/');
 });
 jest.mock('../services/imageCompression', () => ({ compressProfileImage: jest.fn() }));
-jest.mock('../services/mesaApi', () => ({ buscarCampanhaPorCodigo: jest.fn(), vincularFicha: jest.fn() }));
+jest.mock('../services/mesaApi', () => ({ buscarCampanhaPorCodigo: jest.fn(), listarCampanhasDaFicha: jest.fn(), vincularFicha: jest.fn() }));
+
+test('volta ao catálogo da Agatha após firmar uma conexão iniciada na sala dela', () => {
+  writeOrdemSheets([{ ...newOrdemSheet(), nome: 'Lia', nex: 50, horrorRules: { experience: true } }]);
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Sala da Agatha' }));
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Catálogos da Agatha' }))
+    .getByRole('button', { name: 'Poderes Paranormais' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Escolher elemento de afinidade' }));
+  fireEvent.click(within(screen.getByRole('group', { name: 'Elemento do Outro Lado' })).getByRole('button', { name: 'Energia' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Firmar conexão' }));
+  expect(within(screen.getByRole('navigation', { name: 'Catálogos da Agatha' }))
+    .getByRole('button', { name: 'Poderes Paranormais' })).toHaveAttribute('aria-pressed', 'true');
+  expect(readOrdemSheets()[0]).toMatchObject({ afinidade: 'Energia', afinidadeAtiva: false });
+});
+
+test('Agatha registra um poder paranormal por marco de NEX do suplemento', () => {
+  writeOrdemSheets([{ ...newOrdemSheet(), nome: 'Lia', nex: 24, level: 1, horrorRules: { experience: true } }]);
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Sala da Agatha' }));
+  const ritual = within(screen.getByRole('region', { name: 'Transcender pelo NEX' }));
+  expect(ritual.getByText('O próximo ritual de conexão abre em NEX 25%.')).toBeInTheDocument();
+  fireEvent.click(ritual.getByText('Subir de NEX'));
+  fireEvent.click(ritual.getByRole('button', { name: 'Moderada +1%' }));
+  fireEvent.click(ritual.getByRole('button', { name: 'Escolher poder no catálogo' }));
+  fireEvent.click(screen.getByText('Sangue de Ferro'));
+  fireEvent.click(screen.getByRole('button', { name: 'Escolher Sangue de Ferro' }));
+  expect(screen.getByText('O próximo ritual de conexão abre em NEX 35%.')).toBeInTheDocument();
+  expect(readOrdemSheets()[0]).toMatchObject({
+    nex: 25, level: 1, nexTranscendence: [25],
+    abilities: [expect.objectContaining({ name: 'Sangue de Ferro', transcendenceNex: 25 })],
+  });
+});
+
+test('salva as regras de horror, separa nível de NEX e avança Determinação', () => {
+  const agent = { ...newOrdemSheet(), nome: 'Lia', classe: 'Ocultista', nex: 5 };
+  writeOrdemSheets([agent]);
+  const { unmount } = render(<FichaOrdem />);
+  fireEvent.click(screen.getByText('Sobrevivendo ao Horror'));
+  fireEvent.click(screen.getByRole('switch', { name: 'NEX & Experiência' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Jogando sem Sanidade' }));
+  expect(screen.getByRole('group', { name: 'Determinação' })).toBeInTheDocument();
+  expect(screen.queryByRole('group', { name: 'Sanidade' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Sala de Operações' }));
+  expect(screen.getByRole('heading', { name: 'Sala de Operações' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Avançar para o nível 2' }));
+  expect(readOrdemSheets()[0]).toMatchObject({
+    nex: 5, level: 2, resources: { pd: { current: 17, max: 17 }, san: agent.resources.san, pe: agent.resources.pe },
+  });
+  unmount();
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByText('Sobrevivendo ao Horror'));
+  expect(screen.getByRole('switch', { name: 'NEX & Experiência' })).toBeChecked();
+  fireEvent.click(screen.getByRole('switch', { name: 'Jogando sem Sanidade' }));
+  expect(screen.getByRole('group', { name: 'Sanidade' })).toBeInTheDocument();
+});
 
 test('salva o poder de classe mesmo se a ficha em JSON ultrapassar a cota', () => {
   const agent = { ...newOrdemSheet(), nome: 'Lia', classe: 'Ocultista', nex: 15, notes: 'Anotações da missão. '.repeat(100) };
@@ -61,6 +119,46 @@ test('desbloqueia a conexão elemental em NEX 50% e salva a afinidade ao transce
   expect(readOrdemSheets()[0]).toMatchObject({ afinidade: 'Sangue', afinidadeAtiva: true });
 });
 
+test('combina dados do inventário com a rolagem própria do ataque e preserva o item', () => {
+  const item = { id: 'i', name: 'Eco', catalogKey: 'Eco', detail: 'Categoria II · Dano 1d4 · Crítico x3 · Espaços 1' };
+  writeOrdemSheets([{ ...newOrdemSheet(), inventory: [item],
+    attacks: [{ id: 'a', name: 'Eco', catalogKey: 'Eco', skill: 'Luta', detail: '2d6+3' }] }]);
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Combate' }));
+  const summary = screen.getByText('Eco').closest('summary');
+  expect(summary).toHaveTextContent('Perícia Luta');
+  expect(summary).toHaveTextContent('Dano 2d6+3');
+  expect(summary).toHaveTextContent('Crítico x3');
+  expect(summary).toHaveTextContent('Categoria II');
+  fireEvent.click(summary);
+  fireEvent.click(screen.getByRole('button', { name: 'Atacar' }));
+  expect(screen.getByLabelText('Dados rolados').children).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Rolar dano' }));
+  expect(screen.getByLabelText('Dados rolados').children).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Remover Eco' }));
+  expect(readOrdemSheets()[0]).toMatchObject({ attacks: [], inventory: [item] });
+});
+
+test('mostra os atributos de itens do catálogo e personalizados no cartão fechado', () => {
+  writeOrdemSheets([{ ...newOrdemSheet(), inventory: [
+    { id: 'a', name: 'Eco', detail: 'Categoria III · Dano 2d10 · Crítico 19/x3 · Alcance Longo · Espaços 2' },
+    { id: 'b', name: 'Relíquia', type: 'arma', damage: '1d8', critical: 20, multiplier: 3, range: '—', spaces: 0 },
+  ] }]);
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Inventário' }));
+  const card = screen.getByText('Eco').closest('summary');
+  expect(card).toHaveTextContent('Dano 2d10');
+  expect(card).toHaveTextContent('Crítico 19/x3');
+  expect(card).toHaveTextContent('Alcance Longo');
+  expect(card).toHaveTextContent('Categoria III');
+  const custom = screen.getByText('Relíquia').closest('summary');
+  expect(custom).toHaveTextContent('Crítico x3');
+  expect(custom).toHaveTextContent('Espaço 0');
+  expect(custom).not.toHaveTextContent('Alcance');
+  fireEvent.click(custom);
+  expect(custom.parentElement).toHaveAttribute('open');
+});
+
 test('cria e edita itens tipados e contabiliza a carga do inventário', () => {
   writeOrdemSheets([{ ...newOrdemSheet(), nome: 'Lia',
     inventory: [{ id: 'antigo', name: 'Lanterna', quantity: 1, detail: 'Categoria I · Espaços 1' }] }]);
@@ -107,14 +205,50 @@ test('a mesa abre somente o agente solicitado e oculta a navegação externa da 
   expect(screen.queryByRole('heading', { name: 'Lia' })).not.toBeInTheDocument();
 });
 
+test('lista apenas mesas de Ordem do agente selecionado e permite voltar sem vincular novamente', async () => {
+  writeOrdemSheets([{ ...newOrdemSheet(), id: 'lia', nome: 'Lia' }, { ...newOrdemSheet(), id: 'rui', nome: 'Rui' }]);
+  listarCampanhasDaFicha.mockResolvedValueOnce([
+    { sistema: 'ordem', codigo: 'NEVOA1', nome: 'A névoa' },
+    { sistema: 'espiral', codigo: 'DARK26', nome: 'Outra mesa' },
+  ]);
+  render(<FichaOrdem />);
+  expect(listarCampanhasDaFicha).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Selecionar agente'), { target: { value: 'rui' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Tabletop 2D' }));
+  const modal = within(screen.getByRole('dialog', { name: 'Jogar como Rui' }));
+  expect(await modal.findByRole('link', { name: /A névoa/ })).toHaveAttribute('href',
+    '/?campanha=NEVOA1&sistema=ordem&papel=jogador&vinculo=ordem%3Arui');
+  expect(listarCampanhasDaFicha).toHaveBeenCalledWith('ordem:rui', { resumo: true });
+  expect(modal.queryByText('Outra mesa')).toBeNull();
+  expect(vincularFicha).not.toHaveBeenCalled();
+});
+
+test('aceita convite mesmo sem a lista e impede vínculo de outro sistema', async () => {
+  window.history.replaceState({}, '', '/?ordem=1&mesa=TEST35');
+  listarCampanhasDaFicha.mockRejectedValueOnce(new Error('offline'));
+  buscarCampanhaPorCodigo.mockResolvedValueOnce({ sistema: 'absoluto' });
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Tabletop 2D' }));
+  const modal = within(screen.getByRole('dialog'));
+  expect(await modal.findByText(/Não foi possível listar/)).toHaveAttribute('role', 'status');
+  const input = modal.getByLabelText('Código ou link de convite');
+  expect(input).toHaveValue('TEST35');
+  fireEvent.change(input, { target: { value: 'https://example.org/?conviteCampanha=abc987' } });
+  fireEvent.click(modal.getByRole('button', { name: 'Entrar' }));
+  expect(await modal.findByRole('alert')).toHaveTextContent('outro sistema');
+  expect(buscarCampanhaPorCodigo).toHaveBeenCalledWith('ABC987');
+  expect(vincularFicha).not.toHaveBeenCalled();
+});
+
 test('vincula o agente pelo código informado e exibe falhas de vínculo na ficha', async () => {
   const agent = { ...newOrdemSheet(), nome: 'Lia' };
   writeOrdemSheets([agent]);
   buscarCampanhaPorCodigo.mockResolvedValue({ id: 'mesa-ordem', sistema: 'ordem' });
   vincularFicha.mockRejectedValueOnce(new Error('Falha ao salvar vínculo.'));
   render(<FichaOrdem />);
-  fireEvent.change(screen.getByLabelText('Código da campanha'), { target: { value: ' test35 ' } });
   fireEvent.click(screen.getByRole('button', { name: 'Tabletop 2D' }));
+  fireEvent.change(screen.getByLabelText('Código ou link de convite'), { target: { value: ' test35 ' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao salvar vínculo.');
   expect(buscarCampanhaPorCodigo).toHaveBeenCalledWith('TEST35');
   expect(vincularFicha).toHaveBeenCalledWith('mesa-ordem', `ordem:${agent.id}`, { nome: 'Lia' });
@@ -153,9 +287,57 @@ test('pega armas na Ivete e escolhe uma trilha ao avançar na Sala de Transcend�
   fireEvent.click(screen.getByRole('button', { name: /Sala de Transcendência/ }));
   expect(screen.queryByLabelText('Trilha de classe')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Avançar para 10%' }));
-  fireEvent.change(screen.getByLabelText('Trilha de classe'), { target: { value: 'Aniquilador' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Escolher trilha' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Aniquilador' }));
   expect(readOrdemSheets()[0]).toMatchObject({ nex: 10, limitePe: 2, trilha: 'Aniquilador' });
   expect(readOrdemSheets()[0].abilities).toEqual([expect.objectContaining({ name: 'A Favorita' })]);
+});
+
+test('filtra poderes por tag e busca sem acentos na descrição', () => {
+  writeOrdemSheets([{ ...newOrdemSheet(), abilities: [
+    { id: 'a', name: 'Eco', tag: 'Técnicas', detail: 'Ação livre' },
+    { id: 'b', name: 'Foco', tag: 'tecnicas', detail: 'Reação' },
+    { id: 'c', name: 'Sorte', tag: 'Origem' },
+  ] }]);
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Habilidades' }));
+  const powers = within(screen.getByRole('region', { name: 'Habilidades adquiridas' }));
+  fireEvent.click(powers.getByRole('button', { name: 'Técnicas' }));
+  expect(powers.queryByText('Sorte')).not.toBeInTheDocument();
+  expect(powers.getByText('Foco')).toBeInTheDocument();
+  fireEvent.change(powers.getByLabelText('Buscar poderes'), { target: { value: 'acao livre' } });
+  expect(powers.getByText('Eco')).toBeInTheDocument();
+  expect(powers.queryByText('Foco')).not.toBeInTheDocument();
+});
+
+test('restaura durações e encerra apenas condições com prazo vencido', () => {
+  const { unmount } = render(<FichaOrdem />);
+  expect(screen.queryByRole('region', { name: 'Gerenciador de condições' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Combate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Condições' }));
+  const manager = within(screen.getByRole('region', { name: 'Gerenciador de condições' }));
+
+  fireEvent.click(manager.getByRole('button', { name: 'Cego' }));
+  fireEvent.change(manager.getByLabelText('Buscar condições'), { target: { value: 'vulneravel' } });
+  fireEvent.click(manager.getByRole('button', { name: 'Vulnerável' }));
+  expect(manager.getByText(/sofre –2 na Defesa/)).toBeInTheDocument();
+  fireEvent.change(manager.getByLabelText('Rodadas de Vulnerável'), { target: { value: '2' } });
+  const title = manager.getByRole('heading', { name: 'Vulnerável' });
+  fireEvent.click(title);
+  expect(title.closest('details')).not.toHaveAttribute('open');
+  expect(manager.getByRole('heading', { name: 'Cego' }).closest('details')).toHaveAttribute('open');
+  fireEvent.click(manager.getByText('Avançar rodada'));
+  expect(title.closest('details')).not.toHaveAttribute('open');
+  fireEvent.click(title);
+  expect(manager.getByLabelText('Rodadas de Vulnerável')).toHaveValue(1);
+  unmount();
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Combate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Condições' }));
+  expect(screen.getByLabelText('Rodadas de Vulnerável')).toHaveValue(1);
+  fireEvent.click(screen.getByText('Avançar rodada'));
+  expect(screen.queryByLabelText('Rodadas de Vulnerável')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Rodadas de Cego')).toBeInTheDocument();
 });
 
 test('agrupa poderes por tag e guarda turnos entre ocorrências na mesma cena', () => {
@@ -171,20 +353,24 @@ test('agrupa poderes por tag e guarda turnos entre ocorrências na mesma cena', 
   fireEvent.click(screen.getByRole('button', { name: /Voltar à ficha/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Habilidades' }));
   expect(within(screen.getByRole('region', { name: 'Habilidades adquiridas' })).getByText('Afortunado')).toBeInTheDocument();
-  fireEvent.click(screen.getByText('Adicionar poder personalizado'));
+  fireEvent.click(screen.getByText('Novo poder'));
   fireEvent.change(screen.getByLabelText('Poder'), { target: { value: 'Poder de teste' } });
   fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Primeira linha\nSegunda linha' } });
   fireEvent.change(screen.getByLabelText('Tag'), { target: { value: 'Talentos de campo' } });
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar poder' }));
   expect(screen.getByRole('heading', { name: 'Talentos de campo' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Poder de teste' }));
+  fireEvent.click(screen.getByText('Gerenciar habilidade'));
   fireEvent.change(screen.getByLabelText('Tag de Poder de teste'), { target: { value: 'Técnicas' } });
   fireEvent.click(screen.getByRole('button', { name: 'Salvar tag' }));
   expect(readOrdemSheets()[0].abilities).toContainEqual(expect.objectContaining({
     tag: 'Técnicas', detail: 'Primeira linha\nSegunda linha',
   }));
 
+  fireEvent.click(screen.getByRole('button', { name: 'Combate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Condições' }));
   const manager = within(screen.getByRole('region', { name: 'Gerenciador de condições' }));
+
   const dying = manager.getByRole('button', { name: 'Morrendo' });
   fireEvent.click(dying);
   expect(dying).toHaveAttribute('aria-pressed', 'true');
@@ -203,6 +389,8 @@ test('agrupa poderes por tag e guarda turnos entre ocorrências na mesma cena', 
   unmount();
   render(<FichaOrdem />);
   expect(screen.getByRole('group', { name: 'Turnos em Morrendo: 1/3' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Combate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Condições' }));
   fireEvent.click(screen.getByRole('button', { name: 'Zerar para nova cena' }));
   expect(screen.getByRole('group', { name: 'Turnos em Morrendo: 0/3' })).toBeInTheDocument();
 });
@@ -229,6 +417,42 @@ test('aplica o maior dado no teste normal e o menor para atributo zero', () => {
   expect(rollOrdemTest(0, 0, 5, results())).toMatchObject({ dice: [5, 14], chosen: 5, total: 10 });
   expect(rollOrdemTest(2, -2, 0, () => 0.5).dice).toHaveLength(4);
   expect(rollOrdemDamage('2d6+3', () => 0.5)).toMatchObject({ dice: [4, 4], total: 11 });
+});
+
+test('aplica dados extras globais e bônus separados por atributo entre abas', () => {
+  render(<FichaOrdem />);
+  const modifiers = within(screen.getByRole('group', { name: 'Modificadores de teste' }));
+  expect(modifiers.queryByRole('spinbutton')).not.toBeInTheDocument();
+  const dice = modifiers.getByRole('button', { name: /Ajustar Dados extras/ });
+  fireEvent.click(dice);
+  fireEvent.click(modifiers.getByLabelText('Aumentar Dados extras'));
+  fireEvent.click(modifiers.getByLabelText('Aumentar Dados extras'));
+  fireEvent.keyDown(modifiers.getByLabelText('Dados extras'), { key: 'Escape' });
+  expect(dice).toHaveAttribute('aria-expanded', 'false');
+  expect(dice).toHaveTextContent(/^$/);
+  expect(dice.querySelector('svg')).toBeInTheDocument();
+  fireEvent.click(modifiers.getByRole('button', { name: /Ajustar Bônus de Força/ }));
+  fireEvent.change(modifiers.getByLabelText('Bônus de Força'), { target: { value: '4' } });
+  fireEvent.pointerDown(document.body);
+  expect(modifiers.queryByRole('spinbutton')).not.toBeInTheDocument();
+  expect(modifiers.getByText('+4')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Treinamento em Atletismo')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('Editar perícias'));
+  fireEvent.change(screen.getByLabelText('Treinamento em Atletismo'), { target: { value: '5' } });
+  fireEvent.click(screen.getByText('Concluir edição'));
+  expect(screen.getByLabelText('Bônus total de Atletismo')).toHaveTextContent('+9');
+  expect(screen.getByLabelText('Bônus total de Acrobacia')).not.toHaveTextContent('+4');
+  fireEvent.click(screen.getByLabelText('Rolar Força'));
+  expect(screen.getByLabelText('Dados rolados').children).toHaveLength(3);
+  expect(screen.getByText(/Total · Bônus/)).toHaveTextContent('+4');
+  fireEvent.click(screen.getByLabelText('Rolar Atletismo'));
+  expect(screen.getByText(/Total · Bônus/)).toHaveTextContent('+9');
+  fireEvent.click(modifiers.getByRole('button', { name: /Ajustar Bônus de Agilidade/ }));
+  fireEvent.change(modifiers.getByLabelText('Bônus de Agilidade'), { target: { value: '-2' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Combate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Rolar iniciativa' }));
+  expect(screen.getByText(/Total · Bônus/)).toHaveTextContent('-2');
+  expect(screen.getByLabelText('Dados rolados').children).toHaveLength(3);
 });
 
 test('ajusta recursos por segmento e pelos campos da ficha', () => {
@@ -262,6 +486,7 @@ test('mantém agentes independentes e restaura um ritual selecionado do catálog
   fireEvent.change(screen.getByLabelText('Outros'), { target: { value: '3' } });
   expect(screen.getByLabelText('Defesa total')).toHaveTextContent('16');
   expect(screen.getByLabelText('Bloqueio')).toHaveTextContent('—');
+  fireEvent.click(screen.getByText('Editar perícias'));
   fireEvent.change(screen.getByLabelText('Treinamento em Fortitude'), { target: { value: '5' } });
   fireEvent.change(screen.getByLabelText('Treinamento em Reflexos'), { target: { value: '5' } });
   expect(screen.getByLabelText('Bloqueio')).toHaveTextContent('5');
@@ -312,4 +537,198 @@ test('mantém agentes independentes e restaura um ritual selecionado do catálog
   expect(screen.queryByText('Cicatrização', { exact: true })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
   expect(screen.getByText('Cicatrização', { exact: true })).toBeInTheDocument();
+});
+
+test('salva contadores em fichas antigas, limita a barra e reinicia pelo valor inicial', () => {
+  const agent = newOrdemSheet();
+  delete agent.counters;
+  writeOrdemSheets([agent, newOrdemSheet()]);
+  const openCounters = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Combate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Contadores' }));
+    return within(screen.getByRole('region', { name: 'Contadores' }));
+  };
+  const { unmount } = render(<FichaOrdem />);
+  let panel = openCounters();
+  fireEvent.click(panel.getByText('Novo contador'));
+  fireEvent.change(panel.getByLabelText('Nome do contador'), { target: { value: 'Exposição' } });
+  fireEvent.change(panel.getByLabelText('Valor inicial'), { target: { value: '3' } });
+  fireEvent.change(panel.getByLabelText('Passo'), { target: { value: '8' } });
+  fireEvent.click(panel.getByText('Criar contador'));
+  fireEvent.click(panel.getByLabelText('Aumentar Exposição'));
+  expect(panel.getByRole('progressbar')).toHaveValue(10);
+  expect(panel.getByLabelText('Aumentar Exposição')).toBeDisabled();
+  expect(readOrdemSheets()[1].counters).toEqual([]);
+  unmount();
+  render(<FichaOrdem />);
+  panel = openCounters();
+  expect(panel.getByRole('progressbar')).toHaveValue(10);
+  fireEvent.click(panel.getByLabelText('Reiniciar Exposição'));
+  expect(panel.getByRole('progressbar')).toHaveValue(3);
+  fireEvent.click(panel.getByLabelText('Editar Exposição'));
+  fireEvent.change(panel.getByLabelText('Formato'), { target: { value: 'marks' } });
+  fireEvent.click(panel.getByText('Salvar alterações'));
+  fireEvent.click(panel.getByLabelText('Exposição · 4 de 5'));
+  expect(panel.getByLabelText('Valor de Exposição')).toHaveTextContent('4 / 5');
+  fireEvent.click(panel.getByLabelText('Editar Exposição'));
+  fireEvent.click(panel.getByText('Excluir'));
+  fireEvent.click(panel.getByText('Confirmar exclusão'));
+  expect(readOrdemSheets()[0].counters).toEqual([]);
+});
+
+test('permite um contador numérico negativo sem teto e com cor personalizada', () => {
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Combate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Contadores' }));
+  const panel = within(screen.getByRole('region', { name: 'Contadores' }));
+  fireEvent.click(panel.getByText('Novo contador'));
+  fireEvent.change(panel.getByLabelText('Nome do contador'), { target: { value: 'Saldo' } });
+  fireEvent.change(panel.getByLabelText('Formato'), { target: { value: 'number' } });
+  fireEvent.change(panel.getByLabelText('Cor do contador'), { target: { value: '#bb3355' } });
+  fireEvent.click(panel.getByText('Criar contador'));
+  fireEvent.click(panel.getByLabelText('Diminuir Saldo'));
+  expect(readOrdemSheets()[0].counters[0]).toMatchObject({ value: -1, max: null, color: '#bb3355' });
+});
+
+test('alterna habilidades no painel lateral e salva favoritos por agente', () => {
+  writeOrdemSheets([{ ...newOrdemSheet(), abilities: [
+    { id: 'a', name: 'Eco', tag: 'Técnicas', detail: 'Ação livre' },
+    { id: 'b', name: 'Foco', tag: 'Classe', detail: 'Reação' },
+  ] }]);
+  const { unmount } = render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Habilidades' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Eco' }));
+  expect(screen.getByLabelText('Detalhes de Eco')).toHaveTextContent('Ação livre');
+  fireEvent.click(screen.getByRole('button', { name: 'Foco' }));
+  expect(screen.getByLabelText('Detalhes de Foco')).toHaveTextContent('Reação');
+  expect(screen.queryByLabelText('Detalhes de Eco')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Eco' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Favoritar Eco' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Eco' }));
+  expect(screen.queryByLabelText('Detalhes de Eco')).not.toBeInTheDocument();
+  unmount();
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Habilidades' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Favoritos' }));
+  expect(screen.getByRole('button', { name: 'Eco' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Foco' })).not.toBeInTheDocument();
+});
+
+test('salva a lista, a ordem e os nomes das perícias sem perder os bônus', () => {
+  writeOrdemSheets([{ ...newOrdemSheet(), skills: { Fortitude: { rank: 5, extra: 2 } } }]);
+  const { unmount } = render(<FichaOrdem />);
+  fireEvent.click(screen.getByLabelText('Lista'));
+  fireEvent.keyDown(screen.getByLabelText('Mover Acrobacia'), { key: 'ArrowDown' });
+  fireEvent.click(screen.getByText('Editar perícias'));
+  fireEvent.click(screen.getByLabelText('Renomear Fortitude'));
+  fireEvent.change(screen.getByLabelText('Nome da perícia'), { target: { value: 'Resistência' } });
+  fireEvent.click(screen.getByText('Salvar perícia'));
+  expect(screen.getByLabelText('Bônus total de Resistência')).toHaveTextContent('+7');
+  fireEvent.click(screen.getByText('Adicionar perícia'));
+  fireEvent.change(screen.getByLabelText('Nome da perícia'), { target: { value: 'resistencia' } });
+  fireEvent.click(screen.getByText('Salvar perícia'));
+  expect(screen.getByText('Já existe uma perícia com esse nome.')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Nome da perícia'), { target: { value: 'Alquimia' } });
+  fireEvent.change(screen.getByLabelText('Atributo base'), { target: { value: 'INT' } });
+  fireEvent.click(screen.getByText('Salvar perícia'));
+  fireEvent.change(screen.getByLabelText('Treinamento em Alquimia'), { target: { value: '10' } });
+  unmount();
+  render(<FichaOrdem />);
+  expect(screen.getByLabelText('Lista')).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getAllByLabelText(/^Mover /)[0]).toHaveAccessibleName('Mover Adestramento');
+  expect(readOrdemSheets()[0].skills.Fortitude.rank).toBe(5);
+  expect(screen.getByLabelText('Bônus total de Resistência')).toHaveTextContent('+7');
+  fireEvent.click(screen.getByLabelText('Grade'));
+  fireEvent.change(screen.getByLabelText('Buscar perícia'), { target: { value: 'alquimia' } });
+  fireEvent.click(screen.getByLabelText('Rolar Alquimia'));
+  expect(screen.getByText(/Total · Bônus/)).toHaveTextContent('+10');
+});
+
+test('filtra trilhas pela classe e reaproveita uma trilha local com progressão', () => {
+  const agent = { ...newOrdemSheet(), classe: 'Especialista', nex: 35 };
+  writeOrdemSheets([agent]);
+  const { unmount } = render(<FichaOrdem />);
+  const open = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Modo de edição' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Escolher trilha' }));
+    return within(screen.getByRole('dialog', { name: 'Escolher trilha' }));
+  };
+  const picker = open();
+  expect(picker.getByText('Atirador de Elite')).toBeInTheDocument();
+  expect(picker.queryByText('Aniquilador')).not.toBeInTheDocument();
+  fireEvent.click(picker.getByText('Sobrevivendo ao Horror', { selector: 'button' }));
+  fireEvent.change(picker.getByLabelText('Buscar trilha'), { target: { value: 'bibliotecario' } });
+  expect(picker.getByText('Bibliotecário')).toBeInTheDocument();
+  expect(picker.queryByText('Muambeiro')).not.toBeInTheDocument();
+  fireEvent.click(picker.getByText('Criar trilha Homebrew'));
+  fireEvent.change(picker.getByLabelText('Nome da trilha'), { target: { value: 'Criptógrafo' } });
+  fireEvent.click(picker.getByText('Habilidades por marco (opcional)'));
+  fireEvent.change(picker.getByLabelText('Habilidade de NEX 10%'), { target: { value: 'Cifra' } });
+  fireEvent.change(picker.getByLabelText('Habilidade de NEX 40%'), { target: { value: 'Decodificar' } });
+  fireEvent.click(picker.getByText('Salvar e escolher'));
+  expect(readOrdemSheets()[0].abilities.map(item => item.name)).toEqual(['Cifra']);
+  fireEvent.click(screen.getByRole('button', { name: 'Transcendência' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Avançar para 40%' }));
+  expect(readOrdemSheets()[0].abilities.map(item => item.name)).toEqual(['Cifra', 'Decodificar']);
+  unmount();
+  writeOrdemSheets([{ ...agent, id: 'outro', nex: 40 }]);
+  render(<FichaOrdem />);
+  const other = open();
+  fireEvent.click(other.getByText('Homebrew', { selector: 'button' }));
+  fireEvent.click(other.getByText('Criptógrafo'));
+  expect(readOrdemSheets()[0].abilities.map(item => item.name)).toEqual(['Cifra', 'Decodificar']);
+});
+
+test('escolhe uma trilha do suplemento e recebe sua habilidade por nível', () => {
+  writeOrdemSheets([{ ...newOrdemSheet(), classe: 'Ocultista', level: 2, horrorRules: { experience: true } }]);
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Modo de edição' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Escolher trilha' }));
+  const picker = within(screen.getByRole('dialog', { name: 'Escolher trilha' }));
+  fireEvent.click(picker.getByRole('button', { name: 'Sobrevivendo ao Horror' }));
+  expect(picker.queryByText('Graduado')).not.toBeInTheDocument();
+  fireEvent.click(picker.getByText('Exorcista'));
+  expect(readOrdemSheets()[0]).toMatchObject({ trilha: 'Exorcista', abilities: [{ name: 'Revelação do Mal', nex: 10 }] });
+});
+
+test('completa trilha antiga do suplemento sem duplicar a habilidade personalizada', () => {
+  const custom = { id: 'original', name: 'Carteirada', detail: 'Minha versão', favorite: true };
+  writeOrdemSheets([{ ...newOrdemSheet(), classe: 'Combatente', trilha: 'Agente Secreto', nex: 35,
+    trailDefinition: { classe: 'Combatente', name: 'Agente Secreto', source: 'Sobrevivendo ao Horror', powers: [] },
+    abilities: [custom] }]);
+  const { unmount } = render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Transcendência' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Avançar para 40%' }));
+  expect(readOrdemSheets()[0].abilities).toEqual([custom, expect.objectContaining({ name: 'O Sorriso' })]);
+  unmount();
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Modo de edição' }));
+  fireEvent.change(screen.getByLabelText('NEX (%)'), { target: { value: '99' } });
+  expect(readOrdemSheets()[0].abilities.map(item => item.name)).toEqual([
+    'Carteirada', 'O Sorriso', 'Método Investigativo', 'Multifacetado',
+  ]);
+});
+
+test('filtra habilidades e rituais pelos banners de coleção', () => {
+  writeOrdemSheets([{ ...newOrdemSheet(), abilities: [
+    { id: 'base', name: 'Ataque Especial' },
+    { id: 'sah', name: 'Carteirada', source: 'Sobrevivendo ao Horror' },
+    { id: 'brew', name: 'Eco', tag: 'Classe', catalogId: 'Homebrew:Combatente:Exemplo:10' },
+  ], rituals: [rituals[0].name] }]);
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Habilidades' }));
+  const banners = within(screen.getByRole('group', { name: 'Coleções de habilidades' }));
+  for (const [source, name] of [['Livro Base', 'Ataque Especial'], ['Sobrevivendo ao Horror', 'Carteirada'], ['Homebrew', 'Eco']]) {
+    fireEvent.click(banners.getByRole('button', { name: source }));
+    expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/^Favoritar /)).toHaveLength(1);
+  }
+  fireEvent.click(banners.getByRole('button', { name: 'Todas' }));
+  expect(screen.getAllByLabelText(/^Favoritar /)).toHaveLength(3);
+  fireEvent.click(screen.getByRole('button', { name: 'Rituais' }));
+  const filters = within(screen.getByRole('group', { name: 'Coleções de rituais' }));
+  fireEvent.click(filters.getByText('Homebrew'));
+  expect(screen.queryByText(rituals[0].name)).not.toBeInTheDocument();
+  fireEvent.click(filters.getByText('Livro Base'));
+  expect(screen.getByText(rituals[0].name)).toBeInTheDocument();
 });

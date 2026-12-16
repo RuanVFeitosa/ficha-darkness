@@ -80,7 +80,7 @@ Observacao: planos gratuitos de alguns hosts podem dormir. Para servidor realmen
 
 ## Frontend na Vercel
 
-Na Vercel, publique apenas o React estatico. A pasta `api/` esta listada em `.vercelignore`, entao a Vercel nao cria funcoes serverless para o backend.
+Na Vercel, publique apenas o frontend estático. A API Node roda separadamente na Render.
 
 Configuracoes:
 

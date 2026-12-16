@@ -25,7 +25,7 @@ const steps=['Identidade','Atributos','Recursos','Vertente','Habilidades','Foto 
 export function CriacaoEspiral(){
  const recriacao=useRecriacao("espiral");
  const [sheet,setSheet]=useState(freshProtocolSheet),[step,setStep]=useState(0),[error,setError]=useState(''),[saving,setSaving]=useState(false),[uploading,setUploading]=useState(false);
- async function uploadPhoto(file) { if(!file)return; setUploading(true);setError('');try{const photo=await compressProfileImage(file);if(photo)update('profileImage',photo);}catch(e){setError(e.message || 'Não foi possível carregar a foto.');}finally{setUploading(false);} }
+ async function uploadPhoto(file) { if(!file)return; setUploading(true);setError('');try{const photo=await compressProfileImage(file, { fullHeight: protocol });if(photo)update('profileImage',photo);}catch(e){setError(e.message || 'Não foi possível carregar a foto.');}finally{setUploading(false);} }
  useEffect(()=>{if(recriacao.original)setSheet({...freshSheet(),...recriacao.original,codigoFicha:recriacao.id});},[recriacao.original,recriacao.id]);
  const protocol=isProtocolSheet(sheet);
  const selectedAbilities=sheet.evolution?.abilities || [];

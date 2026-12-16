@@ -1,14 +1,19 @@
+import {DOMAIN_HELP} from '../../utils/oppositionSkills';
+import {OppositionResult} from './OppositionRoll';
 import React, { useEffect, useState } from 'react';
 import RollingDie from './RollingDie';
 
-export default function ProtocolRollResult({ result, rolling, onClose }) {
+export default function ProtocolRollResult({ result, rolling, onClose, domainSkill, onDomain, onCompare, portrait = false }) {
   const [dismissal,setDismissal]=useState(null);
+  const [oppositionValue,setOppositionValue]=useState('');
+  const [compareError,setCompareError]=useState('');
   useEffect(()=>{
     if(rolling || !result.pavor?.cancelled.some(Boolean)) return;
     const fade=setTimeout(()=>setDismissal({result,stage:'fading'}),1100);
     const remove=setTimeout(()=>setDismissal({result,stage:'hidden'}),1550);
     return ()=>{clearTimeout(fade);clearTimeout(remove);};
   },[result,rolling]);
+  if(result.resolution==='opposition')return <div className="pd-roll-result pd-roll-minimal"><h2 id="es-roll-modal-title">{result.label}</h2><button type="button" className="pd-roll-close" aria-label="Fechar rolagem" disabled={rolling} onClick={onClose}>×</button><OppositionResult portrait={portrait} result={result} rolling={rolling}/>{!rolling&&result.side==='player'&&result.pendingOpposition&&onCompare&&<details className="pd-compare-total"><summary>{portrait ? 'Comparar oposição' : 'Comparar com o resultado do outro lado'}</summary><form onSubmit={event=>{event.preventDefault();try{onCompare(oppositionValue);setCompareError('');}catch(error){setCompareError(error.message);}}}><label>Soma da Oposição + Tensão<input type="number" required min={1} max={24} value={oppositionValue} onChange={event=>setOppositionValue(event.target.value)}/></label><button type="submit">Comparar resultados</button>{compareError&&<p role="alert">{compareError}</p>}</form></details>}{!rolling&&result.skillName&&domainSkill&&onDomain&&!result.domainApplied&&!['Compreensão','Superação'].includes(domainSkill.domain)&&<div className="pd-domain-preparation">{portrait ? <details className="pd-domain-info"><summary>Como funciona {domainSkill.domain}?</summary><p>{DOMAIN_HELP[domainSkill.domain]}</p></details> : <p>{DOMAIN_HELP[domainSkill.domain]}</p>}<button type="button" disabled={(result.domainMode&&result.domainMode!==domainSkill.domain)||domainSkill.domainRemaining<domainSkill.domainCost||(domainSkill.domain==='Contenção'&&(result.pendingOpposition||result.margin>=0||result.oppositionTotal>result.oppositionDice.find(d=>d.key==='capacity').sides+(result.oppositionDice.find(d=>d.key==='impulse')?.value||0)))} onClick={onDomain}>Usar {domainSkill.domain} · custo {domainSkill.domainCost} · {domainSkill.domainRemaining}/{domainSkill.domainMax}</button></div>}</div>;
   if(result.injuryDie)return <div className="pd-roll-result pd-roll-minimal pd-injury-die-only">
     <h2 className="pd-roll-screenreader" id="es-roll-modal-title">{result.label}</h2>
     <button type="button" className="pd-roll-close" aria-label="Fechar rolagem" disabled={rolling} onClick={onClose}>×</button>

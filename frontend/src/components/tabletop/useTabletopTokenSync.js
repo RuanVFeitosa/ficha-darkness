@@ -1,5 +1,5 @@
 import {useEffect,useRef} from 'react';
-import {buscarCampanhaPorCodigo} from '../../services/mesaApi';
+import {buscarTokensPorCodigo} from '../../services/mesaApi';
 export default function useTabletopTokenSync(code,enabled,onTokens){
  const callback=useRef(onTokens);callback.current=onTokens;
  useEffect(()=>{
@@ -8,7 +8,14 @@ export default function useTabletopTokenSync(code,enabled,onTokens){
   const refresh=async()=>{
    if(busy || document.visibilityState==='hidden')return;
    busy=true;
-   try{const campaign=await buscarCampanhaPorCodigo(code);if(active && campaign)callback.current(campaign.tokens || []);}catch{}finally{busy=false;}
+   try {
+    const tokens = await buscarTokensPorCodigo(code);
+    if (active && tokens) callback.current(tokens);
+   } catch {
+    // Mantém o último snapshot até a próxima tentativa ou evento Realtime.
+   } finally {
+    busy = false;
+   }
   };
   const timer=setInterval(refresh,4000);
   window.addEventListener('focus',refresh);window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh);

@@ -1,3 +1,5 @@
+import PlayerEntry from '../tabletop/PlayerEntry';
+import { playerTabletopUrl } from '../tabletop/entry';
 import AdaptacaoDarkness from '../components/adaptacao/AdaptacaoDarkness';
 import SheetOptionalSystems from '../components/campanha/SheetOptionalSystems';
 import {SheetSurvival} from '../components/campanha/SurvivalIndicators';
@@ -45,8 +47,6 @@ import { alertarDialogo, confirmarDialogo, selecionarDialogo } from "../componen
 
 import { condicoes } from "../data/criacao/condicoes";
 import { receitasCriacao } from "../data/criacao/receitasCriacao";
-import profile from "../assets/IMG/OAbsoluto.webp";
-import "../assets/IMG/corpo_humano.webp";
 import { descricoesHabilidades } from "../components/habilidades/descricoesHabilidades";
 import "../components/ui/modal/modalDescricao";
 import PersonalizacaoToken from "../components/tokens/PersonalizacaoToken";
@@ -515,6 +515,7 @@ const FichaPersonagem = () => {
   const [adaptacaoAberta, setAdaptacaoAberta] = useState(false);
   const [contarBalas, setContarBalas] = useState(false);
   const [campanhasDaFicha, setCampanhasDaFicha] = useState([]);
+  const [darknessSelected, selectDarknessTabletop] = useState(false);
   const [carregandoCampanhas, setCarregandoCampanhas] = useState(false);
   const [erroCampanhas, setErroCampanhas] = useState("");
   const storageKey = `${STORAGE_KEY}_${fichaId}`;
@@ -1358,7 +1359,7 @@ const FichaPersonagem = () => {
     localStorage.setItem(ULTIMA_FICHA_KEY, fichaId);
     const nomeUrl = normalizarFichaId(personagem?.nome || fichaId);
     const destino = new URLSearchParams({ campanha: campanha.codigo, ficha: nomeUrl, senha: fichaId });
-    window.location.href = `/?${destino.toString()}`;
+    window.location.href = playerTabletopUrl(destino, darknessSelected);
   };
 
   const normalizarIngrediente = (nome) => {
@@ -6390,7 +6391,7 @@ const FichaPersonagem = () => {
                       htmlFor="foto-perfil-input"
                     >
                       <AnimatedTokenImage
-                        animation={personagem.profileTokenAnimation} src={personagem.fotoPerfil || profile}
+                        animation={personagem.profileTokenAnimation} src={personagem.fotoPerfil || "/OAbsoluto.webp"}
                         alt="Perfil"
                         className="profile"
                       />
@@ -6497,6 +6498,7 @@ const FichaPersonagem = () => {
               </button>
             </header>
 
+            <PlayerEntry selected={darknessSelected} onSelect={selectDarknessTabletop} />
             <div className="seletor-mesa-lista">
               {carregandoCampanhas ? (
                 <p>Carregando campanhas...</p>

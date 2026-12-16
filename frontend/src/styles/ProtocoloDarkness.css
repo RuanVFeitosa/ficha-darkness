@@ -5335,3 +5335,41 @@
     transition: none;
   }
 }
+
+.espiral-app.protocolo-app .pd-defense-compact .pd-defense-dice,
+.espiral-app.protocolo-app .pd-defense-compact .pd-defense-dice > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.espiral-app.protocolo-app .pd-defense-dice .espiral-die {
+  width: 17px;
+  min-width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.espiral-app.protocolo-app .pd-defense-dice .espiral-die > span {
+  font: 700 8px/1 monospace;
+}
+.espiral-app.protocolo-app .pd-defense-dice .espiral-die-4 > span {
+  transform: translateY(2px);
+}
+
+.espiral-app.protocolo-app .pd-defense-compact button.pd-defense-dice {
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+.espiral-app.protocolo-app .pd-defense-dice > span {
+  display: inline-flex;
+  gap: 3px;
+}
+.espiral-app.protocolo-app .pd-defense-compact button.pd-defense-dice:is(:hover, :focus-visible):enabled {
+  border-color: var(--es-accent);
+}
+.espiral-app.protocolo-app .pd-defense-compact button.pd-defense-dice:disabled {
+  opacity: .55;
+  cursor: wait;
+}

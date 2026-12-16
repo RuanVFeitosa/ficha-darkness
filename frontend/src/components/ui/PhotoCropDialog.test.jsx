@@ -33,6 +33,14 @@ test('posição e zoom mudam a região exportada; restaurar recupera o centro', 
   expect(draw).toHaveBeenLastCalledWith(image,0,300,600,600,0,0,512,512);
 });
 
+test.each([[2400, 1600], [960, 960]])('retrato grande preserva o recorte de %i px até o limite de exportação', (source, expected) => {
+  const image = { naturalWidth: source, naturalHeight: source };
+  render(<PhotoCropDialog image={image} maxSize={1600} onFinish={jest.fn()} />);
+  expect(screen.getByLabelText('Prévia circular')).not.toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: 'Usar enquadramento' }));
+  expect(draw).toHaveBeenLastCalledWith(image, 0, 0, source, source, 0, 0, expected, expected);
+});
+
 test('cancelar não exporta ou substitui a foto', () => {
   const onFinish = jest.fn();
   render(<PhotoCropDialog image={{naturalWidth:600,naturalHeight:1200}} onFinish={onFinish}/>);

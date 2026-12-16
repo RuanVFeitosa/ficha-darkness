@@ -1,4 +1,6 @@
+import { migrateTraumas } from '../utils/integrityTraumas';
 import { normalizeEspiralDice } from '../utils/espiralDice';
+import { migrateLegacySkills } from '../utils/oppositionSkills';
 import { consolidarOfensivasAdquiridas } from './ofensivasConsolidadas';
 export const ATTRIBUTES = {
   pulso: {
@@ -53,62 +55,69 @@ export const TEMA_PADRAO_ESPIRAL = {
   borda: "#343434",
 };
 export const VERTENTE_HABILIDADES = {
-  Agressiva: {
-    nome: "Pressão ofensiva",
-    niveis: [
-      "Uma vez por rodada, ao fazer um Ataque, adicione +1 dado de Atributo à reserva.",
-      "Quando um ataque beneficiado obtiver Sucesso Excepcional, adicione +1 dado de dano.",
-      "Use este benefício duas vezes por rodada, em ataques diferentes.",
-    ],
+  "Agressiva": {
+    "nome": "Pressão ofensiva",
+    "method": "Impulso e Tensão",
+    "niveis": [
+      "Uma vez por rodada, receba Impulso d4 em um ataque. Se já tiver Impulso, escolha uma fonte.",
+      "Uma vez por rodada, receba Impulso d6 em um ataque. Se já tiver Impulso, escolha uma fonte.",
+      "Uma vez por rodada, receba Impulso d8 em um ataque. Se já tiver Impulso, escolha uma fonte."
+    ]
   },
-  Metódica: {
-    nome: "Método",
-    niveis: [
-      "Uma vez por cena, prepare-se ou analise uma situação específica. A próxima rolagem relacionada recebe +2 dados de Atributo.",
-      "A preparação beneficia as duas próximas rolagens relacionadas.",
-      "Conceda um uso do benefício a um aliado que tenha participado da preparação ou recebido suas instruções.",
-    ],
+  "Metódica": {
+    "nome": "Método",
+    "method": "Categoria",
+    "niveis": [
+      "Uma vez por cena, analise uma situação antes de agir. Na próxima rolagem relacionada, aumente a Capacidade em uma categoria, até d12.",
+      "Uma vez por cena, analise uma situação antes de agir. Na próxima rolagem relacionada, aumente a Capacidade em duas categorias, até d12.",
+      "Uma vez por cena, analise uma situação antes de agir. Na próxima rolagem relacionada, aumente a Capacidade em três categorias, até d12."
+    ]
   },
-  Adaptável: {
-    nome: "Improviso",
-    niveis: [
-      "Uma vez por cena, trate um Recurso de Grau 0 como Grau I em uma rolagem.",
-      "Use este benefício duas vezes por cena, nunca duas vezes na mesma rolagem.",
-      "Ao usar Improviso, trate o Recurso como Grau II naquela rolagem.",
-    ],
+  "Adaptável": {
+    "nome": "Improviso",
+    "method": "Domínio",
+    "niveis": [
+      "Uma vez por cena, em uma perícia sem reserva de Domínio, use Rerrolagem sem custo. Limite de um Domínio por teste.",
+      "Uma vez por cena, em uma perícia sem reserva de Domínio, use Consistência sem custo. Limite de um Domínio por teste.",
+      "Uma vez por cena, em uma perícia sem reserva de Domínio, use Maximização sem custo. Limite de um Domínio por teste."
+    ]
   },
-  Vigilante: {
-    nome: "Prontidão",
-    niveis: [
-      "Receba +1 dado de Atributo na primeira rolagem feita em resposta a um perigo inesperado na cena.",
-      "Receba +1 Defesa contra o primeiro ataque inesperado da cena.",
-      "Ao ativar, escolha um aliado próximo: ele também recebe +1 dado na primeira reação ao mesmo perigo.",
-    ],
+  "Vigilante": {
+    "nome": "Prontidão",
+    "method": "Exceções mecânicas",
+    "niveis": [
+      "Na primeira ameaça inesperada da cena, antes da iniciativa, use a reação para alertar um aliado.",
+      "Na primeira ameaça inesperada da cena, antes da iniciativa, alerte um aliado e use a reação para se mover até cobertura próxima.",
+      "Na primeira ameaça inesperada da cena, antes da iniciativa, você e um aliado alertado podem usar a reação para se mover até cobertura próxima."
+    ]
   },
-  Resiliente: {
-    nome: "Ainda de pé",
-    niveis: [
-      "Uma vez por cena, ignore temporariamente uma penalidade debilitante durante uma ação ou rolagem.",
-      "Ignore penalidades de até -2 dados.",
-      "Use este benefício duas vezes por cena.",
-    ],
+  "Resiliente": {
+    "nome": "Ainda de pé",
+    "method": "Impulso e Tensão",
+    "niveis": [
+      "Uma vez por cena, reduza em uma categoria a Tensão causada por Trauma ou condição debilitante em uma ação. Abaixo de d4, anule a Tensão.",
+      "Uma vez por cena, reduza em duas categorias a Tensão causada por Trauma ou condição debilitante em uma ação. Abaixo de d4, anule a Tensão.",
+      "Uma vez por cena, reduza em três categorias a Tensão causada por Trauma ou condição debilitante em uma ação. Abaixo de d4, anule a Tensão."
+    ]
   },
-  Influente: {
-    nome: "Leitura social",
-    niveis: [
-      "Uma vez por cena, após descobrir algo sobre uma pessoa, receba +2 dados em uma rolagem relacionada a ela.",
-      "Use o benefício em duas rolagens diferentes contra a mesma pessoa na cena.",
-      "Após observar ou conversar o bastante, pergunte ao Mestre qual emoção, interesse ou preocupação é mais evidente na pessoa.",
-    ],
+  "Influente": {
+    "nome": "Leitura social",
+    "method": "Resultados",
+    "niveis": [
+      "Uma vez por cena, após descobrir uma motivação de alguém, converta um Impasse em Sucesso ao apelar a essa motivação em Influência se a Capacidade natural mostrar pelo menos 4.",
+      "Uma vez por cena, após descobrir uma motivação de alguém, converta um Impasse em Sucesso ao apelar a essa motivação em Influência se a Capacidade natural mostrar pelo menos 3.",
+      "Uma vez por cena, após descobrir uma motivação de alguém, converta um Impasse em Sucesso ao apelar a essa motivação em Influência se a Capacidade natural mostrar pelo menos 2."
+    ]
   },
-  Obstinada: {
-    nome: "Recusa",
-    niveis: [
-      "Uma vez por cena, ao Forçar-se, receba 3 Dados de Pressão em vez de 2.",
-      "O primeiro resultado 1 entre os Dados de Pressão de Forçar-se é ignorado, inclusive para determinar uma Crise.",
-      "Uma vez por cena, ao Forçar-se, role 2 Dados de Pressão de uma vez e use ambos na reserva, recebendo as consequências normais.",
-    ],
-  },
+  "Obstinada": {
+    "nome": "Recusa",
+    "method": "Exceções mecânicas",
+    "niveis": [
+      "Uma vez por cena, ao usar Pressão como seu único Impulso, evite o Conflito se a Pressão superar a Capacidade natural por até 1 ponto. Mantenha os valores rolados.",
+      "Uma vez por cena, ao usar Pressão como seu único Impulso, evite o Conflito se a Pressão superar a Capacidade natural por até 2 pontos. Mantenha os valores rolados.",
+      "Uma vez por cena, ao usar Pressão como seu único Impulso, evite o Conflito se a Pressão superar a Capacidade natural por até 3 pontos. Mantenha os valores rolados."
+    ]
+  }
 };
 export const VERTENTES = Object.fromEntries(
   Object.entries(VERTENTE_HABILIDADES).map(([vertente, habilidade]) => [
@@ -176,8 +185,23 @@ export function normalizarFichaEspiral(sheet) {
   const evolution = sheet.evolution?.abilities ? { ...sheet.evolution, abilities: consolidarOfensivasAdquiridas(sheet.evolution.abilities) } : sheet.evolution;
   const normalized = { ...defaults, ...sheet, resources, attributes, ...(evolution ? { evolution } : {}) };
   if(normalized.ruleset === 'protocolo-darkness-v1') {
+    const pressure = sheet.oppositionPressure || {};
+    const legacySides = !pressure.migratedPavor && sheet.pavor?.active ? sheet.pavor.sides : 0;
+    const intensity = pressure.intensity || legacySides;
+    const colors = pressure.colors || sheet.pavor?.colors;
+    normalized.oppositionPressure = {
+      ...pressure,
+      intensity: [4, 6, 8, 10, 12].includes(intensity) ? intensity : 0,
+      migratedPavor: true,
+      ...(colors ? { colors } : {}),
+    };
+    normalized.oppositionSkills = migrateLegacySkills(sheet.resources, sheet.oppositionSkills);
+    normalized.sanityMax=numeric(sheet.sanityMax,10,0,10);
+    normalized.sanity=numeric(sheet.sanity,10,0,normalized.sanityMax);
+    normalized.sanity=Math.min(normalized.sanity,normalized.sanityMax);
     delete normalized.psychology;
     delete normalized.pendingHopeCost;
+    return migrateTraumas(normalized);
   }
   return normalized;
 }

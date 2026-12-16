@@ -1,4 +1,8 @@
+import { AnimatedDetails } from './Disclosure';
 import React, { useEffect, useRef, useState } from 'react';
+import Icon from '@mdi/react';
+import { mdiAmmunition, mdiBriefcase, mdiChevronDown, mdiDiamond, mdiShield, mdiSword } from '@mdi/js';
+import { equipmentIcons } from './equipmentIcons';
 import { normalizeOrdem, ordemId } from '../../services/ordemSheet';
 import './OrdemInventory.css';
 
@@ -36,6 +40,48 @@ function itemMetadata(item) {
     spaces: item.spaces ?? Number(detail.match(/(?:^| · )Espaços (\d+)(?= · |$)/)?.[1] ?? 1),
     quantity: item.quantity ?? 1,
   };
+}
+
+const typeIcons = { arma: mdiSword, municao: mdiAmmunition, protecao: mdiShield, geral: mdiBriefcase, amaldicoado: mdiDiamond };
+const namedIcons = new Map(Object.entries(equipmentIcons).map(([name, path]) => [normalizeOrdem(name), path]));
+
+const itemTextures = {
+  '--item-stamp': 'url("/ordem-texturas/26.png")',
+  '--item-brush': 'url("/ordem-texturas/34.png")',
+};
+
+export function ItemSummary({ item, attack }) {
+  const { category, spaces, quantity } = itemMetadata(item);
+  const legacy = new Map((item.detail ?? '').split(' · ').map(part => {
+    const [label, ...value] = part.split(' ');
+    return [label, value.join(' ')];
+  }));
+  const icon = namedIcons.get(normalizeOrdem(item.catalogKey || item.name)) ?? (attack ? mdiSword : typeIcons[item.type]) ?? mdiBriefcase;
+  const critical = item.type === 'arma'
+    ? `${Number(item.critical) === 20 ? '' : item.critical ?? ''}x${item.multiplier ?? 2}`
+    : legacy.get('Crítico');
+  const stats = [
+    ['Perícia', attack?.skill],
+    ['Dano', attack ? attack.detail : item.damage ? [item.damage, item.secondaryDamage].filter(Boolean).join(' + ') : legacy.get('Dano')],
+    ['Crítico', critical],
+    ['Alcance', item.range ?? legacy.get('Alcance')],
+    ['Defesa', item.defense != null ? `+${item.defense}` : legacy.get('Defesa')],
+    ['Elemento', item.element],
+    ['Tag', item.tag],
+    ['Categoria', attack ? item.category ?? legacy.get('Categoria') : category],
+    ['Espaço', attack ? item.spaces ?? legacy.get('Espaços') : item.spaces == null && legacy.get('Espaços') === 'especiais' ? 'Especiais' : spaces],
+  ];
+  return <summary style={itemTextures}>
+    <span className="os-item-icon" aria-hidden="true">
+      {item.image ? <img src={item.image} alt="" /> : <Icon path={icon} size={1.35} />}
+    </span>
+    <strong>{attack?.name ?? item.name}{!attack && quantity > 1 && ` × ${quantity}`}</strong>
+    <Icon className="os-item-chevron" path={mdiChevronDown} size={.85} aria-hidden="true" />
+    <span className="os-item-stats">
+      {stats.map(([label, value]) => value != null && value !== '' && value !== '—' &&
+        <span key={label}>{label} <b>{value}</b></span>)}
+    </span>
+  </summary>;
 }
 
 function Field({ name, definition, draft, setField }) {
@@ -191,11 +237,9 @@ export default function OrdemInventory({ sheet, onChange, onPrestige, onOpenCata
         onClick={() => setEditor({ type })}>{config.label}</button>)}</div>
     {visible.length === 0 && <p>{inventory.length ? 'Nenhum item corresponde ao filtro.' : 'Seu inventário está vazio.'}</p>}
     {visible.map(item => {
-      const { category, spaces, quantity } = itemMetadata(item);
       const config = types[item.type];
-      return <details className="os-inventory-item" key={item.id}>
-        <summary><strong>{item.name}{quantity > 1 && ` × ${quantity}`}</strong>
-          <span>Categoria {category} · Espaços {spaces}</span></summary>
+      return <AnimatedDetails className="os-inventory-item" key={item.id}>
+        <ItemSummary item={item} />
         <div className="os-inventory-item-content">
           {item.image && <img src={item.image} alt="" />}
           {config && <small>{[config.label, item.tag, item.element].filter(Boolean).join(' · ')}</small>}
@@ -206,7 +250,7 @@ export default function OrdemInventory({ sheet, onChange, onPrestige, onOpenCata
           <footer><button type="button" aria-label={`Remover ${item.name}`} onClick={() => onChange(inventory.filter(entry => entry.id !== item.id))}>Remover</button>
             <button type="button" aria-label={`Editar ${item.name}`} onClick={() => setEditor({ type: config ? item.type : 'geral', item })}>Editar</button></footer>
         </div>
-      </details>;
+      </AnimatedDetails>;
     })}
     {editor && <ItemEditor {...editor} onClose={() => setEditor(null)} onSave={item => {
       onChange(editor.item ? inventory.map(entry => entry.id === item.id ? item : entry) : [...inventory, item]);

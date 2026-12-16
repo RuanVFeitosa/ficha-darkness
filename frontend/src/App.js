@@ -1,3 +1,4 @@
+import { darknessTabletopEnabled } from './tabletop/entry';
 import TabletopSheetGate from './components/tabletop/TabletopSheetGate';
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import PageTransition from "./pages/pageTransition";
@@ -25,6 +26,8 @@ const MasterPlayerAccess = lazy(() => import("./components/mestre/MasterPlayerAc
 const FichaPersonagem = lazy(() => import("./pages/fichaPersonagem"));
 const LojaHelena = lazy(() => import("./pages/lojaHelena"));
 const Mesa = lazy(() => import("./pages/mesa"));
+const DarknessTabletop = process.env.NODE_ENV !== 'production' && lazy(() => import('./tabletop/DarknessTabletop'));
+const UnifiedDemo = process.env.NODE_ENV !== 'production' && lazy(() => import('./tabletop/UnifiedDemo'));
 const Tabletop3D = lazy(() => import("./pages/Tabletop3D"));
 const CriadorMapa3D = lazy(() => import("./pages/CriadorMapa3D"));
 const CriadorCutscene = lazy(() => import("./pages/CriadorCutscene"));
@@ -129,6 +132,8 @@ function App() {
   const estaNaMesa = Boolean(params.get("campanha"));
   const estaNoCriadorMapa3D = params.get("criarMapa3d") === "1";
   const estaNoTabletop3D = params.get("tabletop3d") === "1";
+  const unified = DarknessTabletop && estaNaMesa && darknessTabletopEnabled &&
+    (params.get('tabletop') === 'darkness' || (process.env.NODE_ENV === 'development' && estaNoTabletop3D && params.get('classico') !== '1'));
   const entradaJogador3D = estaNoTabletop3D && params.get('papel') === 'jogador' && estaNaMesa && Boolean(params.get('ficha') || params.get('senha'));
   const estaNoCriadorCutscene = params.get('cutscene') === '1';
   const verificarMestre = estaNoDashboardMestre || perfilViaMestre || estaNoCriadorMapa3D || (estaNoTabletop3D && !entradaJogador3D) || estaNoCriadorCutscene || params.get('papel') === 'mestre';
@@ -190,6 +195,13 @@ function App() {
     temFicha,
   ]);
 
+  if (UnifiedDemo && params.get('demoUnificada') === '1' && !estaNaMesa && !verificarMestre &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) {
+    return <Suspense fallback={<p role="status">Abrindo demonstração local…</p>}>
+      <UnifiedDemo player={params.get('visao') === 'jogador'} />
+    </Suspense>;
+  }
+
   const conviteCampanha = params.get('conviteCampanha');
   const campanhaJogador = params.get('campanhaJogador');
   if (conviteCampanha || campanhaJogador) {
@@ -210,7 +222,7 @@ function App() {
 
   if (estaNaFichaOrdem) {
     const origem = params.get('jogadorOrigem');
-    const backHref = origem ? `/?jogador=${encodeURIComponent(origem)}` : undefined;
+    const backHref = origem ? `/?jogador=${encodeURIComponent(origem)}&sistema=ordem` : undefined;
     return <Suspense fallback={<p role="status">Abrindo Ordem Paranormal…</p>}>
       {estaCriando ? <CriarOrdem key={origem} backHref={backHref} jogadorOrigem={origem} /> : <FichaOrdem key={origem} backHref={backHref} jogadorOrigem={origem} />}
     </Suspense>;
@@ -233,6 +245,10 @@ function App() {
           : estaNoCadastroMestre ? <CadastroMestre onNavigate={navegarComTransicao} />
           : estaNoCriadorCutscene ? <CriadorCutscene key={params.get('campanha')+':'+params.get('cena')}/> : params.has("jogador") ? (<PaginaJogador key={params.get("jogador")} codigo={params.get("jogador")} abrirCampanhas={params.get("aba") === "campanhas"} mestreId={perfilViaMestre ? usuarioMestre?.id : undefined} onNavigate={navegarComTransicao} />) : estaNoCriadorMapa3D && mestreAutorizado ? (
           <CriadorMapa3D />
+        ) : unified ? (
+          <TabletopSheetGate key={search} id={params.get('ficha') || 'principal'} enabled={sistemaEspiral && params.get('papel') !== 'mestre'} missing={<FichaEspiral tabletopAccessError={MISSING_ESPIRAL_TOKEN}/>}>
+            {sheet => <DarknessTabletop params={params} allow3D={tabletop3DAutorizado || (params.get('papel') === 'jogador' && Boolean(params.get('senha') || params.get('ficha')))} initialPlayerSheet={sheet}/>}
+          </TabletopSheetGate>
         ) : params.get("tabletop3d") === "1" ? (
           <TabletopSheetGate key={params.get("ficha") || "principal"} id={params.get("ficha") || "principal"} enabled={sistemaEspiral && params.get("papel") !== "mestre"} missing={<FichaEspiral tabletopAccessError={MISSING_ESPIRAL_TOKEN}/>} >{sheet => <Tabletop3D initialPlayerSheet={sheet}/>}</TabletopSheetGate>
         ) : estaNaMesa ? (

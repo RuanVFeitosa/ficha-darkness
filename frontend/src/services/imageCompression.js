@@ -1,8 +1,7 @@
 import { ajustarEnquadramento } from '../components/ui/PhotoCropDialog';
 
-const MAX_PROFILE_IMAGE_SIZE = 512;
-const PROFILE_IMAGE_QUALITY = 0.72;
-const MAX_PROFILE_IMAGE_BYTES = 120 * 1024;
+const avatar = { maxSize: 512, quality: 0.72, minQuality: 0.42, targetBytes: 120 * 1024 };
+const largePortrait = { maxSize: 1600, quality: 0.92, minQuality: 0.76, targetBytes: 640 * 1024 };
 
 const loadImage = (src) =>
   new Promise((resolve, reject) => {
@@ -40,17 +39,18 @@ const getDataUrlBytes = (dataUrl) => {
   return Math.ceil((base64.length * 3) / 4);
 };
 
-export const compressProfileImage = async (file) => {
+export const compressProfileImage = async (file, { fullHeight = false } = {}) => {
   if (!file?.type?.startsWith("image/")) {
     throw new Error("Escolha um arquivo de imagem valido.");
   }
 
-  const originalDataUrl = await ajustarEnquadramento(file);
+  const settings = fullHeight ? largePortrait : avatar;
+  const originalDataUrl = await ajustarEnquadramento(file, settings.maxSize);
   if (!originalDataUrl) return null;
   const image = await loadImage(originalDataUrl);
   const ratio = Math.min(
     1,
-    MAX_PROFILE_IMAGE_SIZE / Math.max(image.naturalWidth, image.naturalHeight),
+    settings.maxSize / Math.max(image.naturalWidth, image.naturalHeight),
   );
   const width = Math.max(1, Math.round(image.naturalWidth * ratio));
   const height = Math.max(1, Math.round(image.naturalHeight * ratio));
@@ -69,11 +69,11 @@ export const compressProfileImage = async (file) => {
   }
   context.drawImage(image, 0, 0, width, height);
 
-  let quality = PROFILE_IMAGE_QUALITY;
+  let quality = settings.quality;
   let dataUrl = await canvasToDataUrl(canvas, outputType, quality);
 
-  while (getDataUrlBytes(dataUrl) > MAX_PROFILE_IMAGE_BYTES && quality > 0.42) {
-    quality -= 0.08;
+  while (getDataUrlBytes(dataUrl) > settings.targetBytes && quality > settings.minQuality) {
+    quality = Math.max(settings.minQuality, quality - 0.08);
     dataUrl = await canvasToDataUrl(canvas, outputType, quality);
   }
 

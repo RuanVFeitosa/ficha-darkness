@@ -4,7 +4,7 @@ import { masterSections } from '../constants/masterSections';
 import DarknessEquipment from "../components/mestre/DarknessEquipment";
 import DarknessRulebook from "../components/mestre/DarknessRulebook";
 import MasterAccounts from "../components/mestre/MasterAccounts";
-import { searchMasterSheets } from "../utils/darknessMaster";
+import MasterRoster, { usePinnedSheets } from '../components/mestre/MasterRoster';
 import SystemAbilitiesCatalog from '../components/habilidades/SystemAbilitiesCatalog';
 import RecriacaoRequests from '../components/jogador/RecriacaoRequests';
 import {createSkillTreeSync} from '../utils/skillTreeSync';
@@ -17,19 +17,16 @@ import AbsolutoMedo from '../components/absoluto/AbsolutoMedo';
 import AbsolutoAtivosResumo from '../components/absoluto/AbsolutoAtivosResumo';
 import AbilityEditDiff from '../components/habilidades/AbilityEditDiff';
 import {decidirEdicaoHabilidade} from '../utils/abilityEdits';
-import { espiralDie } from '../utils/espiralDice';
-import AbsolutoAgentCard from '../components/absoluto/AbsolutoAgentCard';
+import DarknessSheetViewer from '../components/mestre/DarknessSheetViewer';
 
 import AbilityDocument from '../components/habilidades/AbilityDocument';
 import TokenAnimationStudio from '../components/tokens/TokenAnimationStudio';
 import DarknessEncounters from '../components/espiral/DarknessEncounters';
 import EspiralDashboardCatalog from '../components/espiral/EspiralDashboardCatalog';
 import { grantEspiralCatalogEntry } from '../utils/espiralCatalogGrant';
-import { EspiralAgentCard } from "../components/espiral/EspiralDashboard";
 import "../styles/EspiralDashboard.css";
 import React, {
   lazy,
-  memo,
   Suspense,
   useCallback,
   useEffect,
@@ -40,7 +37,7 @@ import React, {
 import { createPortal } from "react-dom";
 import { confirmarDialogo, solicitarDialogo } from "../components/ui/DialogoGlobal";
 import Icon from "@mdi/react";
-import { mdiArrowLeft, mdiDeleteOutline, mdiRefresh, mdiPencil, mdiPistol, mdiSword, mdiKnifeMilitary, mdiAxe, mdiBowArrow, mdiHammer, mdiBaseballBat, mdiTargetVariant } from "@mdi/js";
+import { mdiArrowLeft, mdiDeleteOutline, mdiPencil, mdiPistol, mdiSword, mdiKnifeMilitary, mdiAxe, mdiBowArrow, mdiHammer, mdiBaseballBat, mdiTargetVariant } from "@mdi/js";
 import "../styles/DashboardMestre.css";
 import "../styles/DashboardMestreEspiral.css";
 import '../styles/AbsolutoDashboard.css';
@@ -82,7 +79,7 @@ import {
   calcularGanhoRecursosNivel,
   obterCustosNivel,
 } from "../data/evolucaoPersonagem";
-import { ATTRIBUTES, integrityMax } from "../data/espiral";
+
 
 const OrdemRulebook = lazy(() => import('../components/mestre/OrdemRulebook'));
 const STORAGE_KEY = "fichaRPG_personagem";
@@ -397,9 +394,6 @@ const numeroRomanoDashboard = (numero) => {
   return resultado;
 };
 
-const porcentagemRecurso = (atual = 0, max = 0) =>
-  max > 0 ? `${Math.min(100, Math.max(0, (atual / max) * 100))}%` : "0%";
-
 const CampoNumeroEditavel = ({ valor, onConfirmar, ...props }) => {
   const [rascunho, setRascunho] = useState(String(valor ?? ""));
 
@@ -433,102 +427,6 @@ const ResourceDots = ({ atual = 0, max = 0, tipo }) => {
       {Array.from({ length: total }, (_, index) => (
         <i key={index} className={index < preenchidos ? "ativo" : ""} />
       ))}
-    </div>
-  );
-};
-
-const DashboardFichaCard = memo(({ ficha, tipo = "jogador", onAbrir }) => {
-  const personagemCard = ficha.personagem || ficha;
-  const fichaEspiral = isFichaEspiral(personagemCard);
-  const membros = personagemCard.membros || {};
-  const imagem =
-    personagemCard.profileImage ||
-    personagemCard.fotoPerfil ||
-    "https://placehold.co/600x800?text=Sem+Foto";
-  const atributosResumo = fichaEspiral
-    ? Object.entries(personagemCard.attributes || {}).map(([atributo, valor]) => {
-        const estagio = Math.max(1, Math.min(5, Number(valor || 1)));
-        return [
-          ATTRIBUTES[atributo]?.name || atributo,
-          [4, 6, 8, 10, 12][estagio - 1],
-          ATTRIBUTES[atributo]?.stages?.[estagio - 1] || "",
-        ];
-      })
-    : Object.entries(personagemCard.atributos || {});
-  const integridadeMaxima = fichaEspiral
-    ? integrityMax(personagemCard.attributes?.pulso, personagemCard.integrityTable)
-    : 0;
-  const sanidadeAtual = fichaEspiral
-    ? Number(personagemCard.sanity || 0)
-    : Number(personagemCard.sanidade?.atual || 0);
-  const sanidadeMaxima = fichaEspiral ? 10 : Number(personagemCard.sanidade?.max || 0);
-  const esperancaAtual = fichaEspiral
-    ? Number(personagemCard.hope || 0)
-    : Number(personagemCard.esperanca?.atual || 0);
-  const esperancaMaxima = fichaEspiral ? 10 : Number(personagemCard.esperanca?.max || 0);
-
-  if (fichaEspiral) return <EspiralAgentCard ficha={ficha} attributes={atributosResumo} integrityMaximum={integridadeMaxima} onOpen={onAbrir} />;
-
-  return <AbsolutoAgentCard ficha={ficha} tipo={tipo} onAbrir={onAbrir}/>;
-});
-
-const ModalFichaEspiral = ({ ficha, onClose, onSalvar }) => {
-  const sheet = ficha?.personagem || ficha;
-  const [novoItem, setNovoItem] = useState("");
-  const [novaHabilidade, setNovaHabilidade] = useState("");
-  const [evolucaoDelta, setEvolucaoDelta] = useState(1);
-  const maxIntegrity = integrityMax(sheet.attributes?.pulso, sheet.integrityTable);
-  const atributos = Object.entries(sheet.attributes || {});
-  const recursos = Object.entries(sheet.resources || {}).filter(([, grau]) => Number(grau) > 0);
-  const inventario = String(sheet.inventory || "").split("\n").map((item) => item.trim()).filter(Boolean);
-  const habilidades = String(sheet.abilities || "").split("\n").map((item) => item.trim()).filter(Boolean);
-  const alterarLista = (campo, lista) => onSalvar({ [campo]: lista.join("\n") });
-  const alterarPontosEvolucao = () => {
-    const delta = parseInt(evolucaoDelta, 10) || 0;
-    const atuais = Math.max(0, Number(sheet.evolution?.points) || 0);
-    const proximo = Math.max(0, atuais + delta);
-    if (!delta || proximo === atuais) return;
-    onSalvar({ evolution: { ...(sheet.evolution || {}), points: proximo } });
-  };
-
-  return (
-    <div className="mestre-modal-overlay espiral-leitura-overlay" onClick={onClose}>
-      <section className="mestre-modal-ficha espiral-leitura" onClick={(event) => event.stopPropagation()}>
-        <header className="espiral-leitura-cabecalho">
-          <div>
-            <span>Arquivo Darkness // agente</span>
-            <h2>{sheet.name || "Sem nome"}</h2>
-            <p>{[sheet.pronoun, sheet.occupation, sheet.vertente].filter(Boolean).join(" · ") || "Sem identificação"}</p>
-          </div>
-          <div className="espiral-leitura-acoes">
-            <button type="button" className="espiral-abrir-ficha" onClick={() => { const id = ficha.espiralId || ficha.fichaId?.replace(/^espiral[:_]/, '') || sheet.espiralId; if (id) window.open(`/?sistema=espiral&ficha=${encodeURIComponent(id)}`, "_blank", "noopener,noreferrer"); }}>Abrir ficha completa</button>
-            <button type="button" className="mestre-modal-fechar" onClick={onClose} aria-label="Fechar ficha">×</button>
-          </div>
-        </header>
-
-        <div className="espiral-leitura-corpo">
-          <img className="espiral-leitura-retrato" src={sheet.profileImage || "https://placehold.co/300x300?text=Sem+Foto"} alt={`Retrato de ${sheet.name || "agente"}`} />
-          <section className="espiral-leitura-atributos">
-            <span>ATRIBUTOS</span>
-            {atributos.map(([id, nivel]) => {
-              const estagio = Math.max(1, Math.min(5, Number(nivel || 1)));
-              return <div key={id}><b>{ATTRIBUTES[id]?.name || id}</b><small>{ATTRIBUTES[id]?.stages?.[estagio - 1]}</small><strong>{espiralDie([4, 6, 8, 10, 12][estagio - 1])}</strong></div>;
-            })}
-          </section>
-          <section className="espiral-leitura-status">
-            <span>STATUS ATUAL</span>
-            <div><label>INTEGRIDADE</label><i className="integrity"><i style={{ width: porcentagemRecurso(sheet.integrity, maxIntegrity) }} /></i><b>{sheet.integrity || 0} / {maxIntegrity}</b></div>
-            <div><label>SANIDADE</label><i className="points sanity" style={{ "--points": Math.max(0, Math.min(10, Number(sheet.sanity || 0))) }} /><b>{sheet.sanity || 0} / 10</b></div>
-            <div><label>ESPERANÇA</label><i className="points hope" style={{ "--points": Math.max(0, Math.min(10, Number(sheet.hope || 0))) }} /><b>{sheet.hope || 0} / 10</b></div>
-          </section>
-        </div>
-        <section className="espiral-leitura-recursos"><span>RECURSOS</span>{recursos.length ? recursos.map(([nome, grau]) => <div key={nome}><b>{nome}</b><small>GRAU {Number(grau) + 1}</small></div>) : <p>Nenhum recurso treinado.</p>}</section>
-        <section className="espiral-leitura-edicao">
-          <div className="espiral-edicao-bloco espiral-evolucao-mestre"><span>PONTOS DE EVOLUÇÃO <em>{Math.max(0, Number(sheet.evolution?.points) || 0)}</em></span><p>Concedidos pelo Mestre para a Transformação.</p><div className="espiral-evolucao-controles"><NumberInput type="number" value={evolucaoDelta} onChange={(event) => setEvolucaoDelta(event.target.value)} step="1" aria-label="Quantidade de pontos de evolução" /><button type="button" onClick={alterarPontosEvolucao}>{Number(evolucaoDelta) >= 0 ? "Conceder" : "Remover"}</button></div></div>
-          <div className="espiral-edicao-bloco"><span>INVENTÁRIO <em>{inventario.length}</em></span><div className="espiral-edicao-lista">{inventario.length ? inventario.map((item, index) => <div key={`${item}-${index}`}><b>{item}</b><button type="button" aria-label={`Remover ${item}`} onClick={() => alterarLista("inventory", inventario.filter((_, itemIndex) => itemIndex !== index))}>×</button></div>) : <small>Nenhum item no inventário.</small>}</div><form onSubmit={(event) => { event.preventDefault(); if (novoItem.trim()) { alterarLista("inventory", [...inventario, novoItem.trim()]); setNovoItem(""); } }}><input value={novoItem} onChange={(event) => setNovoItem(event.target.value)} placeholder="Adicionar item" /><button type="submit">Dar item</button></form></div>
-          <div className="espiral-edicao-bloco"><span>HABILIDADES <em>{habilidades.length}</em></span><div className="espiral-edicao-lista">{habilidades.length ? habilidades.map((item, index) => <div key={`${item}-${index}`}><b>{item}</b><button type="button" aria-label={`Remover ${item}`} onClick={() => alterarLista("abilities", habilidades.filter((_, itemIndex) => itemIndex !== index))}>×</button></div>) : <small>Nenhuma habilidade registrada.</small>}</div><form onSubmit={(event) => { event.preventDefault(); if (novaHabilidade.trim()) { alterarLista("abilities", [...habilidades, novaHabilidade.trim()]); setNovaHabilidade(""); } }}><input value={novaHabilidade} onChange={(event) => setNovaHabilidade(event.target.value)} placeholder="Adicionar habilidade" /><button type="submit">Dar habilidade</button></form></div>
-        </section>
-      </section>
     </div>
   );
 };
@@ -592,7 +490,6 @@ const DashboardMestre = ({ usuarioMestre, onSair, abaIntegrada, onNavegar } = {}
   const [catalogo, setCatalogo] = useState(DEFAULT_CATALOGO_LOJA);
   const [itemLojaSelecionadoId, setItemLojaSelecionadoId] = useState("");
   const [balasEntrega,setBalasEntrega] = useState({});
-  const [menuHamburguerAberto, setMenuHamburguerAberto] = useState(false);
   const [receitasCriacaoDashboard, setReceitasCriacaoDashboard] =
     useState(RECEITAS_PADRAO);
   const [receitaEditor] = useState({
@@ -614,12 +511,12 @@ const DashboardMestre = ({ usuarioMestre, onSair, abaIntegrada, onNavegar } = {}
   useState("perfil");
   const [abaLocal, setAbaLocal] = useState(() => {
     const requestedTab = new URLSearchParams(window.location.search).get("aba");
-    return ["animacoes", "campanha", "regras", "ordem", "master"].includes(requestedTab) ? requestedTab : "fichas";
+    return (requestedTab === "master" || masterSections.some(section => section.id === requestedTab)) ? requestedTab : "inicio";
   });
   const integrado = Boolean(onNavegar);
   const aba = integrado ? abaIntegrada : abaLocal;
   const setAba = integrado ? onNavegar : setAbaLocal;
-  const [buscaEspiral, setBuscaEspiral] = useState("");
+  const pins = usePinnedSheets(usuarioMestre);
   const [mensagem, setMensagem] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [abaLojaEditor, setAbaLojaEditor] = useState("armas-fogo");
@@ -681,8 +578,6 @@ const DashboardMestre = ({ usuarioMestre, onSair, abaIntegrada, onNavegar } = {}
   const [pastasNpcs, setPastasNpcs] = useState([]);
   const [pastaNpcsAtiva, setPastaNpcsAtiva] = useState("todas");
 
-  const [rolagensMestre, setRolagensMestre] = useState([]);
-  const [painelRolagensAberto, setPainelRolagensAberto] = useState(true);
   const [evolucaoDelta, setEvolucaoDelta] = useState(1);
 
   const [popup, setPopup] = useState(null);
@@ -842,9 +737,7 @@ const DashboardMestre = ({ usuarioMestre, onSair, abaIntegrada, onNavegar } = {}
     [fichas],
   );
 
-  const fichasDaSubAba = fichasJogadores;
   const fichasModernas = useMemo(() => fichasJogadores.filter(ficha => isFichaEspiral(ficha.personagem || ficha)), [fichasJogadores]);
-  const fichasExibidas = useMemo(() => searchMasterSheets(fichasJogadores, buscaEspiral), [fichasJogadores, buscaEspiral]);
 
   const abrirPopup = ({
     tipo = "info",
@@ -1350,39 +1243,6 @@ const DashboardMestre = ({ usuarioMestre, onSair, abaIntegrada, onNavegar } = {}
     };
   }, [fichaSelecionada, editandoDashboard]);
 
-  useEffect(() => {
-    const chave = "darkness_rolagens_mestre";
-
-    try {
-      setRolagensMestre(JSON.parse(localStorage.getItem(chave)) || []);
-    } catch {
-      setRolagensMestre([]);
-    }
-
-    const aoReceberRolagem = (event) => {
-      setRolagensMestre((prev) => [event.detail, ...prev].slice(0, 3));
-    };
-
-    const aoAtualizarStorage = (event) => {
-      if (event.key !== "darkness_rolagens_mestre") return;
-
-      try {
-        setRolagensMestre(JSON.parse(event.newValue) || []);
-      } catch {
-        setRolagensMestre([]);
-      }
-    };
-
-    window.addEventListener("storage", aoAtualizarStorage);
-
-    window.addEventListener("darkness:nova-rolagem", aoReceberRolagem);
-    window.addEventListener("storage", aoAtualizarStorage);
-
-    return () => {
-      window.removeEventListener("darkness:nova-rolagem", aoReceberRolagem);
-      window.removeEventListener("storage", aoAtualizarStorage);
-    };
-  }, []);
 
   useEffect(() => {
     let cancelado = false;
@@ -3128,18 +2988,25 @@ const DashboardMestre = ({ usuarioMestre, onSair, abaIntegrada, onNavegar } = {}
     const id = ficha?.espiralId;
     if (!id) return;
     const chave = `espiral:sheet:v1:${id}`;
-    const atualizada = { ...(ficha.personagem || ficha), ...alteracoes };
+    const recente = fichas.find(item => item.fichaId === ficha.fichaId)?.personagem;
+    const atualizada = { ...(recente || ficha.personagem || ficha), ...alteracoes };
     try {
-      await salvarFichaEspiral(ficha.espiralId, atualizada);
-      localStorage.setItem(chave, JSON.stringify(atualizada));
-      const proxima = { ...ficha, personagem: atualizada };
+      const salva = await salvarFichaEspiral(id, atualizada);
+      if (!salva) return false;
+      const proxima = { ...ficha, personagem: salva };
       setFichaEspiralAberta(proxima);
       setFichas((atuais) => atuais.map((item) => item.fichaId === ficha.fichaId ? proxima : item));
-      setMensagem("Ficha Darkness atualizada e compartilhada.");
+      try {
+        localStorage.setItem(chave, JSON.stringify(salva));
+        setMensagem("Ficha Darkness atualizada e compartilhada.");
+      } catch {
+        setMensagem("Ficha salva no servidor. Não foi possível atualizar a cópia local.");
+      }
+      return true;
     } catch (error) {
       setMensagem("Não foi possível salvar a ficha Darkness.");
     }
-  }, []);
+  }, [fichas]);
 
   const salvarAnimacaoTokenDaFicha = async (ficha,patch) => {
     if(isFichaEspiral(ficha.personagem)) {
@@ -3315,129 +3182,29 @@ const DashboardMestre = ({ usuarioMestre, onSair, abaIntegrada, onNavegar } = {}
   const Painel = integrado ? 'div' : 'main';
   return (
     <Painel className={`mestre-page darkness-master${integrado ? ' mestre-integrado' : ''}`} data-aba={aba}>
-      <DarknessMasterHeader integrado={integrado} sistemas={Boolean(usuarioMestre)} agents={fichasJogadores.length} pending={habilidadesPendentes.length + recriacoesPendentes} loading={carregando} onRefresh={carregarTudo} onNavigate={setAba} onMenu={() => setMenuHamburguerAberto(!menuHamburguerAberto)} />
-      {menuHamburguerAberto && (
-        <div className="mestre-hamburguer-menu">
-          <button
-            className="mestre-refresh"
-            onClick={carregarTudo}
-            disabled={carregando}
-          >
-            <Icon path={mdiRefresh} size={0.9} />
-            {carregando ? "Carregando" : "Atualizar"}
-          </button>
-          <button
-            className="mestre-hamburguer-item"
-            onClick={() => {
-              localStorage.removeItem(RECEITAS_STORAGE_KEY);
-              setReceitasCriacaoDashboard(
-                normalizarReceitasPadrao(RECEITAS_PADRAO),
-              );
-              setMensagem("Receitas padrão restauradas.");
-              setMenuHamburguerAberto(false);
-            }}
-          >
-            🔄 Restaurar Receitas Padrão
-          </button>
-          <button
-            className="mestre-hamburguer-item"
-            onClick={() => {
-              // Exemplo: recarregar dados
-              carregarTudo();
-              setMenuHamburguerAberto(false);
-            }}
-          >
-            🔄 Recarregar Dados
-          </button>
-        </div>
-      )}
-
-      {mensagem && <p className="mestre-mensagem">{mensagem}</p>}
-
-      {!integrado && <nav className="mestre-tabs" aria-label="Áreas do arquivo do mestre">
-        {masterSections.slice(7).filter(({ id }) => id !== 'ordem' || !usuarioMestre).map(({ id, label }) => <button key={id} className={aba === id ? 'ativa' : ''} onClick={() => setAba(id)}>{label}</button>)}
-        {usuarioMestre?.papel === 'proprietario' && <button className={aba === 'master' ? 'ativa' : ''} aria-current={aba === 'master' ? 'page' : undefined} onClick={() => setAba('master')}>Dashboard Master</button>}
-        {onSair && <button onClick={onSair}>Sair da conta</button>}
-        <button
-          className={aba === "campanha" ? "ativa" : ""}
-          onClick={() => setAba("campanha")}
-        >
-          Campanhas
-        </button>
-        <button
-          className={aba === "fichas" ? "ativa" : ""}
-          onClick={() => setAba("fichas")}
-        >
-          Personagens
-        </button>
-        <button
-          className={aba === "inimigos" ? "ativa" : ""}
-          onClick={() => setAba("inimigos")}
-        >
-          Encontros
-        </button>
-        <button
-          className={aba === "loja" ? "ativa" : ""}
-          onClick={() => setAba("loja")}
-        >
-          Acervo
-        </button>
-        <button
-          className={aba === "habilidades" ? "ativa" : ""}
-          onClick={() => setAba("habilidades")}
-        >
-          Habilidades
-        </button>
-        <button
-          className={aba === "analises" ? "ativa" : ""}
-          onClick={() => setAba("analises")}
-        >
-          Solicitações{" "}
-          {habilidadesPendentes.length+recriacoesPendentes
-            ? `(${habilidadesPendentes.length+recriacoesPendentes})`
-            : ""}
-        </button>
-        { <button
-          className={aba === "marcas" ? "ativa" : ""}
-          onClick={() => setAba("marcas")}
-        >
-          Marcas
-        </button>}
-      </nav>}
-
-      {false && <section className="mestre-dashboard-full"></section>}
-      <div className="mestre-layout-com-rolagens">
+      <DarknessMasterHeader
+        integrado={integrado}
+        usuario={usuarioMestre}
+        areas={masterSections.filter(({ id }) => id !== 'ordem' || !usuarioMestre)}
+        area={aba}
+        agents={fichasJogadores.length}
+        preview={<MasterRoster preview sheets={fichasJogadores} pins={pins} loading={carregando}
+          showAll={() => setAba('fichas')} open={ficha => { setAba('fichas'); abrirCardFicha(ficha); }} />}
+        pending={habilidadesPendentes.length + recriacoesPendentes}
+        loading={carregando}
+        onRefresh={carregarTudo}
+        onNavigate={setAba}
+        onSair={onSair}
+      >
+        {mensagem && <p className="mestre-mensagem" role="status">{mensagem}</p>}
         <div className="mestre-conteudo-principal">
           {aba === "campanha" && <CampanhaDashboard />}{aba === "animacoes" && <TokenAnimationStudio fichas={fichasJogadores} onSaveSheetAnimation={salvarAnimacaoTokenDaFicha} />}
           {aba === "fichas" && (
-            <section className="mestre-dashboard-full">
-              { <div className="ed-section-heading"><div><span className="ed-eyebrow">01 / ARQUIVO DE PERSONAGENS</span><h2>Quem faz parte da história.</h2><p>Abra um dossiê para consultar recursos, conceder evolução e acompanhar as marcas.</p></div><a href="/?criar=1&sistema=darkness">Novo personagem <span>↗</span></a></div>}
-              { <div className="ed-agents-toolbar"><span>{fichasExibidas.length} {fichasExibidas.length === 1 ? "personagem" : "personagens"}<small> / {fichasDaSubAba.length} no arquivo</small></span><label><span className="ed-search-symbol" aria-hidden="true">⌕</span><input type="search" aria-label="Buscar personagens Darkness" placeholder="Nome, jogador, classe ou ocupação" value={buscaEspiral} onChange={event => setBuscaEspiral(event.target.value)} /></label></div>}
-              <div className="mestre-subtabs-fichas" role="status">
-                Arquivo Darkness
-                <small>{fichasDaSubAba.length} ficha(s)</small>
-              </div>
-
-              <div className="mestre-dashboard-cards ad-agent-card-grid">
-                  {fichasExibidas.length > 0 ? (
-                    fichasExibidas.map((ficha) => (
-                      <DashboardFichaCard
-                        key={ficha.fichaId || ficha.id}
-                        ficha={ficha}
-                        tipo="jogador"
-                        onAbrir={abrirCardFicha}
-                      />
-                    ))
-                  ) : (
-                    <div className="mestre-vazio">
-                      <strong>{buscaEspiral ? "Nenhum personagem encontrado." : "Seu arquivo começa aqui."}</strong><p>{buscaEspiral ? "Busque por nome, jogador, classe ou ocupação." : "Crie um personagem Darkness para começar sua história."}</p>{buscaEspiral ? <button type="button" onClick={() => setBuscaEspiral("")}>Limpar busca</button> : <a href="/?criar=1&sistema=darkness">Criar personagem ↗</a>}
-
-                    </div>
-                  )}
-                </div>
+            <section className="dw-archive">
+              <MasterRoster sheets={fichasJogadores} pins={pins} loading={carregando} open={abrirCardFicha} />
 
               {fichaEspiralAberta && (
-                <ModalFichaEspiral
+                <DarknessSheetViewer
                   key={fichaEspiralAberta.fichaId || fichaEspiralAberta.espiralId}
                   ficha={fichaEspiralAberta}
                   onClose={() => setFichaEspiralAberta(null)}
@@ -4286,89 +4053,7 @@ const DashboardMestre = ({ usuarioMestre, onSair, abaIntegrada, onNavegar } = {}
           )}
         </div>
 
-        <aside className="mestre-rolagens-lateral">
-          <section className="painel-rolagens-mestre">
-            <div className="painel-rolagens-topo">
-              <div>
-                <span>Canal de escuta // tempo real</span>
-                <h3>Rolagens de campo</h3>
-              </div>
-
-              <div className="painel-rolagens-acoes">
-                <button
-                  type="button"
-                  onClick={() => setPainelRolagensAberto((prev) => !prev)}
-                >
-                  {painelRolagensAberto ? "Ocultar" : "Mostrar"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    localStorage.removeItem("darkness_rolagens_mestre");
-                    setRolagensMestre([]);
-                  }}
-                >
-                  Limpar
-                </button>
-              </div>
-            </div>
-
-            {painelRolagensAberto && (
-              <div className="lista-rolagens-mestre">
-                {rolagensMestre.length > 0 ? (
-                  rolagensMestre.map((rolagem) => (
-                    <article className="rolagem-mestre-card" key={rolagem.id}>
-                      <header>
-                        <strong>{rolagem.jogador}</strong>
-                      </header>
-
-                      <h4>{rolagem.titulo}</h4>
-                      <p>{rolagem.modo}</p>
-
-                      <div className="rolagem-mestre-formula">
-                        {rolagem.formula}
-                      </div>
-
-                      <div className="rolagem-mestre-dados">
-                        {(
-                          rolagem.dadosDetalhados ||
-                          (rolagem.dados || []).map((valor) => ({
-                            valor,
-                            faces: rolagem.faces,
-                          }))
-                        ).map((dado, index) => (
-                          <span key={index}>
-                            {espiralDie(dado.faces)}: {dado.valor}
-                          </span>
-                        ))}
-                      </div>
-
-                      {rolagem.finais > 0 && (
-                        <small>
-                          Finais: {rolagem.finais} | Bônus: +
-                          {rolagem.bonusFinais || 0}
-                        </small>
-                      )}
-
-                      <footer>
-                        <span>
-                          {rolagem.tipo === "dano" ? "Dano" : "Resultado"}
-                        </span>
-                        <strong>{rolagem.total}</strong>
-                      </footer>
-                    </article>
-                  ))
-                ) : (
-                  <div className="rolagem-mestre-vazio">
-                    Nenhuma rolagem recebida ainda.
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
-        </aside>
-      </div>
+      </DarknessMasterHeader>
 
       {popup &&
         createPortal(

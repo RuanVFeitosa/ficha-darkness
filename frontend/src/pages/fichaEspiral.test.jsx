@@ -660,9 +660,7 @@ test("Protocolo conta êxitos e limita a reserva completa a seis dados", async (
     screen.getByRole("region", { name: "Defesa" }).closest(".es-hero-vitals"),
   ).not.toBeNull();
   expect(screen.queryByRole("heading", { name: "Preparar teste" })).toBeNull();
-  expect(
-    screen.getByRole("img", { name: "Monitor cardíaco — Estável" }),
-  ).toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: /Monitor cardíaco/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Rolar Investigação" }));
   const preparation = screen.getByRole("dialog");
   expect(
@@ -985,67 +983,38 @@ test("embedded defenses appear once above the tabs and remain visible across sec
   expect(screen.getByRole("region", { name: "Defesa" })).toBeVisible();
 });
 
-test("cura da ficha reduz lesão e a remove quando o impacto restante zera", () => {
-  const sheet = freshProtocolSheet();
-  sheet.integrity = 20;
-  sheet.injuries = [
-    {
-      id: "a",
-      region: "Torso",
-      impact: 8,
-      severity: "Grave",
-      criticalRegion: true,
-    },
-  ];
-  localStorage.setItem("espiral:sheet:v1:principal", JSON.stringify(sheet));
-  render(<FichaEspiral />);
-  fireEvent.click(screen.getByRole("button", { name: /Corpo & marcas/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Cura", exact: true }));
-  fireEvent.change(screen.getByLabelText("Pontos de cura"), {
-    target: { value: "3" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Aplicar cura" }));
-  let saved = JSON.parse(localStorage.getItem("espiral:sheet:v1:principal"));
-  expect(saved.integrity).toBe(23);
-  expect(saved.injuries[0]).toMatchObject({
-    severity: "Moderada",
-    remainingImpact: 5,
-  });
-  fireEvent.change(screen.getByLabelText("Pontos de cura"), {
-    target: { value: "5" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Aplicar cura" }));
-  saved = JSON.parse(localStorage.getItem("espiral:sheet:v1:principal"));
-  expect(saved.integrity).toBe(28);
-  expect(saved.injuries).toHaveLength(0);
-});
+test("ajusta a Integridade unificada e marca Traumas separadamente no mapa", () => {
+  const sheet = { ...freshProtocolSheet(), integrity: 20, traumas: {Torso:4}, protections: [{id:'brace',name:'Braçadeira',region:'Braço direito',value:2}] };
+  localStorage.setItem('espiral:sheet:v1:principal', JSON.stringify(sheet));
+  render(<FichaEspiral/>);
+  const quick = within(screen.getByRole('region', {name:'Resumo de Corpo e marcas'}));
+  fireEvent.click(quick.getByRole('button', {name:'Abrir mapa corporal'}));
+  const dialog = within(screen.getByRole('dialog', {name:'Corpo e marcas'}));
+  expect(dialog.queryByLabelText('Dano recebido')).toBeNull();
+  const armor = within(dialog.getByRole('group', {name:'Redução de dano em Braço direito: 2'}));
+  expect(armor.getAllByRole('button')).toHaveLength(2);
+  fireEvent.click(armor.getByRole('button', {name:'Braço direito · Proteção 1'}));
+  expect(dialog.getByRole('group', {name:'Redução de dano em Braço direito: 1'})).toBeInTheDocument();
+  expect(armor.getByRole('button', {name:'Braço direito · Proteção 1'})).toHaveAttribute('aria-pressed', 'true');
+  expect(dialog.getByRole('group', {name:'Braço direito · 0 de 5 Traumas'})).toBeInTheDocument();
+  expect(dialog.queryByRole('group', {name:/Redução de dano em Braço esquerdo/})).toBeNull();
+  fireEvent.click(dialog.getByRole('button', {name:'+1 Integridade'}));
+  const fifth = dialog.getByRole('button', {name:'Torso · Trauma 5'});
+  fireEvent.click(fifth);
+  const saved = () => JSON.parse(localStorage.getItem('espiral:sheet:v1:principal'));
+  expect(saved()).toMatchObject({integrity:21,traumas:{Torso:5}});
+  expect(screen.getByRole('button', {name:/Rolar sobrevivência/})).toBeInTheDocument();
+  fireEvent.click(fifth);
+  expect(saved()).toMatchObject({integrity:21,traumas:{Torso:4}});
+  expect(screen.queryByRole('button', {name:/Rolar sobrevivência/})).toBeNull();
+  const integrity = dialog.getByLabelText('Integridade atual');
+  fireEvent.change(integrity, {target:{value:'15'}});
+  fireEvent.blur(integrity);
+  expect(saved().integrity).toBe(15);
+  fireEvent.click(dialog.getByRole('button', {name:'+10 Integridade'}));
+  fireEvent.click(dialog.getByRole('button', {name:'−5 Integridade'}));
+  expect(saved().integrity).toBe(20);
 
-test("resumo na visão geral abre cura sem trocar de aba e atualiza os ferimentos", () => {
-  const sheet = freshProtocolSheet();
-  sheet.integrity = 20;
-  sheet.injuries = [
-    { id: "a", region: "Torso", impact: 5, severity: "Moderada" },
-  ];
-  localStorage.setItem("espiral:sheet:v1:principal", JSON.stringify(sheet));
-  render(<FichaEspiral />);
-  const overview = screen.getByRole("button", { name: /Visão geral/ });
-  const quick = screen.getByRole("region", {
-    name: "Resumo de Corpo e marcas",
-  });
-  expect(within(quick).getByText("Torso")).toBeInTheDocument();
-  fireEvent.click(within(quick).getByRole("button", { name: "Cura" }));
-  const dialog = screen.getByRole("dialog", { name: "Corpo e marcas" });
-  expect(overview).toHaveAttribute("aria-current", "page");
-  fireEvent.change(within(dialog).getByLabelText("Pontos de cura"), {
-    target: { value: "5" },
-  });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Aplicar cura" }));
-  fireEvent.click(within(dialog).getByRole("button", { name: "Fechar ×" }));
-  expect(screen.queryByRole("dialog", { name: "Corpo e marcas" })).toBeNull();
-  expect(within(quick).getByText("Sem ferimentos")).toBeInTheDocument();
-  expect(
-    JSON.parse(localStorage.getItem("espiral:sheet:v1:principal")).integrity,
-  ).toBe(25);
 });
 
 test("rolagem da ficha incorporada abre o resultado normalmente na ficha", () => {
@@ -1058,6 +1027,23 @@ test("rolagem da ficha incorporada abre o resultado normalmente na ficha", () =>
   expect(
     screen.getByRole("dialog", { name: /Pulso.*somente atributo/ }),
   ).toBeInTheDocument();
+});
+
+test("reabre o retrato com os ajustes da bandeira e do símbolo de Pressão", () => {
+  const sheet = freshProtocolSheet();
+  sheet.themePreset = "pride-trans";
+  sheet.oppositionPressure = { ...sheet.oppositionPressure, intensity: 10 };
+  localStorage.setItem("espiral:sheet:v1:principal", JSON.stringify(sheet));
+  const view = render(<FichaEspiral />);
+  fireEvent.click(screen.getByRole("button", { name: /Personalização/ }));
+  fireEvent.change(screen.getByLabelText("Vertical · Bandeira"), { target: { value: "-10" } });
+  fireEvent.change(screen.getByLabelText("Tamanho · Símbolo"), { target: { value: "125" } });
+  view.unmount();
+  const { container } = render(<FichaEspiral />);
+  const art = container.querySelector(".es-hero-art");
+  expect(art.querySelector('.pd-pavor-transition[data-active="true"]')).toBeInTheDocument();
+  expect(art.style.getPropertyValue("--pd-symbol-scale")).toBe("1.25");
+  expect(art.style.getPropertyValue("--pd-backdrop-y")).toBe("-10%");
 });
 
 test("temas prontos persistem cores, trocam o símbolo e restauram Darkness", () => {
@@ -1235,4 +1221,222 @@ test('entra no tabletop 3D na mesma aba sem recarregar o site',async()=>{
   expect(transition).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('dialog',{name:'Entrar no tabletop'})).not.toBeInTheDocument();
  }finally{window.removeEventListener('popstate',transition);window.history.replaceState({},'',before);}
+});
+
+test('troca de perícia no retrato e fecha a preparação com Escape',()=>{
+ localStorage.setItem('espiral:sheet:v1:principal',JSON.stringify(freshProtocolSheet()));
+ render(<FichaEspiral/>);
+ fireEvent.click(screen.getByRole('button',{name:'Combate'}));
+ const prep=screen.getByRole('region',{name:'Combate'});
+ expect(prep).toHaveFocus();
+ fireEvent.click(screen.getByRole('button',{name:'Selecionar Razão'}));
+ expect(screen.getByRole('button',{name:'Selecionar Razão'})).toHaveAttribute('aria-pressed','true');
+ expect(prep).toHaveTextContent('Razão');
+ expect(prep.querySelector('.pd-roll-attributes')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Investigação'}));
+ expect(screen.queryByRole('region',{name:'Combate'})).toBeNull();
+ fireEvent.keyDown(screen.getByRole('region',{name:'Investigação'}),{key:'Escape'});
+ expect(screen.queryByRole('button',{name:'Rolar meus dados'})).toBeNull();
+});
+
+ test('sistema de Oposição prepara e compara os dados no retrato',async()=>{
+ localStorage.setItem('espiral:sheet:v1:principal',JSON.stringify(freshProtocolSheet()));
+ render(<FichaEspiral/>);
+ fireEvent.click(screen.getByRole('button',{name:'Rolar somente Pulso'}));
+ const prep=screen.getByRole('region',{name:'Pulso'});
+ expect(prep.closest('.es-hero-art')).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Selecionar Pulso'})).toHaveAttribute('aria-pressed','true');
+ expect(screen.queryByRole('dialog')).toBeNull();
+ fireEvent.change(screen.getByLabelText('Fonte do Impulso'),{target:{value:'circumstance'}});
+ fireEvent.change(screen.getByLabelText('Dado de Impulso'),{target:{value:'8'}});
+ jest.spyOn(Math,'random').mockReturnValue(0);
+ fireEvent.click(screen.getByRole('button',{name:'Rolar meus dados'}));
+ Math.random.mockRestore();
+ expect(screen.getByRole('region',{name:'Pulso'}).closest('.es-hero-art')).toBeInTheDocument();
+ await waitFor(()=>expect(within(screen.getByRole('region',{name:'Pulso'})).getByRole('status')).toHaveTextContent('Sua soma'),{timeout:3000});
+ fireEvent.click(screen.getByText('Comparar oposição'));
+ fireEvent.change(screen.getByLabelText('Soma da Oposição + Tensão'),{target:{value:'1'}});
+ fireEvent.click(screen.getByText('Comparar resultados'));
+ expect(within(screen.getByRole('region',{name:'Pulso'})).getByRole('status')).toHaveTextContent('2 × 1');
+ });
+
+test('Domínio posterior consome sua reserva uma vez e recalcula a Oposição',async()=>{
+ const sheet={...freshProtocolSheet(),oppositionSkills:{Investigação:{domain:'Maximização',domainMax:2,domainRemaining:2,domainCost:1,impulseMax:2,impulseRemaining:2,impulseSides:8}}};
+ localStorage.setItem('espiral:sheet:v1:principal',JSON.stringify(sheet));render(<FichaEspiral/>);
+ fireEvent.click(screen.getByRole('button',{name:'Investigação',exact:true}));
+ const spy=jest.spyOn(Math,'random').mockReturnValue(0);fireEvent.click(screen.getByRole('button',{name:'Rolar meus dados'}));spy.mockRestore();
+ await waitFor(()=>expect(within(screen.getByRole('region',{name:'Investigação'})).getByRole('status')).toHaveTextContent('Sua soma'),{timeout:3000});
+ fireEvent.click(screen.getByRole('button',{name:/Usar Maximização/}));
+ fireEvent.click(screen.getByText('Comparar oposição'));
+ fireEvent.change(screen.getByLabelText('Soma da Oposição + Tensão'),{target:{value:'1'}});
+ fireEvent.click(screen.getByText('Comparar resultados'));
+ expect(within(screen.getByRole('region',{name:'Investigação'})).getByRole('status')).toHaveTextContent('Sucesso');
+ expect(screen.queryByRole('button',{name:/Usar Maximização/})).not.toBeInTheDocument();
+ await waitFor(()=>expect(JSON.parse(localStorage.getItem('espiral:sheet:v1:principal')).oppositionSkills.Investigação).toMatchObject({domainRemaining:0,impulseRemaining:2}));
+});
+
+test.each([['Esquiva', 2], ['Defesa Natural', 1]])('%s rola Sentido diretamente na ficha', (label, count) => {
+  const sheet = freshProtocolSheet();
+  sheet.attributes.sentido = 4;
+  localStorage.setItem('espiral:sheet:v1:principal', JSON.stringify(sheet));
+  render(<FichaEspiral/>);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Rolar ' + label + ' com Sentido' }));
+
+  const result = within(screen.getByRole('region', { name: label }));
+  expect(result.getAllByRole('img', { name: 'd10: rolando' })).toHaveLength(count);
+  expect(result.queryByRole('button', { name: 'Rolar meus dados' })).not.toBeInTheDocument();
+});
+
+test("um clique adiciona a condição com ícone à região escolhida", () => {
+  localStorage.setItem('espiral:sheet:v1:principal', JSON.stringify(freshProtocolSheet()));
+  render(<FichaEspiral/>);
+  fireEvent.click(screen.getByRole('button', {name:/Corpo & marcas/}));
+  fireEvent.click(screen.getByRole('button', {name:'Cabeça',exact:true}));
+  const picker = within(screen.getByRole('group', {name:'Condição para Cabeça'}));
+  const condition = picker.getByRole('button', {name:'Concussão'});
+  fireEvent.click(condition);
+  expect(condition).toBeDisabled();
+  const active = screen.getByRole('list', {name:'Condições ativas'});
+  expect(active).toHaveTextContent('Concussão');
+  expect(active).toHaveTextContent('Cabeça');
+  expect(active.querySelector('svg path').getAttribute('d')).toBe(condition.querySelector('svg path').getAttribute('d'));
+  fireEvent.click(within(active).getByRole('button', {name:'Remover Concussão em Cabeça'}));
+  expect(condition).toBeEnabled();
+});
+
+test("Protocolo alterna o retrato da ficha sem substituir as imagens", () => {
+  const sheet = freshProtocolSheet();
+  sheet.name = "Aurora";
+  sheet.profileImage = "perfil.png";
+  sheet.tabletopTokenImage = "corpo.png";
+  localStorage.setItem("espiral:sheet:v1:principal", JSON.stringify(sheet));
+  render(<FichaEspiral />);
+  expect(screen.getByAltText("Retrato de Aurora")).toHaveAttribute("src", "perfil.png");
+  fireEvent.click(screen.getByRole("button", {name: /Editar identidade/}));
+  const select = screen.getByLabelText("Retrato na ficha");
+  fireEvent.change(select, {target: {value: "body"}});
+  expect(screen.getByAltText("Retrato de Aurora")).toHaveAttribute("src", "corpo.png");
+  fireEvent.change(select, {target: {value: "profile"}});
+  expect(screen.getByAltText("Retrato de Aurora")).toHaveAttribute("src", "perfil.png");
+});
+
+test("ajusta o enquadramento do retrato de perfil no desktop", () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = query => ({ matches: query === "(min-width: 1101px)" });
+  try {
+    const sheet = { ...freshProtocolSheet(), profileImage: "perfil.png" };
+    localStorage.setItem("espiral:sheet:v1:principal", JSON.stringify(sheet));
+    const { container } = render(<FichaEspiral />);
+    fireEvent.click(screen.getByRole("button", { name: /Editar identidade/ }));
+    fireEvent.change(screen.getByLabelText("Posição horizontal da foto"), { target: { value: "35" } });
+    fireEvent.change(screen.getByLabelText(/Zoom da foto/), { target: { value: "130" } });
+    const shell = container.querySelector(".es-profile-photo-shell");
+    expect(shell.style.getPropertyValue("--portrait-focus")).toBe("65%");
+    expect(shell.style.getPropertyValue("--portrait-inset")).toBe("-15%");
+  } finally {
+    window.matchMedia = matchMedia;
+  }
+});
+
+test("Protocolo exibe o monitor de Integridade apenas em Corpo & marcas", () => {
+  localStorage.setItem("espiral:sheet:v1:principal", JSON.stringify(freshProtocolSheet()));
+  render(<FichaEspiral />);
+  expect(screen.queryByRole("img", { name: /Monitor cardíaco/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /Corpo & marcas/ }));
+  expect(screen.getByRole("img", { name: /Monitor cardíaco/ })).toBeVisible();
+  expect(screen.getByLabelText("Integridade atual")).toBeEnabled();
+});
+
+test("o arsenal recolhido mostra só a seleção e preserva os itens ao reabrir", () => {
+  const sheet = freshProtocolSheet();
+  sheet.weapons = [{ id: "a", name: "Primeira" }, { id: "b", name: "Segunda" }];
+  sheet.protections = [{ id: "c", name: "Colete" }];
+  localStorage.setItem("espiral:sheet:v1:principal", JSON.stringify(sheet));
+  render(<FichaEspiral />);
+  const kit = within(screen.getByLabelText("Arsenal do personagem"));
+  const toggle = kit.getByRole("button", { name: "Arsenal" });
+  fireEvent.click(kit.getByRole("button", { name: /Ver arma Primeira/ }));
+  fireEvent.click(kit.getByRole("button", { name: /Ver proteção Colete/ }));
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(kit.getByText("Primeira")).toBeVisible();
+  expect(kit.getByText("Colete")).toBeVisible();
+  expect(kit.queryByText("Segunda")).toBeNull();
+  fireEvent.click(toggle);
+  expect(kit.getByRole("button", { name: /Ver arma Primeira/ })).toHaveAttribute("aria-pressed", "true");
+  expect(kit.getByRole("button", { name: /Ver arma Segunda/ })).toBeVisible();
+});
+
+test("dossiê usa o limite atual de Sanidade e abre a edição pelo cabeçalho", () => {
+  const sheet = { ...freshProtocolSheet(), sanity: 6, sanityMax: 8, hope: 7 };
+  localStorage.setItem("espiral:sheet:v1:principal", JSON.stringify(sheet));
+  const { container } = render(<FichaEspiral />);
+  expect(screen.getByText("6/8")).toBeVisible();
+  expect(screen.getByText("7/10")).toBeVisible();
+  expect(container.querySelector(".es-hero-art button")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Editar identidade" }));
+  expect(screen.getByRole("button", { name: "Adicionar foto de perfil" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Preparar oposição" }).closest(".es-section-title")).toHaveTextContent("Perícias");
+});
+
+test("aguarda a ficha Darkness sem gravar nem adaptar uma ficha provisória", async () => {
+  const id = "darkness-reaberta";
+  const key = "espiral:sheet:v1:" + id;
+  localStorage.setItem("espiral:pending:" + id, "1");
+  let finish;
+  buscarPersonagem.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  const updated = jest.fn();
+  render(<FichaEspiral sheetId={id} onSheetChange={updated} />);
+  expect(screen.getByText("Carregando ficha…")).toBeVisible();
+  expect(screen.queryByText("Adaptar ficha para Darkness")).toBeNull();
+  expect(localStorage.getItem(key)).toBeNull();
+  expect(updated).not.toHaveBeenCalled();
+  const remote = {
+    ...freshProtocolSheet(), name: "Investigadora",
+    resources: { Medicina: 3, Investigação: 2 },
+    oppositionSkills: { Medicina: { domainMax: 3, domainRemaining: 1, impulseMax: 3, impulseRemaining: 0 } },
+    inventory: "Caderno", inventoryItems: [{ id: "item", name: "Lanterna", quantity: 2 }],
+    weapons: [{ id: "a", name: "Primeira" }], protections: [{ id: "p", name: "Colete" }],
+  };
+  await act(async () => { finish(remote); });
+  expect(screen.getByRole("group", { name: "Domínio de Medicina: 1/3" })).toBeVisible();
+  expect(screen.getByRole("group", { name: "Domínio de Investigação: 2/2" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /Inventário/ }));
+  const inventory = within(screen.getByLabelText("Itens do inventário"));
+  for (const name of ["Caderno", "Lanterna", "Primeira", "Colete"]) {
+    expect(inventory.getByText(name)).toBeVisible();
+  }
+  expect(JSON.parse(localStorage.getItem(key)).oppositionSkills.Medicina.impulseRemaining).toBe(0);
+  expect(localStorage.getItem("espiral:pending:" + id)).toBeNull();
+});
+
+test("uma falha ao carregar o Darkness permite tentar novamente sem criar uma cópia vazia", async () => {
+  buscarPersonagem.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({
+    ...freshProtocolSheet(), name: "Ficha recuperada", inventory: "Caderno",
+  });
+  render(<FichaEspiral sheetId="darkness-retry" />);
+  const retry = await screen.findByRole("button", { name: "Tentar novamente" });
+  expect(localStorage.getItem("espiral:sheet:v1:darkness-retry")).toBeNull();
+  fireEvent.click(retry);
+  expect(await screen.findByText("Ficha recuperada")).toBeVisible();
+  expect(JSON.parse(localStorage.getItem("espiral:sheet:v1:darkness-retry")).inventory).toBe("Caderno");
+});
+
+test('Darkness Tabletop abre campanha 2D vinculada com o ID remoto do jogador', async () => {
+  localStorage.setItem('espiral:sheet:v1:principal', JSON.stringify({ ...freshProtocolSheet(), tabletopTokenImage: '/body.png' }));
+  listarCampanhasDaFicha.mockImplementation(async id => id === 'espiral_principal'
+    ? [{ id: 'c2', codigo: 'PLANO2', nome: 'Arquivo 2D', tabletop_tipo: '2d' }] : []);
+  const before = window.location.href;
+  try {
+    render(<FichaEspiral />);
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar no tabletop' }));
+    fireEvent.click(await screen.findByLabelText('Darkness Tabletop'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Arquivo 2D' }));
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get('tabletop')).toBe('darkness');
+    expect(params.has('tabletop3d')).toBe(false);
+    expect(params.get('vinculo')).toBe('espiral_principal');
+    expect(params.get('papel')).toBe('jogador');
+  } finally { window.history.replaceState({}, '', before); }
 });

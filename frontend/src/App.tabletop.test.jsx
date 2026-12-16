@@ -171,6 +171,10 @@ test('o novo mestre troca de sistema sem receber as campanhas ou rolagens do pro
    expect(screen.getByRole('link', { name: 'Meus personagens' })).toHaveAttribute('href', '/?mestre=1&personagens=1');
    expect(darkness).toHaveAttribute('aria-pressed', 'true');
    expect(await screen.findByText(`Campanhas de ${id} em absoluto`)).toBeInTheDocument();
+   fireEvent.click(screen.getByRole('button', { name: 'Visão geral' }));
+   expect(screen.getByRole('heading', { name: 'Prepare sua sessão' })).toBeInTheDocument();
+   fireEvent.click(screen.getByRole('button', { name: 'Abrir campanhas' }));
+   expect(await screen.findByText(`Campanhas de ${id} em absoluto`)).toBeInTheDocument();
    expect(screen.queryByText('Rolagens de campo')).not.toBeInTheDocument();
    expect(screen.queryByRole('button', { name: 'ESPIRAL' })).not.toBeInTheDocument();
    fireEvent.click(screen.getByRole('button', { name: 'Personagens' }));

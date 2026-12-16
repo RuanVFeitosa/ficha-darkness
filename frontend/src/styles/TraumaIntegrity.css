@@ -1,0 +1,222 @@
+.pd-trauma-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+
+}
+.pd-trauma-panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--es-line, #36322a);
+  background: var(--es-surface, #10100e);
+}
+.pd-trauma-panel h3, .pd-trauma-panel h4 { margin: 0 0 14px; font: 20px Georgia, serif; }
+.pd-trauma-panel .pd-heartbeat + h3 { margin-top: 20px; }
+.pd-trauma-panel p, .pd-trauma-panel small, .pd-trauma-panel details { font-size: 12px; color: var(--es-muted, #b5ac9c); }
+.pd-trauma-panel label { display: grid; gap: 6px; font-size: 12px; }
+.pd-trauma-panel input, .pd-trauma-panel select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px;
+  background: var(--es-bg, #090909);
+  border: 1px solid var(--es-line, #434037);
+  color: var(--es-text, #eee);
+}
+.pd-trauma-panel form { display: grid; gap: 10px; }
+.pd-trauma-panel button {
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--es-line, #444);
+  padding: 8px;
+  cursor: pointer;
+}
+.pd-trauma-panel button[aria-pressed=true] { border-color: #b49a71; background: #9e79431c; }
+.pd-trauma-panel button:disabled { opacity: .45; cursor: default; }
+.pd-trauma-panel button:focus-visible { outline: 2px solid #b49a71; }
+.pd-trauma-active { list-style: none; padding: 0; margin: 0; }
+.pd-trauma-active li { border-top: 1px solid var(--es-line, #444); padding: 10px 0; }
+.pd-trauma-active small { display: block; margin-top: 5px; }
+.pd-trauma-panel details { margin-top: 16px; }
+.pd-trauma-center { container-type: inline-size; }
+.pd-trauma-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1fr);
+  grid-template-rows: repeat(4, minmax(76px, auto));
+  gap: 12px;
+  max-width: 560px;
+  margin: auto;
+}
+.pd-trauma-map > svg {
+  grid-column: 2;
+  grid-row: 1 / 5;
+  align-self: center;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+  transform: scale(1.32);
+}
+.pd-trauma-map path {
+  fill: #262626;
+  stroke: #72716c;
+  stroke-width: 1.1;
+  cursor: pointer;
+}
+.pd-trauma-map path[data-state="Ferida"] { fill: #564333; stroke: #b89468; }
+.pd-trauma-map path[data-state="Comprometida"] { fill: #734336; stroke: #c9886c; }
+.pd-trauma-map path[data-state="Incapacitada"] { fill: #78342a; stroke: #ec8c7c; }
+.pd-trauma-map path[data-selected=true] { stroke: #e4c38e; stroke-width: 2.5; }
+.pd-trauma-panel div.pd-trauma-region {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--es-line, #36322a);
+  border-radius: 4px;
+  text-align: left;
+  font-size: 11px;
+}
+.pd-trauma-region[data-state="Incapacitada"] .pd-trauma-part-name { color: #f19585; }
+.pd-trauma-map :is(.region-0, .region-1, .region-3, .region-5) { grid-column: 3; }
+.pd-trauma-map :is(.region-2, .region-4) { grid-column: 1; }
+.pd-trauma-map .region-0 { grid-row: 1; }
+.pd-trauma-map :is(.region-1, .region-2) { grid-row: 2; }
+.pd-trauma-map .region-3 { grid-row: 3; }
+.pd-trauma-map :is(.region-4, .region-5) { grid-row: 4; }
+@container (max-width: 380px) {
+  .pd-trauma-map {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+  .pd-trauma-map > svg {
+    grid-area: 1 / 1 / 2 / -1;
+    width: auto;
+    height: 195px;
+    justify-self: center;
+    transform: none;
+  }
+  .pd-trauma-map div.pd-trauma-region {
+    grid-area: auto;
+  }
+}
+.pd-trauma-marks { display: flex; gap: 3px; }
+
+.pd-trauma-shell { container-type: inline-size; }
+@container (min-width: 760px) {
+  .pd-trauma-layout { grid-template-columns: minmax(155px, 1fr) minmax(300px, 2fr) minmax(170px, 1fr); }
+}
+.pd-body-panel:has(.pd-trauma-layout) { width: min(1120px, 100%); }
+
+.pd-trauma-integrity-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 18px;
+}
+.pd-trauma-panel .pd-trauma-part-name { text-align: left; font-size: 11px; padding: 3px; border: 1px solid transparent; }
+.pd-trauma-panel .pd-trauma-marks button {
+  width: clamp(12px, 18%, 20px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #777269;
+  border-radius: 3px;
+}
+.pd-trauma-panel .pd-trauma-marks button[aria-pressed=true] { background: #ac5548; border-color: #e28a79; }
+.pd-trauma-panel .pd-trauma-marks button:hover { border-color: #e4c38e; }
+
+.pd-condition-region {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--es-muted, #b5ac9c);
+  font-size: 11px;
+}
+.pd-condition-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.pd-trauma-panel .pd-condition-grid button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 67px;
+  padding: 8px 3px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pd-condition-grid button svg {
+  width: 21px;
+  height: 21px;
+  color: #cc8a7e;
+}
+.pd-trauma-panel .pd-condition-grid button:hover { border-color: #b49a71; }
+.pd-condition-grid button[aria-pressed=true] svg { color: #edbd8d; }
+
+.pd-condition-active-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pd-condition-active-heading svg { flex: 0 0 21px; height: 21px; color: #cc8a7e; }
+.pd-condition-note { margin-top: 12px; }
+
+.pd-trauma-mark-row { display: flex; align-items: center; gap: 4px; }
+.pd-trauma-mark-row .pd-trauma-marks { flex: 0 1 112px; min-width: 0; }
+.pd-trauma-protection {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 20px;
+  min-height: 19px;
+  padding: 0 3px;
+  border: 1px solid #638692;
+  border-radius: 3px;
+  color: #a8d2de;
+  background: #25434c44;
+  font: 10px/1 monospace;
+}
+.pd-trauma-protection svg { width: 11px; height: 11px; }
+
+.pd-trauma-mark-row { flex-wrap: wrap; gap: 3px; }
+.pd-trauma-armor { display: flex; flex-wrap: wrap; gap: 3px; }
+.pd-trauma-mark-row .pd-trauma-marks { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; }
+.pd-trauma-panel .pd-trauma-mark-row button {
+  box-sizing: border-box;
+  width: clamp(12px, 1.4vw, 17px);
+  min-width: 0;
+  height: clamp(12px, 1.4vw, 17px);
+  min-height: 0;
+  padding: 0;
+}
+.pd-trauma-panel .pd-trauma-mark-row .pd-trauma-protection {
+  position: relative;
+  border-color: #638692;
+  color: #a8d2de;
+  background: #25434c44;
+}
+.pd-trauma-panel .pd-trauma-mark-row .pd-trauma-protection[aria-pressed=true] {
+  color: #d08b80;
+  border-color: #a4665d;
+  background: #572e2966;
+}
+.pd-trauma-protection[aria-pressed=true]::after {
+  content: '';
+  position: absolute;
+  inset: 50% 1px auto;
+  border-top: 1px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.pd-trauma-integrity-controls { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.pd-trauma-integrity-controls button { min-width: 0; padding: 7px 2px; font-size: 11px; }
+.pd-trauma-integrity-controls button:nth-child(-n+3) { color: #e5a096; }
+.pd-trauma-integrity-controls button:nth-child(n+4) { color: #a3d5b9; }

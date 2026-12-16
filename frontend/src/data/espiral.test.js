@@ -1,4 +1,4 @@
-import { creationWarnings, freshSheet, integrityMax, resolveRoll } from './espiral';
+import { creationWarnings, freshSheet, integrityMax, normalizarFichaEspiral, resolveRoll } from './espiral';
 
 test('usa a tabela de criação escolhida, do d4 ao d12', () => {
   expect([1, 2, 3, 4, 5].map(stage => integrityMax(stage, 'creation'))).toEqual([30, 35, 40, 45, 50]);
@@ -28,4 +28,25 @@ test('pressão pode vencer a reserva e causar ruptura independentemente do suces
 
 test('domínio não converte falha em sucesso', () => {
   expect(resolveRoll([4, 4], [], 4, 6)).toMatchObject({ mastery: true, outcome: 'Falha' });
+});
+
+test('migra graus antigos do Darkness e preserva reservas configuradas ou gastas', () => {
+  const current = { domain: 'Espelhamento', domainMax: 4, domainRemaining: 0 };
+  const sheet = {
+    ...freshSheet(),
+    ruleset: 'protocolo-darkness-v1',
+    resources: { Armas: 2, Pontaria: 4, Subterfúgio: 3, Tecnologia: 2, Dissimulação: 1, Investigação: 4 },
+    oppositionSkills: { Investigação: current, Medicina: { domainMax: 0 } },
+  };
+  const normalized = normalizarFichaEspiral(sheet);
+  expect(normalized.oppositionSkills).toMatchObject({
+    Combate: { domainMax: 4, domainRemaining: 4, impulseMax: 4, impulseRemaining: 4, impulseSides: 4 },
+    Furtividade: { domainMax: 3, impulseMax: 3 },
+    Técnica: { domainMax: 2, impulseMax: 2 },
+    Manipulação: { domainMax: 1, impulseMax: 1 },
+  });
+  expect(normalized.oppositionSkills.Investigação).toBe(current);
+  normalized.oppositionSkills.Combate.impulseRemaining = 0;
+  expect(normalizarFichaEspiral(normalized).oppositionSkills.Combate.impulseRemaining).toBe(0);
+  expect(normalizarFichaEspiral({ ...sheet, ruleset: undefined, oppositionSkills: undefined }).oppositionSkills).toBeUndefined();
 });

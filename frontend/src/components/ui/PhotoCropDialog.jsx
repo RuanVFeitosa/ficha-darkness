@@ -3,10 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { photoCropRect } from '../../utils/photoCrop';
 import '../../styles/PhotoCropDialog.css';
 
-export function PhotoCropDialog({ image, onFinish }) {
+export function PhotoCropDialog({ image, onFinish, maxSize = 512 }) {
   const dialog = useRef(null), preview = useRef(null), drag = useRef(null);
   const [zoom, setZoom] = useState(1), [x, setX] = useState(.5), [y, setY] = useState(.5);
-  const [circle, setCircle] = useState(true), [error, setError] = useState('');
+  const [circle, setCircle] = useState(maxSize === 512), [error, setError] = useState('');
   const width = image.naturalWidth || image.width, height = image.naturalHeight || image.height;
   useEffect(() => {
     const element = dialog.current;
@@ -23,9 +23,12 @@ export function PhotoCropDialog({ image, onFinish }) {
   function apply() {
     try {
       const output = document.createElement('canvas');
-      output.width = output.height = 512;
       const rect = photoCropRect(width, height, zoom, x, y);
-      output.getContext('2d').drawImage(image, rect.x, rect.y, rect.size, rect.size, 0, 0, 512, 512);
+      const size = maxSize === 512 ? 512 : Math.max(1, Math.min(maxSize, Math.round(rect.size)));
+      output.width = output.height = size;
+      const context = output.getContext('2d');
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(image, rect.x, rect.y, rect.size, rect.size, 0, 0, size, size);
       // The preview mask is not baked in: the same photo works in round and rectangular portraits.
       onFinish(output.toDataURL('image/png'));
     } catch { setError('Não foi possível aplicar o enquadramento. Tente outra imagem.'); }
@@ -57,7 +60,7 @@ export function PhotoCropDialog({ image, onFinish }) {
 }
 
 // Shared async entry point for all portrait upload flows, independent of their page layout.
-export async function ajustarEnquadramento(file) {
+export async function ajustarEnquadramento(file, maxSize) {
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
@@ -72,7 +75,7 @@ export async function ajustarEnquadramento(file) {
       document.body.appendChild(host);
       const root = createRoot(host);
       let finished = false;
-      root.render(<PhotoCropDialog image={image} onFinish={result => {
+      root.render(<PhotoCropDialog image={image} maxSize={maxSize} onFinish={result => {
         if (finished) return;
         finished = true;
         // Unmount outside the React event handler.

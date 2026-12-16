@@ -10,11 +10,14 @@ const run = (command, args, options = {}) =>
   });
 
 const runNpmStart = () => {
+  const options = process.argv.includes("--desktop")
+    ? { env: { ...process.env, BROWSER: "none" } }
+    : {};
   if (isWindows) {
-    return run("cmd.exe", ["/d", "/s", "/c", "npm run frontend"]);
+    return run("cmd.exe", ["/d", "/s", "/c", "npm run frontend"], options);
   }
 
-  return run("npm", ["run", "frontend"]);
+  return run("npm", ["run", "frontend"], options);
 };
 
 const processes = [

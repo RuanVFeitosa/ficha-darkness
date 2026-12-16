@@ -1,9 +1,13 @@
+import OrdemScenes from '../components/tabletop/OrdemScenes';
 import ShieldInitiativeStrip from '../components/tabletop/ShieldInitiativeStrip';
-import { OrdemPlayerDock, OrdemPlayerSheet, OrdemShield } from '../components/tabletop/OrdemTabletop';
+import { OrdemHeader, OrdemMasterDock, OrdemStandby, OrdemPlayerDock, OrdemPlayerSheet, OrdemShield } from '../components/tabletop/OrdemTabletop';
 import InlineInitiative from '../components/tabletop/InlineInitiative';
 import ParticipantDossiers from '../components/tabletop/ParticipantDossiers';
 import { nextCombatTurn } from '../utils/combatTurn';
 import CombatTurnControls from '../components/tabletop/CombatTurnControls';
+import useCampaignState from '../tabletop/useCampaignState';
+import { gridStyle } from '../tabletop/core/imageGrid';
+import SessionBridge from '../tabletop/SessionBridge';
 import { initiativeOrder } from '../utils/initiativeOrder';
 import PlayerInitiativeBar from '../components/tabletop/PlayerInitiativeBar';
 import SurvivalIndicators from '../components/campanha/SurvivalIndicators';
@@ -311,7 +315,7 @@ const corInterfaceDaImagem = (url) =>
     imagem.src = url;
   });
 
-const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tabletopMapId = "", documentsOnly = false, shieldTool = "", podeUsar3D = false }) => {
+const Mesa = ({ session, embedded = false, requestedTool = "", requestVersion = 0, tabletopMapId = "", documentsOnly = false, shieldTool = "", podeUsar3D = false }) => {
   const turnBusyRef = useRef(false);
   const [turnBusy, setTurnBusy] = useState(false);
   const [mechanicsOpen, setMechanicsOpen] = useState(false);
@@ -331,9 +335,9 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
   const telaMobileInicial =
     typeof window !== "undefined" &&
     window.matchMedia("(max-width: 760px)").matches;
-  const [campanha, setCampanha] = useState(null);
+  const [campanha, setCampanha] = useCampaignState(session);
   const campanhaRef = useRef(null);
-  const [carregando, setCarregando] = useState(true);
+  const [carregando, setCarregando] = useState(!session);
   const [erro, setErro] = useState("");
   const [bibliotecaAberta, setBibliotecaAberta] = useState(
     embedded && mestre && !telaMobileInicial,
@@ -350,6 +354,7 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
   const [transicao, setTransicao] = useState(false);
   const playerSceneTransition = useRef({ revision: 0, timer: null, disposed: false });
   useEffect(() => { playerSceneTransition.current.disposed = false; return () => { playerSceneTransition.current.disposed = true; playerSceneTransition.current.revision += 1; clearTimeout(playerSceneTransition.current.timer); }; }, []);
+  const [ordemTool, setOrdemTool] = useState('session');
   const [escudoAberto, setEscudoAberto] = useState(false);
   const audioCenaEspecialRef = useRef(null);
   const [audioEspecialPronto, setAudioEspecialPronto] = useState(false);
@@ -546,11 +551,12 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
     } finally {
       setCarregando(false);
     }
-  }, [codigo, mestre, embedded]);
+  }, [codigo, mestre, embedded, setCampanha]);
 
+  const unified = Boolean(session);
   useEffect(() => {
-    carregar();
-  }, [carregar]);
+    if (!unified) carregar();
+  }, [carregar, unified]);
   useEffect(() => {
     campanhaRef.current = campanha;
   }, [campanha]);
@@ -680,7 +686,7 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
           setTimeout(() => setTransicao(false), 1000);
         })
         : undefined,
-    [campanha?.id, carregar, mestre],
+    [campanha?.id, carregar, mestre, setCampanha],
   );
   useEffect(() => {
     const url = urlCena(
@@ -797,7 +803,7 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
     });
   }, [campanha?.membros]);
   useEffect(() => {
-    if (!campanha?.id || !campanha.membros?.length) return;
+    if (unified || !campanha?.id || !campanha.membros?.length) return;
     const fichasComToken = new Set(
       (campanha.tokens || []).map((token) => token.ficha_id),
     );
@@ -820,7 +826,7 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
           error,
         );
       });
-  }, [campanha?.id, campanha?.membros, campanha?.tokens, carregar]);
+  }, [campanha?.id, campanha?.membros, campanha?.tokens, carregar, unified]);
   useEffect(() => {
     if (!campanha?.id) return undefined;
     const receberRolagem = async (event) => {
@@ -851,7 +857,7 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
     };
     window.addEventListener("message", receberRolagem);
     return () => window.removeEventListener("message", receberRolagem);
-  }, [campanha?.id, mestre]);
+  }, [campanha?.id, mestre, setCampanha]);
 
   const adicionarFicha = async () => {
     const registro = fichasDisponiveis.find(
@@ -945,15 +951,16 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
     const novoEstado = !campanha.combateAtivo;
     setSalvandoCombate(true);
     try {
-      await atualizarModoCombate(campanha.id, novoEstado, novoEstado && !embedded);
+      const limpar = novoEstado && !embedded && !unified;
+      await atualizarModoCombate(campanha.id, novoEstado, limpar);
       setCampanha((atual) => ({
         ...atual,
         combateAtivo: novoEstado,
         turnoCombate: null,
         investigacaoAtiva: novoEstado ? false : Boolean(atual.investigacaoAtiva),
-        iniciativas: novoEstado && !embedded ? {} : atual.iniciativas || {},
+        iniciativas: limpar ? {} : atual.iniciativas || {},
       }));
-      if (novoEstado && !embedded) setIniciativasRascunho({});
+      if (limpar) setIniciativasRascunho({});
       setAbaLateralMestre("participantes");
       setInimigoAberto(null);
     } catch (error) {
@@ -968,15 +975,16 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
     const novoEstado = !campanha.investigacaoAtiva;
     setSalvandoInvestigacao(true);
     try {
-      await atualizarModoInvestigacao(campanha.id, novoEstado, novoEstado);
+      const limpar = novoEstado && !unified;
+      await atualizarModoInvestigacao(campanha.id, novoEstado, limpar);
       setCampanha((atual) => ({
         ...atual,
         investigacaoAtiva: novoEstado,
         turnoCombate: null,
         combateAtivo: novoEstado ? false : Boolean(atual.combateAtivo),
-        iniciativas: novoEstado ? {} : atual.iniciativas || {},
+        iniciativas: limpar ? {} : atual.iniciativas || {},
       }));
-      if (novoEstado) setIniciativasRascunho({});
+      if (limpar) setIniciativasRascunho({});
       setAbaLateralMestre("participantes");
       setInimigoAberto(null);
     } catch (error) {
@@ -2155,6 +2163,9 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
     [],
   );
 
+  if (carregando && !embedded && params.get('sistema') === 'ordem') return <main className="or-loading" role="status">
+    <img src="/ordem-ordo-realitas.png" alt="Ordo Realitas" />Abrindo operação {codigo}
+  </main>;
   if (carregando) return <main className="mesa-estado">Abrindo a mesa...</main>;
   if (erro && !campanha)
     return (
@@ -2169,6 +2180,24 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
     await carregar();
   };
   const mesaOrdem = !embedded && campanha.sistema === 'ordem';
+  const toggleLighting = () => {
+    setEditorIluminacaoAberto((aberto) => !aberto);
+    if (!mapaAtualIluminacao?.iluminacao) {
+      setConfiguracaoIluminacao({
+        paredes: [],
+        portas: [],
+        luzes: [],
+        escuridao: 0.82,
+        periodo: "dia",
+      });
+    }
+  };
+  function openOrdemTool(tool) {
+    setOrdemTool(tool);
+    setEscudoAberto(true);
+    setAbaLateralMestre('');
+    setInimigoAberto(null);
+  }
   const alterarFichaDaMesa = id => {
     setFichaJogadorId(id);
     localStorage.setItem(`darkness_mesa_ficha_${codigo}`, id);
@@ -3054,6 +3083,9 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
   const renderShieldSceneEditor = () => editorAberto ? createPortal(<div className="mesa-shell shield-scene-editor-host"> <TabletopSceneEditor key={editando.id || 'nova'} editando={editando} setEditando={setEditando} arquivos={arquivos} campanha={campanha} nomesPastasCenas={nomesPastasCenas} selecionarArquivosCena={selecionarArquivosCena} alternarJogadorCena={alternarJogadorCena} removerMidiaExistente={removerMidiaExistente} removerArquivoPendente={removerArquivoPendente} atualizarMapaExistente={atualizarMapaExistente} atualizarMapaPendente={atualizarMapaPendente} confirmarCena={confirmarCena} salvando={salvando} erro={erro} onClose={() => setEditorAberto(false)} /></div>, document.body) : null;
   const renderShieldTool = (tool) => {
     if (tool === 'documents') return renderDocumentosMestre();
+    if (tool === 'scenes' && mesaOrdem) return <OrdemScenes groups={gruposCenas} current={cena}
+      mode={campanha.modo} mediaId={campanha.midiaAtivaId} busy={transicao}
+      onPresent={apresentar} onEdit={abrirEditor} onRemove={removerCena} />;
     if (tool === 'scenes') return renderShieldScenes(true);
     if (tool === 'notes') return <AnotacoesCampanha campanhaId={campanha.id} />;
     if (tool === 'audio') return <MusicaTabletop campanhaId={campanha.id} musicasCampanha={campanha.musicas || []} estadoRemoto={campanha.musicaEstado} aoAlterarEstado={estado => atualizarEstadoMusica(campanha.id, estado)} />;
@@ -3092,6 +3124,7 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
           : personagemJogador?.temaFicha?.borda || "rgba(212,175,55,.35)",
       }}
     >
+      {session && mestre && <SessionBridge session={session} characters={personagens} place={adicionarInimigoAoMapa} shield={() => { setFocoVisual(false); setEscudoAberto(value => !value); }} />}
       {!embedded && !mesaOrdem && (mestre || !hasActiveRevolt(campanha.mecanicasEspeciais)) && <SpecialMechanicsBanner state={campanha.mecanicasEspeciais} onOpen={() => setMechanicsOpen(true)} />}
       {!embedded && !mesaOrdem && !mestre && !mechanicsOpen && <RevoltPlayerHUD campaign={campanha} playerId={fichaJogadorId} onOpen={() => setMechanicsOpen(true)} onState={state => setCampanha(current => ({ ...current, mecanicasEspeciais: state }))} />}
       {!mesaOrdem && mechanicsOpen && <SpecialMechanicsDialog campaign={campanha} master={mestre} playerId={fichaJogadorId} onClose={() => setMechanicsOpen(false)} onState={state => setCampanha(current => ({ ...current, mecanicasEspeciais: state }))} />}
@@ -3103,17 +3136,17 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
       </div>
 
       {embedded && mestre && ['initiative', 'investigation'].includes(requestedTool) && <div className="tt3-session-mode"><p>{requestedTool === 'initiative' ? 'Organize os turnos e acompanhe os participantes.' : 'Acompanhe a investigação e a iniciativa.'}</p><button type="button" className="tt3-primary" disabled={salvandoCombate || salvandoInvestigacao} onClick={requestedTool === 'initiative' ? alternarModoCombate : alternarModoInvestigacao}>{requestedTool === 'initiative' ? (campanha.combateAtivo ? 'Encerrar combate' : 'Iniciar combate') : (campanha.investigacaoAtiva ? 'Encerrar investigação' : 'Iniciar investigação')}</button></div>}
-      <header className="mesa-topo">
+      {mesaOrdem ? <OrdemHeader campaign={campanha} scene={cena} master={mestre} memberId={fichaJogadorId}
+        online={supabaseConfigurado} refresh={carregar} changeMode={trocarModo}
+        lighting={editorIluminacaoAberto} canLight={Boolean(mapaAtualIluminacao)} toggleLight={toggleLighting} />
+        : <header className="mesa-topo">
         <a
-          href={mesaOrdem ? mestre ? '/?mestre=1&sistema=ordem' : fichaJogadorId.startsWith('ordem:') ? `/?ordem=1&agente=${encodeURIComponent(fichaJogadorId.slice(6))}` : '/?ordem=1' : urlRetorno}
+          href={urlRetorno}
           title={mestre ? "Voltar ao dashboard" : "Voltar para a ficha"}
         >
           <Icon path={mdiArrowLeft} size={0.9} />
         </a>
-        {mesaOrdem ? <div className="ordem-operation-mark">
-          <img src="/ordem-ordo-realitas.png" alt="" />
-          <div><small>ORDEM PARANORMAL · OPERAÇÃO {campanha.codigo}</small><strong>{campanha.nome}</strong></div>
-        </div> : <div><span>Campanha {campanha.codigo}</span><strong>{campanha.nome}</strong></div>}
+        <div><span>Campanha {campanha.codigo}</span><strong>{campanha.nome}</strong></div>
         <div className="mesa-status">
           <i />
           {supabaseConfigurado ? "Ao vivo" : "Demonstracao"}
@@ -3125,18 +3158,7 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
             {campanha.modo === "mapa" && (
               <button
                 className={`mesa-cenas-botao ${editorIluminacaoAberto ? "ativo" : ""}`}
-                onClick={() => {
-                  setEditorIluminacaoAberto((aberto) => !aberto);
-                  if (!mapaAtualIluminacao?.iluminacao) {
-                    setConfiguracaoIluminacao({
-                      paredes: [],
-                      portas: [],
-                      luzes: [],
-                      escuridao: 0.82,
-                      periodo: "dia",
-                    });
-                  }
-                }}
+                onClick={toggleLighting}
                 disabled={!mapaAtualIluminacao}
                 title="Editar paredes, luzes e visao"
               >
@@ -3182,13 +3204,13 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
         <button className="mesa-atualizar" onClick={carregar} title="Atualizar">
           <Icon path={mdiRefresh} size={0.82} />
         </button>
-      </header>
+      </header>}
       {!embedded && <>
-        <div className="mesa-contexto-visual" aria-label="Cena atual">
+        {!mesaOrdem && <div className="mesa-contexto-visual" aria-label="Cena atual">
           <Icon path={campanha.modo === 'mapa' ? mdiMapOutline : mdiImageOutline} size={0.85} aria-hidden="true" />
           <div><span>{campanha.modo === 'mapa' ? 'Mapa de batalha' : campanha.modo === 'especial' ? 'Cena especial' : 'Cena narrativa'}</span><strong>{cena?.nome || campanha.nome}</strong></div>
           {campanha.combateAtivo && <b>Combate</b>}
-        </div>
+        </div>}
         {<button type="button" className="mesa-foco-botao" aria-pressed={focoVisual} aria-label={focoVisual ? 'Mostrar interface' : 'Focar no mapa e cena'} title={focoVisual ? 'Mostrar interface' : 'Focar no mapa e cena'} onClick={() => { if (mesaOrdem && !focoVisual) setEscudoAberto(false); setFocoVisual(value => !value); }}><Icon path={focoVisual ? mdiViewDashboardOutline : mdiFitToScreenOutline} size={0.9} aria-hidden="true" /><span>{focoVisual ? 'Mostrar interface' : 'Foco'}</span></button>}
         {(mestre ? abaLateralMestre : abaLateralJogador) && <button type="button" className="mesa-fechar-painel" aria-label="Recolher painel lateral" title="Recolher painel lateral" onClick={() => mestre ? setAbaLateralMestre('') : setAbaLateralJogador('')}><Icon path={mdiClose} size={0.8} /></button>}
       </>}
@@ -3289,7 +3311,7 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
         <div
           className={`mesa-imagem ${tokenArrastando ? "arrastando-token" : ""} ${mapaArrastando ? "arrastando-mapa" : ""}`}
           style={{
-            backgroundImage: palcoVideo ? "none" : `url(${palcoUrl})`,
+            backgroundImage: palcoVideo || (mesaOrdem && !palcoUrl) ? "none" : `url(${palcoUrl})`,
             "--mapa-proporcao": proporcaoMapa.largura / proporcaoMapa.altura,
             "--mapa-proporcao-inversa":
               proporcaoMapa.altura / proporcaoMapa.largura,
@@ -3358,7 +3380,7 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
           {cena && campanha.modo === "mapa" && mapaAtualIluminacao?.exibirGrade !== false && (
             <div
               className="mesa-grade"
-              style={{ backgroundSize: `${100 / colunas}% ${100 / linhas}%` }}
+              style={midiaAtiva?.tabletopGrid ? gridStyle({ ...midiaAtiva.tabletopGrid, columns: colunas, rows: linhas }) : { backgroundSize: `${100 / colunas}% ${100 / linhas}%` }}
             />
           )}
           {cena && campanha.modo === "mapa" && configuracaoIluminacao && (
@@ -3655,6 +3677,8 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
                 );
               })}
         </div>
+        {mesaOrdem && !cenaRestrita && !palcoUrl && campanha.modo === 'cena' &&
+          <OrdemStandby campaign={campanha} master={mestre} openScenes={() => openOrdemTool('scenes')} />}
         {campanha.modo === "mapa" && (
           <div className="mesa-zoom-controles">
             <button
@@ -3693,7 +3717,8 @@ const Mesa = ({ embedded = false, requestedTool = "", requestVersion = 0, tablet
           </div>
         )}
       </section>
-      {mestre && escudoAberto && mesaOrdem && <OrdemShield campaign={campanha} onCampaignChange={setCampanha} onRefresh={carregar} onClose={() => setEscudoAberto(false)} renderTool={renderShieldTool} />}
+      {mestre && mesaOrdem && !escudoAberto && <OrdemMasterDock openTool={openOrdemTool} />}
+      {mestre && escudoAberto && mesaOrdem && <OrdemShield initialTool={ordemTool} campaign={campanha} onCampaignChange={setCampanha} onRefresh={carregar} onClose={() => setEscudoAberto(false)} renderTool={renderShieldTool} />}
       {mestre && escudoAberto && !mesaOrdem && <aside className="mesa-master-shield-panel" aria-label="Escudo do mestre" onKeyDown={event => { if (event.key === "Escape") setEscudoAberto(false); }}><header><strong>Escudo do mestre</strong><ShieldInitiativeStrip campaign={campanha} onCampaignChange={setCampanha} onRefresh={carregar} /><button type="button" onClick={() => setEscudoAberto(false)} aria-label="Fechar escudo do mestre">Fechar ×</button></header>
       <MasterShield
         organized

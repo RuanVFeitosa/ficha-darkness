@@ -1,22 +1,32 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Icon from '@mdi/react';
-import { mdiChevronRight, mdiClose, mdiImageEditOutline, mdiShieldAlertOutline } from '@mdi/js';
+import { mdiChevronRight, mdiClose, mdiHeartPulse, mdiImageEditOutline, mdiMagnify, mdiShieldAlertOutline, mdiShieldOutline } from '@mdi/js';
 import { ordemThreats } from '../../services/ordemThreats';
 import threatArt from '../../data/ordemThreatArt.json';
-import { normalizeOrdem } from '../../services/ordemSheet';
+import { normalizeOrdem, ordemId } from '../../services/ordemSheet';
 import { readLocalCampaign, removeLocalCampaign, writeLocalCampaign } from '../../services/localCampaignStorage';
 import ElementSymbol from '../ordem/ElementSymbol';
+import { elementBackdrop } from '../ordem/elementBackdrops';
+import { loadCreatures, saveCreatures } from '../../services/ordemCustomCreatures';
+import OrdemCreatureEditor from './OrdemCreatureEditor';
 import '../../styles/OrdemThreats.css';
 
 const groups = [...new Set(ordemThreats.map(threat => threat.group))];
 const elements = [...new Set(ordemThreats.map(threat => threat.element).filter(Boolean))];
 const displayName = threat => threat.group === 'Criaturas' ? threat.name : threat.name.toLocaleLowerCase('pt-BR');
 const originalArt = threat => threatArt[threat.id] ? `/ordem-ameacas/${threat.id}.webp` : null;
+// Estas ilustrações do livro incluem o cenário e ocupam a capa inteira.
+const scenePages = new Set([206, 209, 211, 224, 230, 237, 238, 246, 254, 261, 265, 271, 274, 282]);
 const elementKey = threat => normalizeOrdem(threat.element || 'mundano').toLowerCase();
+// Banners em base64 podem ultrapassar o limite de tamanho das variáveis CSS.
+function bannerStyle(threat, layers) {
+  const banner = threat.draft?.banner;
+  return banner ? { backgroundImage: `${layers}, url("${banner}")` } : undefined;
+}
+const isAttack = action => action.attack ?? action.name.startsWith('AGREDIR');
 const creatures = ordemThreats.filter(threat => threat.element);
 const storageKey = id => `ordem:arte-ameaca:${id}`;
 const allowedImages = ['image/png', 'image/jpeg', 'image/webp', 'image/avif'];
-const bloodTexture = { '--ot-blood-texture': 'url("/ordem-texturas/sangue.jpg")' };
 
 async function readArtwork(file) {
   if (!allowedImages.includes(file.type)) throw new Error('Selecione uma imagem PNG, JPG, WebP ou AVIF.');
@@ -37,33 +47,67 @@ async function readArtwork(file) {
   return url;
 }
 
+function CreatureCard({ threat, art, expanded, onOpen }) {
+  const element = elementKey(threat);
+  const scene = threat.draft ? !!art && threat.draft.scene : scenePages.has(threat.page) && art === originalArt(threat);
+  const stat = label => threat.stats.find(([name]) => name === label)?.[1].match(/^\d+/)?.[0] ?? '—';
+  const hp = stat('PONTOS DE VIDA');
+  const defense = stat('DEFESA');
+  return <button type="button" className="ot-card ot-creature" data-element={element} data-scene={scene || undefined}
+    style={{ '--ot-art': elementBackdrop(element), ...bannerStyle(threat, 'linear-gradient(transparent 32%, #09070a99 60%, #09070aef), linear-gradient(90deg, #09070a33, #09070a55)') }}
+    aria-expanded={expanded} aria-controls={expanded ? 'ordem-threat-detail' : undefined} onClick={onOpen}>
+    <span className="ot-card-art" aria-hidden="true">
+      {art ? <img src={art} alt="" loading="lazy" /> : <ElementSymbol element={threat.element} />}
+    </span>
+    <span className="ot-card-vd">VD <b>{threat.vd || '—'}</b></span>
+    <small><span aria-hidden="true"><ElementSymbol element={threat.element} /></span>{threat.element}</small>
+    <strong className="ot-creature-name">{threat.name}</strong>
+    <span className="ot-creature-stats">
+      <span><Icon path={mdiHeartPulse} size={0.68} aria-hidden="true" />PV <b>{hp}</b></span>
+      <span><Icon path={mdiShieldOutline} size={0.68} aria-hidden="true" />Def <b>{defense}</b></span>
+      <Icon path={mdiChevronRight} size={0.76} aria-hidden="true" />
+    </span>
+  </button>;
+}
+
 function ThreatCard({ threat, art, expanded, onOpen }) {
+  if (threat.element) return <CreatureCard threat={threat} art={art} expanded={expanded} onOpen={onOpen} />;
   return <button className="ot-card" type="button" data-element={elementKey(threat)} aria-expanded={expanded} aria-controls={expanded ? 'ordem-threat-detail' : undefined} onClick={onOpen}>
     <span className="ot-card-art" aria-hidden="true">
       {art ? <img src={art} alt="" loading="lazy" /> : <Icon path={mdiShieldAlertOutline} size={1.5} />}
       {threat.vd && <span className="ot-card-vd">VD {threat.vd}</span>}
     </span>
     <span className="ot-card-info"><strong>{displayName(threat)}</strong><Icon path={mdiChevronRight} size={0.78} aria-hidden="true" /></span>
-    <small>{threat.element || threat.group}</small>
+    <small>{threat.group}</small>
   </button>;
 }
 
 function AttributeRow({ entries }) {
-  return <div className="ot-attributes">
+  return <dl className="ot-attributes">
     {entries.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
-  </div>;
+  </dl>;
+}
+
+function ActionDescription({ text }) {
+  return text.split(/\n(?=[\p{Lu}][\p{Lu} –-]+\n)/u).map((paragraph, index) => {
+    const title = paragraph.match(/^[\p{Lu}][\p{Lu} –-]+\n/u)?.[0];
+    return <p key={index}>
+      {title && <b>{title.trim()} </b>}
+      {paragraph.slice(title?.length ?? 0).replace(/\s+/g, ' ')}
+    </p>;
+  });
 }
 
 function ActionList({ actions }) {
   return actions.map((action, index) => {
-    const attack = action.name.startsWith('AGREDIR');
+    const attack = isAttack(action);
     return <div className="ot-action" key={action.name + index}>
-      <h5>{action.type && <span>{action.type} {attack ? '◆' : '❖'} </span>}{action.name}</h5>
+      <h5>{action.type && <span>{action.type}</span>} {action.name}</h5>
       {attack ? action.text.split('\n').map((line, lineIndex) => {
         const title = line.match(/^(.+?) ((?:Corpo a corpo|À distância|Distância)\b.*)$/i);
         return <p key={lineIndex}>{title ? <><b>{title[1]}</b> <em>{title[2]}</em></>
           : line.split(/\b(TESTE|DANO)\b/gi).map((part, partIndex) => partIndex % 2 ? <b key={partIndex}>{part}</b> : part)}</p>;
-      }) : <p>{action.type ? action.text.replace(/\s+/g, ' ') : action.text}</p>}
+      }) : action.attack === false ? <p className="ot-custom-text">{action.text}</p> : <ActionDescription text={action.text} />}
     </div>;
   });
 }
@@ -71,53 +115,57 @@ function ActionList({ actions }) {
 function StatRow({ label, text }) {
   const senses = label === 'SENTIDOS' && text.match(/^PERCEPÇÃO\nINICIATIVA\n([^\n]+)\n([^\n]+)(?:\n([\s\S]+))?$/);
   const defense = label === 'DEFESA' && text.match(/^(\d+|—) FORTITUDE\nREFLEXOS\nVONTADE\n([^\n]+)\n([^\n]+)\n([^\n]+)$/);
-  const secondary = ['IMUNIDADES', 'RESISTÊNCIAS', 'VULNERABILIDADES'].includes(label);
-  return <div className={`ot-stat${label === 'PRESENÇA PERTURBADORA' ? ' ot-stat-stacked' : ''}${secondary ? ' ot-stat-secondary' : ''}`}><dt>{label}</dt><dd>
+  return <div className="ot-stat" data-stat={label}><dt>{label}</dt><dd>
     {senses ? <div className="ot-senses"><span><strong>Percepção</strong> {senses[1]}</span><span><strong>Iniciativa</strong> {senses[2]}</span>{senses[3] && <span className="ot-sense-note">{senses[3]}</span>}</div>
       : defense ? <div className="ot-defense"><b>{defense[1]}</b><div><strong>Fortitude</strong> {defense[2]}<br /><strong>Reflexos</strong> {defense[3]}<br /><strong>Vontade</strong> {defense[4]}</div></div>
       : text}
   </dd></div>;
 }
 
-function StatBlock({ threat }) {
-  const attackActions = threat.abilities?.filter(action => action.name.startsWith('AGREDIR'));
-  const otherActions = threat.abilities?.filter(action => !action.name.startsWith('AGREDIR'));
+function StatBlock({ threat, titleId = 'ordem-threat-name' }) {
+  const attackActions = threat.abilities?.filter(isAttack);
+  const otherActions = threat.abilities?.filter(action => !isAttack(action));
   const attributesIndex = threat.stats?.findIndex(([label]) => ['PERÍCIAS', 'DESLOCAMENTO'].includes(label)) ?? -1;
   const statsBeforeAttributes = attributesIndex < 0 ? threat.stats : threat.stats.slice(0, attributesIndex);
   const heading = <header className="ot-sheet-heading">
-      <div className="ot-title-banner">
+      <div className="ot-title-banner" style={bannerStyle(threat, 'linear-gradient(100deg, #09070acd, #09070a38 70%, #09070adb)')}>
         <div className="ot-title-name">
           {threat.element && <span className="ot-title-symbol" aria-hidden="true"><ElementSymbol element={threat.element} /></span>}
           <div>
-            <h3 id="ordem-threat-name">{displayName(threat)}</h3>
-            {threat.element && <p>{threat.element}</p>}
+            <h3 id={titleId}>{displayName(threat)}</h3>
+            <p>{[threat.element, threat.type, threat.size].filter(Boolean).join(' · ')}</p>
           </div>
         </div>
         {threat.vd && <div className="ot-vd"><span>VD</span><strong>{threat.vd}</strong></div>}
       </div>
-      <p className="ot-sheet-type">{[threat.type, threat.size].filter(Boolean).join(' · ')}</p>
     </header>;
-  return <article className="ot-sheet" data-element={elementKey(threat)} style={threat.element === 'Sangue' ? bloodTexture : undefined} aria-labelledby="ordem-threat-name">
-    {threat.text ? <>{heading}<section className="ot-hazard"><h4>Regras do perigo</h4><p>{threat.text}</p></section></> :
-      <div className="ot-sheet-columns">
+  return <article className="ot-sheet" data-element={elementKey(threat)} style={threat.element ? { '--ot-art': elementBackdrop(elementKey(threat)) } : undefined} aria-labelledby={titleId}>
+    {heading}
+    {threat.text ? <section className="ot-hazard"><h4>Regras do perigo</h4><p>{threat.text}</p></section> :
+      <div className={`ot-sheet-columns${otherActions.length ? ' ot-has-actions' : ''}`}>
         <div>
-          {heading}
+          <h4>Estatísticas</h4>
           <dl aria-label="Estatísticas" className="ot-stats">
             {statsBeforeAttributes.map(([label, text], index) => <StatRow key={label + index} label={label} text={text} />)}
-            {threat.attributes.length > 0 && <div className="ot-stat ot-stat-stacked"><dt>Atributos</dt><dd><dl><AttributeRow entries={threat.attributes} /></dl></dd></div>}
+            {threat.attributes.length > 0 && <div className="ot-stat"><dt>Atributos</dt><dd><AttributeRow entries={threat.attributes} /></dd></div>}
             {attributesIndex >= 0 && threat.stats.slice(attributesIndex).map(([label, text], index) => <StatRow key={label + index} label={label} text={text} />)}
           </dl>
-          {attackActions.length > 0 && <section className="ot-actions ot-attacks" aria-label="Ataques"><h4>Ações</h4><ActionList actions={attackActions} /></section>}
+          {attackActions.length > 0 && <section className="ot-actions ot-attacks" aria-label="Ataques"><h4>Ataques</h4><ActionList actions={attackActions} /></section>}
         </div>
-        <section className="ot-actions" aria-label="Ações e habilidades">
-          {otherActions.length ? <ActionList actions={otherActions} /> : <p>Consulte os ataques e efeitos descritos na ficha.</p>}
-        </section>
+        {otherActions.length > 0 && <section className="ot-actions" aria-label="Ações e habilidades">
+          <h4>Ações e habilidades</h4>
+          <ActionList actions={otherActions} />
+        </section>}
       </div>}
-    <footer>Livro de regras v1.3 · pág. {threat.page}{threat.group === 'Criaturas' && !threat.vd && ' · VD ilegível na extração'}</footer>
+    <footer>{threat.draft ? 'Criatura do mestre' : <>Livro de regras v1.3 · pág. {threat.page}{threat.group === 'Criaturas' && !threat.vd && ' · VD ilegível na extração'}</>}</footer>
   </article>;
 }
 
-export default function OrdemThreats({ onImagemFundo, podeEditarImagem = true }) {
+export default function OrdemThreats({ mestreId, onImagemFundo, podeEditarImagem = true }) {
+  const [created, setCreated] = useState([]);
+  const [editing, setEditing] = useState(null);
+  const [catalogError, setCatalogError] = useState('');
+  const [deleting, setDeleting] = useState(false);
   const [group, setGroup] = useState('Criaturas');
   const [element, setElement] = useState('');
   const [query, setQuery] = useState('');
@@ -130,10 +178,49 @@ export default function OrdemThreats({ onImagemFundo, podeEditarImagem = true })
   const selectedCard = useRef(null);
   const fileInput = useRef(null);
   const search = normalizeOrdem(query.trim()).toLowerCase();
-  const matches = ordemThreats.filter(threat => threat.group === group && (!element || threat.element === element) &&
+  const matches = [...created, ...ordemThreats].filter(threat => threat.group === group && (!element || threat.element === element) &&
     normalizeOrdem(threat.name).toLowerCase().includes(search));
   const active = matches.find(threat => threat.id === selected);
-  const activeArt = active ? customArt[active.id] || originalArt(active) : null;
+  const activeArt = active ? active.draft?.art || customArt[active.id] || originalArt(active) : null;
+
+  useEffect(() => {
+    if (!mestreId) return;
+    let mounted = true;
+    loadCreatures(mestreId).then(items => {
+      if (mounted) setCreated(items);
+    }).catch(() => {
+      if (mounted) setCatalogError('Não foi possível carregar as criaturas deste navegador.');
+    });
+    return () => { mounted = false; };
+  }, [mestreId]);
+
+  async function saveDraft(draft) {
+    const id = draft.id || 'custom-' + ordemId();
+    try {
+      setCreated(await saveCreatures(mestreId, id, draft));
+    } catch {
+      throw new Error('Não foi possível salvar. Verifique o espaço disponível neste navegador.');
+    }
+    setEditing(null);
+    setCatalogError('');
+    setElement('');
+    setQuery('');
+    openThreat(id);
+  }
+
+  async function deleteCreature() {
+    if (!window.confirm(`Excluir a criatura “${active.name}” deste navegador?`)) return;
+    setDeleting(true);
+    try {
+      setCreated(await saveCreatures(mestreId, active.id, null));
+      setSelected(null);
+      setCatalogError('');
+    } catch {
+      setCatalogError('Não foi possível excluir a criatura.');
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   useEffect(() => {
     if (!podeEditarImagem) return undefined;
@@ -171,41 +258,64 @@ export default function OrdemThreats({ onImagemFundo, podeEditarImagem = true })
     }
   }
 
-  function openThreat(id, event) {
-    selectedCard.current = event.currentTarget;
+  function openThreat(id) {
     setSelected(id);
     requestAnimationFrame(() => {
       if (detail.current) detail.current.scrollTop = 0;
+      selectedCard.current = detail.current?.parentElement.querySelector('.ot-card[aria-expanded="true"]');
+      selectedCard.current?.scrollIntoView?.({ block: 'nearest' });
       detail.current?.focus({ preventScroll: true });
-      detail.current?.scrollIntoView?.({ block: 'nearest' });
+      detail.current?.scrollIntoView?.({ block: 'start' });
     });
   }
 
   function closeThreat() {
     setSelected(null);
-    selectedCard.current?.focus();
+    requestAnimationFrame(() => selectedCard.current?.focus());
   }
 
   return <section className="master-order-panel ot-panel" aria-labelledby="ordem-threats-title">
-    <h2 id="ordem-threats-title">Ameaças de Ordem Paranormal</h2>
-    <div className="master-areas ot-groups" role="group" aria-label="Tipos de ameaça">
-      {groups.map(name => <button key={name} type="button" aria-pressed={group === name} onClick={() => { setGroup(name); setElement(''); setQuery(''); setSelected(null); }}>{name}</button>)}
+    <div className="ot-heading">
+      <h2 id="ordem-threats-title">Ameaças de Ordem Paranormal</h2>
+      <span aria-live="polite">{matches.length} {matches.length === 1 ? 'ameaça' : 'ameaças'}</span>
+      {mestreId && group === 'Criaturas' && <button type="button" className="ot-add" disabled={deleting} onClick={() => setEditing({})}>+ Nova criatura</button>}
+    </div>
+    {catalogError && <p role="alert">{catalogError}</p>}
+    {editing && <OrdemCreatureEditor existing={editing.draft} elements={elements} readArtwork={readArtwork}
+      accept={allowedImages.join(',')} onClose={() => setEditing(null)} onSave={saveDraft}>
+      {preview => <>
+        <div className="oce-card" inert><CreatureCard threat={preview} art={preview.draft.art} /></div>
+        <StatBlock threat={preview} titleId="oce-name" />
+      </>}
+    </OrdemCreatureEditor>}
+    <div className="ot-toolbar">
+      <div className="master-areas ot-groups" role="group" aria-label="Tipos de ameaça">
+        {groups.map(name => <button key={name} type="button" aria-pressed={group === name} onClick={() => { setGroup(name); setElement(''); setQuery(''); setSelected(null); }}>{name}</button>)}
+      </div>
+      <div className="ot-filters">
+        <label><Icon path={mdiMagnify} size={0.82} aria-hidden="true" /><input type="search" aria-label="Buscar ameaça" placeholder="Buscar ameaça" value={query} onChange={event => setQuery(event.target.value)} /></label>
+        {group === 'Criaturas' && <select aria-label="Elemento" value={element} onChange={event => setElement(event.target.value)}>
+          <option value="">Todos os elementos</option>{elements.map(name => <option key={name}>{name}</option>)}
+        </select>}
+      </div>
     </div>
     <div className={`ot-layout${active ? ' ot-layout-open' : ''}`}>
       <div className="ot-directory">
-        <label>Buscar ameaça<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
-        {group === 'Criaturas' && <label>Elemento<select value={element} onChange={event => setElement(event.target.value)}>
-          <option value="">Todos</option>{elements.map(name => <option key={name}>{name}</option>)}
-        </select></label>}
         {matches.length ? <ul aria-label="Fichas de ameaças">
           {matches.map(threat => <li key={threat.id}>
-            <ThreatCard threat={threat} art={customArt[threat.id] || originalArt(threat)} expanded={active?.id === threat.id} onOpen={event => openThreat(threat.id, event)} />
+            <ThreatCard threat={threat} art={threat.draft?.art || customArt[threat.id] || originalArt(threat)} expanded={active?.id === threat.id} onOpen={() => openThreat(threat.id)} />
           </li>)}
-        </ul> : <p role="status">Nenhuma ameaça encontrada.</p>}
+        </ul> : <div className="ot-empty"><p role="status">Nenhuma ameaça encontrada.</p>
+          <button type="button" onClick={() => { setElement(''); setQuery(''); setSelected(null); }}>Limpar filtros</button>
+        </div>}
       </div>
       {active && <section id="ordem-threat-detail" className="ot-detail" aria-label="Detalhes da ameaça" ref={detail} tabIndex={-1} onKeyDown={event => { if (event.key === 'Escape') closeThreat(); }}>
         <div className="ot-detail-toolbar">
-          {active.element && podeEditarImagem && <>
+          {active.draft && <>
+            <button type="button" disabled={deleting} onClick={() => setEditing(active)}>Editar criatura</button>
+            <button type="button" disabled={deleting} onClick={deleteCreature}>Excluir criatura</button>
+          </>}
+          {!active.draft && active.element && podeEditarImagem && <>
             <input ref={fileInput} type="file" hidden accept={allowedImages.join(',')} onChange={event => {
               const file = event.target.files?.[0];
               event.target.value = '';

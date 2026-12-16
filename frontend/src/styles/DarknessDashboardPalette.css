@@ -1,86 +1,77 @@
-/* One palette for every master-dashboard tab and its portaled dialogs. */
-body[data-darkness-dashboard="true"] {
-  --dashboard-black:#000;
-  --dashboard-white:#fff;
-  --dashboard-gold:#bfa66b;
-  --dashboard-line:#bfa66b40;
-  background:#000;
-  color:#fff;
-  color-scheme:dark;
+body[data-darkness-dashboard="true"] { background:#0e0f11; color-scheme:dark }
+body .mestre-page.darkness-master:has(.darkness-workspace),.darkness-personal-workspace {
+  padding:0!important; background:#0e0f11!important; width:100%; max-width:none; margin:0;
+  --ed-paper:#0e0f11; --ed-ink:#f3eee6; --ed-muted:#a5a5ab; --ed-line:#303136; --ed-red:#e2c18b;
 }
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master {
-  --ed-paper:#000; --ed-ink:#fff; --ed-muted:#fff; --ed-line:#bfa66b40; --ed-red:#bfa66b;
-  --tw-ink:#fff; --tw-muted:#fff; --tw-panel:#000; --tw-accent:#bfa66b; --tw-line:#bfa66b40;
-  --cw-muted:#fff; --cw-accent:#bfa66b; --cw-line:#bfa66b40;
-  --de-gold:#bfa66b; --de-border:#bfa66b40;
-  --tas-paper:#000; --tas-ink:#fff; --tas-muted:#fff; --tas-line:#bfa66b40; --tas-gold:#bfa66b;
-  --mi-ink:#fff; --mi-muted:#fff; --mi-gold:#bfa66b; --mi-line:#bfa66b40;
-  background:#000!important; color:#fff!important;
+.darkness-workspace .mestre-conteudo-principal { width:100%; max-width:none; margin:0 }
+.darkness-workspace .dw-body :is(.de-equipment,.darkness-encounters,.rb-book,.mestre-analises,.marcas-lista,.tas-stage,.tas-controls,.mestre-modal-ficha,.tabletop-hub,.sa-card,.ee-card,.de-card,.rr-card,.marcas-card,.mestre-analise-card) {
+  background:var(--panel)!important; border-color:var(--line)!important; border-radius:12px!important; color:var(--ink)!important;
 }
-body[data-darkness-dashboard="true"] :where(.darkness-master,.de-overlay,.mestre-popup-overlay,.dialogo-global-overlay) :where(*) {
-  --cw-muted:#fff; --cw-accent:#bfa66b; --cw-line:#bfa66b40;
-  --tw-muted:#fff; --tw-ink:#fff; --tw-accent:#bfa66b; --tw-panel:#000;
-  --de-gold:#bfa66b; --de-border:#bfa66b40;
-  --mi-ink:#fff; --mi-muted:#fff; --mi-gold:#bfa66b;
+.darkness-workspace .dw-body :is(.de-heading,.rb-heading,.ed-section-heading,.sa-heading,.tas-heading,.tabletop-hub-toolbar,.marcas-lista-header,.ee-tools,.mestre-modal-header) {
+  background:none; border-color:var(--line)!important; gap:16px; flex-wrap:wrap;
 }
-/* Text is white throughout, including secondary copy and disabled form labels. */
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master :is(h1,h2,h3,h4,h5,p,label,small,strong,b,em,dt,dd,summary,input,select,textarea,option,a,button,span,output,legend,li,pre,div,td,th,caption,code),
-body[data-darkness-dashboard="true"] :is(.de-overlay,.mestre-popup-overlay,.dialogo-global-overlay) :is(h1,h2,h3,h4,p,label,small,strong,b,span,input,select,textarea,button,li) {
-  color:#fff!important;
+.darkness-workspace .dw-body :is(.de-heading,.rb-heading,.ed-section-heading,.sa-heading,.tas-heading,.tabletop-hub-toolbar,.marcas-lista-header) h2 {
+  font:500 21px/1.35 "Segoe UI",sans-serif!important; margin:0 0 6px; color:var(--ink); letter-spacing:0;
 }
-/* Structural surfaces are pure black; artwork, maps, tokens and video retain their colors. */
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master :is(section,article,aside,nav,fieldset,form,header,footer),
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master :is(.de-main,.de-sidebar,.de-card,.de-heading,.de-search,.dm-sigil,.dm-metrics,.dm-hero,.tas-card,.tas-controls,.tas-layout,.ed-agent-body,.ed-agent-photo,.ad-agent-vitals,.ad-agent-identity,.mestre-modal,.mestre-modal-bloco,.mestre-ficha-tabs,.campaign-card-art,.tabletop-hub-toolbar,.campaign-scene-toolbar,.campanha-pasta-titulo,.campanha-cartao-abrir,.campanha-editor,.campanha-fichas-vinculo,.campanha-tabletop-seletor,.campanha-configuracoes,.campaign-overview>div,.rolagem-mestre-card,.rolagem-mestre-dados span,.mestre-hamburguer-menu,.marcas-card,.marcas-lista-header,.marcas-card-detalhes,.ee-card,.ee-tools,.ee-entry,.ee-add,.ee-editor,.sa-card,.sa-heading,.sa-class-summary,.rr-card,.rr-request),
-body[data-darkness-dashboard="true"] :is(.de-dialog,.de-delivery-item,.de-confirmation,.de-recipients button,.mestre-popup,.dialogo-global,.dialogo-global-modal) {
-  background-color:#000!important;
-  background-image:none!important;
-  border-color:#bfa66b40!important;
-  box-shadow:none!important;
+.darkness-workspace .dw-body :is(.de-heading,.rb-heading,.ed-section-heading,.sa-heading,.tas-heading,.tabletop-hub-toolbar) p { color:var(--muted); font-size:14px; margin:0 }
+.darkness-workspace .dw-body :is(.de-heading,.ed-section-heading,.rb-heading) :is(.ed-eyebrow,.de-kicker,.rb-kicker) { display:none }
+.mestre-page.darkness-master .dw-main :is(input,select,textarea) { background-color:#111215!important; border-color:#38393c!important; border-radius:6px!important }
+.darkness-workspace .dw-body .dw-filters input { background:transparent!important; border:0!important; padding:0; width:100%; min-width:0; color:var(--ink); font-size:14px; outline:none!important }
+.dw-filters { margin-bottom:26px; flex-wrap:wrap; font-size:13px; color:var(--muted) }
+.dw-filters label,.dw-filters > div,.darkness-workspace .dw-filters > button:not(.master-system-tabs *) { display:flex; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:8px; gap:9px; min-height:42px; padding:0 13px }
+.dw-filters label { flex:1; max-width:445px }
+.dw-filters label:focus-within { outline:1px solid var(--gold) }
+.dw-filters > span { margin-left:auto }
+.dw-filters > div { padding:3px; gap:2px }
+.darkness-workspace .dw-filters div button:not(.master-system-tabs *) { padding:7px 10px; border-radius:5px }
+.darkness-workspace .dw-filters button[aria-pressed=true]:not(.master-system-tabs *) { color:var(--gold); background:#e3bd811a }
+.dw-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); gap:20px }
+.dw-card { position:relative; min-width:0; border:1px solid var(--line); background:var(--panel); border-radius:12px; transition:border-color .15s }
+.dw-card:hover,.darkness-workspace .dw-shortcuts button:hover:not(.master-system-tabs *) { border-color:#907955 }
+.darkness-workspace .dw-card button.dw-character { width:100%; height:100%; display:flex; flex-direction:column; align-items:stretch; gap:0; border-radius:11px; overflow:hidden }
+.darkness-workspace .dw-card .dw-pin:not(.ad-agent-wrapper *) { position:absolute; z-index:2; right:12px; top:12px; padding:8px; background:#101114c9; color:#ddd; border:1px solid #ffffff20 }
+.dw-card:has(.ad-agent-wrapper) .dw-pin { top:auto!important; bottom:48px }
+.darkness-workspace .dw-card .dw-pin:is([aria-pressed=true],:hover) { color:var(--gold); background:#362e22 }
+.dw-portrait { display:grid; place-items:center; position:relative; height:clamp(165px,14vw,224px); background:radial-gradient(ellipse at 50% 75%,#51473a,#252426 75%); color:var(--gold); font:58px Georgia,serif; overflow:hidden }
+.dw-portrait img { width:100%; height:100%; position:absolute; object-fit:cover; object-position:center 24% }
+.dw-portrait:after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 68%,var(--panel)) }
+.dw-identity { display:grid; padding:8px 19px 16px; gap:4px; flex:1; align-content:end; min-width:0 }
+.dw-identity > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dw-identity strong { font:27px/1.25 Georgia,serif }
+.dw-identity > span,.dw-pressure,.dw-vital small { color:var(--muted); font-size:13px }
+.dw-stats,.dw-vitals { display:grid; margin:0 19px; gap:12px; grid-template-columns:repeat(4,1fr); padding:14px 0; border-top:1px solid var(--line); font-size:12px; color:var(--muted) }
+.dw-stats { text-align:center; font-size:11px }
+.dw-stats b { display:block; font-size:16px; color:var(--ink); font-weight:500 }
+.dw-vitals { grid-template-columns:1fr 1fr; gap:10px 16px }
+.dw-vital { font-variant-numeric:tabular-nums }
+.dw-vital:first-child { grid-column:1/-1 }
+.dw-vital b { float:right; color:var(--ink); font-weight:500 }
+.dw-vital small { font-size:11px }
+.dw-vital i { display:block; border-radius:4px; height:4px; background:#333438; margin-top:6px }
+.dw-pressure { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--line); padding:12px 19px }
+.dw-pressure svg { color:var(--gold) }
+.dw-cards.is-list { grid-template-columns:100%; gap:8px }
+.darkness-workspace .is-list .dw-card button.dw-character { display:grid; grid-template-columns:52px minmax(130px,1fr) 1fr 1.6fr; align-items:center; padding:14px 60px 14px 16px; gap:20px }
+.is-list .dw-identity,.is-list .dw-stats,.is-list .dw-vitals { margin:0; padding:0; border:none }
+.is-list .dw-identity strong { font-size:20px }
+.is-list .dw-portrait { width:52px; height:52px; font-size:25px; border-radius:50% }
+.is-list .dw-pressure,.is-list .dw-portrait:after,.is-list .dw-identity small { display:none }
+.is-list .dw-vitals { grid-template-columns:repeat(3,1fr) }
+.is-list .dw-vital:first-child { grid-column:auto }
+.darkness-workspace .is-list .dw-pin:not(.ad-agent-wrapper *) { top:50%; transform:translateY(-50%); background:none; border:0 }
+.dw-preview .dw-card { background:var(--base) }
+@container(max-width:1050px) {
+  .darkness-workspace .is-list .dw-card button.dw-character { grid-template-columns:52px minmax(125px,1fr) 2fr }
+  .is-list .dw-stats { display:none }
 }
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master :is(input,select,textarea,option,button),
-body[data-darkness-dashboard="true"] :is(.de-overlay,.mestre-popup-overlay,.dialogo-global-overlay) :is(input,select,textarea,option,button) {
-  background-color:#000!important;
-  background-image:none!important;
-  border-color:#bfa66b66!important;
-  accent-color:#bfa66b;
-  color-scheme:dark;
+@container(max-width:680px) {
+  .dw-filters label { flex-basis:100%; max-width:none }
+  .darkness-workspace .is-list .dw-card button.dw-character { grid-template-columns:44px minmax(0,1fr); gap:12px; padding:12px }
+  .is-list .dw-portrait { width:44px; height:44px }
+  .is-list .dw-identity { padding-right:34px }
+  .is-list .dw-vitals { grid-column:1/-1; gap:8px }
+  .is-list .dw-vital b { display:block; float:none }
+  .darkness-workspace .is-list .dw-pin:not(.ad-agent-wrapper *) { top:34px }
+  .dw-portrait { height:210px }
+  .darkness-workspace .dw-body :is(.de-heading,.rb-heading,.darkness-encounters,.tabletop-hub) { padding:16px }
 }
-body[data-darkness-dashboard="true"] :is(input,textarea)::placeholder { color:#fff; opacity:.65; }
-/* Gold is reserved for ornaments, selection, focus and interaction details. */
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master :is(.dm-kicker,.dm-status,.dm-brand small,.de-kicker,.ed-eyebrow,.sa-kicker,.tas-eyebrow,.ad-eyebrow,.dm-sigil>span,.dm-sigil>small,.de-item-icon,.de-total>svg,.de-card-top button>svg,.campanha-tabletop-tipo,.campanha-dashboard-topo>div>span,.campaign-area-heading>div>span,.tabletop-settings-kicker,.marcas-tag,.rolagem-mestre-formula,.ad-agent-open,.ed-agent-open),
-body[data-darkness-dashboard="true"] .de-overlay :is(.de-kicker,.de-avatar,.de-check,.de-context) {
-  color:#bfa66b!important;
-}
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master :is(.mestre-tabs button.ativa,.mestre-ficha-tabs button.ativa,.de-sidebar button[aria-pressed=true],.de-groups button[aria-pressed=true],.tabletop-hub-toolbar button[aria-pressed=true],.campanha-conteudo-abas button.ativo,.ee-tabs button.ativa,.de-primary,.tas-primary,.sa-primary),
-body[data-darkness-dashboard="true"] .de-overlay :is(.de-primary,.de-recipients button[aria-pressed=true]) {
-  background:#000!important;
-  border:1px solid #bfa66b!important;
-  box-shadow:inset 0 -2px #bfa66b!important;
-  color:#fff!important;
-}
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master :is(button,a):hover,
-body[data-darkness-dashboard="true"] .de-overlay button:hover { border-color:#bfa66b!important; }
-body[data-darkness-dashboard="true"] :is(.darkness-master,.de-overlay,.mestre-popup-overlay) :is(button,a,input,select,textarea,summary):focus-visible { outline:2px solid #bfa66b!important; outline-offset:3px; }
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master :is(.de-notice,.mestre-mensagem,.campanha-dashboard-erro,.campaign-feedback,.de-error,.mestre-aviso),
-body[data-darkness-dashboard="true"] .de-overlay :is(.de-error,.da-effect) { background:#000!important; border:1px solid #bfa66b66!important; color:#fff!important; }
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master progress { accent-color:#bfa66b; color:#bfa66b!important; background:#000!important; }
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master progress::-webkit-progress-bar { background:#000!important; }
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master progress::-webkit-progress-value { background:#bfa66b!important; }
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master progress::-moz-progress-bar { background:#bfa66b!important; }
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master .de-search { display:flex!important; align-items:center; }
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master .de-search>input { width:100%; min-width:0; border:0!important; }
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master .de-search>svg { flex-shrink:0; }
-
-/* Shared card/panel shells, including tabs with their own imported stylesheet. */
-body[data-darkness-dashboard="true"] .mestre-page.darkness-master :is([class$="-card"],[class$="-panel"],.tas-stage,.tas-library,.tas-controls,.ee-tools,.ee-card-state,.de-sidebar-note,.de-facts,.de-recipients,.de-confirmation,.marcas-form,.marcas-lista,.recriacao-requests,.mestre-analises-topo) {
-  background-color:#000!important; background-image:none!important; border-color:#bfa66b40!important;
-}
-/* Dialogs can be portaled outside main; activate the same palette only while the dashboard is mounted. */
-body[data-darkness-dashboard="true"] [role="dialog"],
-body[data-darkness-dashboard="true"] [role="alertdialog"],
-body[data-darkness-dashboard="true"] :is([role="dialog"],[role="alertdialog"]) :is(section,article,aside,nav,header,footer,fieldset,form,input,select,textarea,button,.de-delivery-item,.de-confirmation,.de-recipients button,.ee-entry,.ee-add,.ee-panel) {
-  background-color:#000!important; background-image:none!important; border-color:#bfa66b55!important; box-shadow:none!important;
-}
-body[data-darkness-dashboard="true"] :is([role="dialog"],[role="alertdialog"]) :is(h1,h2,h3,h4,p,label,small,strong,b,em,span,dt,dd,li,pre,button,a,input,select,textarea,summary) { color:#fff!important; }
-body[data-darkness-dashboard="true"] :is([role="dialog"],[role="alertdialog"]) :is(.de-kicker,.de-avatar,.de-check,.dialogo-global__rotulo) { color:#bfa66b!important; }
-body[data-darkness-dashboard="true"] :is([role="dialog"],[role="alertdialog"]) :is(button,a,input,select,textarea):focus-visible { outline:2px solid #bfa66b!important; outline-offset:3px; }

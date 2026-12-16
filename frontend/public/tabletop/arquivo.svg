@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800">
+  <defs>
+    <pattern id="stone" patternUnits="userSpaceOnUse" width="40" height="40">
+      <rect width="40" height="40" fill="#364647"/>
+      <path d="M0 39.5H40M39.5 0V40" stroke="#2e3c3d"/>
+    </pattern>
+    <pattern id="files" patternUnits="userSpaceOnUse" width="26" height="40">
+      <rect width="26" height="40" fill="#273335"/>
+      <path d="M2 2H24V38H2Z" stroke="#74827c" fill="#3c4c49"/>
+      <path d="M8 9H18" stroke="#b2a47b" stroke-width="3"/>
+    </pattern>
+    <radialGradient id="light">
+      <stop stop-color="#ffd693" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#efcc93" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shade">
+      <stop offset=".45" stop-color="#0c181a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0c181a" stop-opacity=".45"/>
+    </radialGradient>
+    <g id="shelf">
+      <rect x="5" y="9" width="208" height="40" rx="2" fill="#122021"/>
+      <rect width="208" height="40" rx="2" fill="url(#files)" stroke="#8c9385" stroke-width="3"/>
+    </g>
+    <g id="box" stroke="#978264" stroke-width="3" fill="#584e3e">
+      <rect x="4" y="7" width="56" height="56" fill="#162427" stroke="none"/>
+      <rect width="56" height="56"/><path d="M3 3L53 53M3 53L53 3"/>
+    </g>
+    <g id="desk">
+      <rect x="44" y="-13" width="48" height="122" fill="#192729" stroke="#828879" stroke-width="3" rx="10"/>
+      <rect x="5" y="22" width="136" height="64" fill="#162426"/>
+      <rect y="16" width="136" height="64" fill="#705e48" stroke="#b49a72" stroke-width="3" rx="3"/>
+      <path d="M3 33H133M3 62H133" stroke="#554531"/>
+      <rect x="17" y="35" width="25" height="31" fill="#b6b39a" transform="rotate(12 30 50)"/>
+      <circle cx="108" cy="35" r="9" fill="#debb79"/>
+      <circle cx="108" cy="35" r="126" fill="url(#light)"/>
+    </g>
+    <g id="wall" fill="none" stroke-linejoin="miter">
+      <path d="M555 744H56V56H1224V744H725M404 56V305M404 397V485H56M404 485V577M404 668V744M876 56V305M876 397V485H1224M876 485V577M876 668V744M404 272H575M705 272H876"/>
+    </g>
+  </defs>
+  <rect width="1280" height="800" fill="#182326"/>
+  <path d="M56 56H1224V744H56Z" fill="url(#stone)"/>
+  <path fill="#84775d" opacity=".17" d="M411 64H868V265H411ZM64 492H396V736H64Z"/>
+  <g fill="none" stroke="#c4baa0" stroke-width="2" opacity=".6">
+    <path d="M404 305H314A90 90 0 0 0 404 395M876 305H966A90 90 0 0 1 876 395M404 577H314A90 90 0 0 0 404 667M876 577H966A90 90 0 0 1 876 667M575 272V207A65 65 0 0 1 640 272M705 272V207A65 65 0 0 0 640 272"/>
+  </g>
+  <use href="#wall" stroke="#192729" stroke-width="20" transform="translate(6 9)"/>
+  <use href="#wall" stroke="#9eaa9b" stroke-width="15"/>
+  <use href="#wall" stroke="#536665" stroke-width="9"/>
+  <use href="#shelf" x="128" y="120"/><use href="#shelf" x="128" y="200"/><use href="#shelf" x="128" y="280"/>
+  <use href="#shelf" x="944" y="120"/><use href="#shelf" x="944" y="200"/><use href="#shelf" x="944" y="280"/>
+  <use href="#desk" x="465" y="117"/><use href="#desk" x="691" y="117"/>
+  <use href="#desk" x="1007" y="567"/>
+  <use href="#box" x="92" y="520"/><use href="#box" x="156" y="520"/><use href="#box" x="92" y="584"/>
+  <use href="#box" x="240" y="644" transform="rotate(-8 268 672)"/>
+  <g fill="none" stroke="#96a69a" opacity=".45">
+    <circle cx="640" cy="440" r="76"/><circle cx="640" cy="440" r="68"/>
+    <path d="M640 358L685 467H595ZM640 522L595 413H685ZM558 440H722M640 358V522"/>
+  </g>
+  <rect width="1280" height="800" fill="url(#shade)"/>
+  <g font-family="monospace" font-size="19" letter-spacing="4" text-anchor="middle" fill="#d6ddca">
+    <text x="230" y="420">ACERVO A</text><text x="1050" y="420">ACERVO B</text>
+    <text x="640" y="604">ÁTRIO</text><text x="640" y="716" fill="#dfc692">↑ ENTRADA</text>
+  </g>
+  <g stroke="#bdac87" stroke-width="2" fill="none">
+    <path d="M24 80V24H80M1200 24H1256V80M24 720V776H80M1200 776H1256V720"/>
+    <path d="M594 761H686M594 754V768M686 754V768"/>
+  </g>
+</svg>

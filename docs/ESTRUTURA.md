@@ -27,12 +27,10 @@ frontend/
     utils/                Funções de cálculo e transformação
     assets/               Imagens e outros recursos importados
 backend/                  API Node e persistência
-api/                      Adaptadores serverless legados
 cloudflare/               Workers e configuração de mídia
 supabase/                 Configuração e arquivos de banco
 scripts/                  Comandos mantidos de desenvolvimento
 docs/                     Documentação do projeto
-archive/development/      Material histórico fora da aplicação
 ```
 
 ## Convenções
@@ -43,7 +41,7 @@ archive/development/      Material histórico fora da aplicação
 - Use `styles/` para folhas de estilo de telas e áreas. Estilos já exclusivos de um componente podem continuar junto dele, como o reprodutor e o modal de descrição.
 - `pages/` continua sendo a entrada das telas: mudanças de organização não alteram URLs nem nomes de parâmetros de fichas.
 - Não copie regras para cada sistema ou tela. Importe as definições compartilhadas de `data/`.
-- Arquivos gerados, logs e rascunhos ficam em `tmp/` ou `work/` e não entram no Git. Material antigo já versionado foi preservado em `archive/development/`.
+- Arquivos gerados, logs e rascunhos ficam em `tmp/` ou `work/` e não entram no Git.
 - Mantenha segredos e dados locais fora do código. Esta organização não modifica credenciais, arquivos de personagem nem configurações de publicação.
 
 ## Verificação

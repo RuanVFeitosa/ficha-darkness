@@ -1,0 +1,121 @@
+.dsv-profile button.dsv-edit { margin:auto 26px 8px }
+.dsv-profile .dsv-edit + a { margin-top:0 }
+.dsv-editing .dsv-details { height:min(760px,90dvh) }
+.dse { display:flex; flex-direction:column; min-height:0; flex:1 }
+.dse-head,.dse footer,.dse-row,.dse-counter,.dse-reserve { display:flex; align-items:center; gap:10px; justify-content:space-between; flex-wrap:wrap }
+.dse-head { padding:16px 66px 16px var(--pad); border-bottom:1px solid var(--line) }
+.dse-head strong { font-size:19px }
+.dse .dsv-content { border:0; margin:0; padding-block:18px; min-inline-size:0; container-type:inline-size }
+.dse footer { border-top:1px solid var(--line); justify-content:flex-end; padding:14px var(--pad) }
+.dse footer button { padding-inline:14px }
+.dse footer span { color:#edb19e; font-size:12px }
+.dse label,.dse-counter { display:grid; gap:6px; font-size:13px; color:#c5c5c9 }
+.dse label { margin-bottom:14px }
+.dse :is(input:not([type=number],[type=checkbox]),textarea,select) {
+  display:block; width:100%; min-height:39px; border-radius:7px; border:1px solid #ffffff23; padding:9px 10px;
+  font:14px/1.4 "Segoe UI",sans-serif; background:#101113; color:var(--ink,#eee);
+}
+.dse textarea { resize:vertical; min-height:106px }
+.dse .dse-head select,.dse-row select { width:auto; max-width:100% }
+.dse .dse-row select { color:var(--gold) }
+.dse .dse-check { display:flex; align-items:center }
+.dse .dse-check input { appearance:auto; accent-color:var(--gold) }
+.dse fieldset > p { margin:12px 0; font-size:13px }
+.dse-skill,.dse-records details { margin:12px 0; padding:15px; background:#ffffff03; border:1px solid var(--line); border-radius:10px }
+.dse-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:16px 0 }
+.dse-skill .dse-grid { margin-bottom:0 }
+.dse-grid label { margin:0 }
+.dse-wide { grid-column:1/-1 }
+.dse-counter { display:flex }
+.dse-counter .dsv-stepper { justify-content:space-between; color:#eee; flex:none }
+.dse-reserve { display:grid; gap:6px }
+.dse-reserve .dse-counter { flex-wrap:nowrap }
+.dse-counter input { font:15px "Segoe UI",sans-serif; width:38px }
+.dse-counter button { font-size:20px; width:31px; min-height:34px }
+.dse .dse-row button { color:var(--gold) }
+.dse .dse-remove { color:#e6a495 }
+.dse-records summary { cursor:pointer; overflow-wrap:anywhere }
+.dse-records { margin-bottom:18px }
+.dse-discard { position:absolute; inset:0; z-index:4; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; align-content:center; gap:22px; background:#101113f5 }
+.dse-discard strong { width:100%; text-align:center; font-size:20px }
+.dsv-skills + h3 { margin-top:22px }
+@container(max-width:505px) {
+  .dse-grid { grid-template-columns:1fr; gap:12px }
+  .dse-reserve { border-top:1px solid var(--line); padding-top:12px }
+}
+@media(max-width:720px) {
+  .dsv-profile button.dsv-edit { margin:0 0 8px }
+  .dsv-editing .dsv-profile { display:none }
+  .dsv-editing .dsv-details { max-height:94dvh; height:94dvh }
+  .dse .dsv-content { overflow:auto }
+  .dse .dse-head { padding:12px 16px }
+  .dse .dse-head strong { width:100%; min-height:34px }
+  .dse .dse-head select { width:100% }
+  .dse footer { padding:10px; gap:5px }
+  .dse footer button { padding-inline:10px }
+}
+.dse .dse-skill .dse-row select { width:auto; max-width:100% }
+.dse-reserve { grid-template-columns:minmax(0,1fr) }
+.dse .dsv-stepper button:disabled { opacity:.35 }
+.dse .dsv-stepper button:not(:disabled) { color:var(--gold) }
+.dse .dsv-stepper button:hover { background:#ffffff12 }
+.dsv .dse input[type=color] { padding:4px; cursor:pointer }
+.dsv .dse input[type=number] { width:48px }
+.dsv .dse-skill .dsv-stepper input { width:36px }
+.dsv ul + h3 { margin-top:20px }
+@media(max-width:720px) {
+  .dse .dse-head select { width:100% }
+}
+
+/* O resumo e o editor compartilham as mesmas marcas de reserva. */
+dialog.dsv:has(.dse-skills,.dse) { width:min(1260px,96vw) }
+.dsv:has(.dse-skills,.dse) .dsv-layout { grid-template-columns:clamp(265px,26%,330px) minmax(0,1fr) }
+.dsv .dsv-content { container-type:inline-size }
+.dse-skills { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:24px; align-items:start }
+.dse-entry { border-bottom:1px solid var(--line) }
+.dse-entry.is-open { grid-column:1/-1; background:#ffffff03 }
+.dse-line { display:grid; grid-template-columns:minmax(0,1fr) auto 24px; align-items:center; gap:9px; min-height:76px; padding:7px 0 }
+.dsv .dse-name { justify-content:start; gap:10px; text-align:left }
+.dse-name svg { flex:none; color:#bdb495; border:1px solid #ffffff20; box-sizing:content-box; padding:4px }
+.dse-name strong { display:block; font-size:14px; font-weight:600 }
+.dse-name small { display:block; color:#cec6b6; font-size:10px; line-height:1.35; margin-top:4px }
+.dse-name em { color:var(--muted); font-style:normal }
+.dsv .dse-tune { color:#a29e96 }
+.dsv .dse-tune[aria-expanded=true] { color:var(--gold) }
+.dse-marks { display:flex; align-items:center; justify-content:flex-end; min-height:26px; color:#c8ae7f }
+.dse-marks.impulse { color:#92b779 }
+.dse-marks > span { width:57px; font-size:10px; letter-spacing:.04em; text-transform:uppercase }
+.dsv .dse-marks button { min-height:25px; width:23px; border-radius:3px; color:inherit; margin:0; padding:0 }
+.dsv .dse-marks button:disabled { opacity:.35 }
+.dsv .dse-marks button:hover:not(:disabled) { background:#ffffff1c }
+.dse-marks button i { display:block; width:19px; height:6px; border:1px solid currentColor }
+.dse-marks button[aria-pressed=true] i { background:currentColor }
+.dse-marks .espiral-die { width:19px; min-width:19px; height:20px; font:700 9px/1 "Segoe UI",sans-serif; margin:0; background:#58724a }
+.dse-marks button[aria-pressed=true] .espiral-die { background:#9ac47e }
+.dse-marks .espiral-die-4 > span { transform:translateY(3px) }
+.dse-marks small { padding-left:4px; font-size:11px }
+.dse .dsv-attributes > div { position:relative; cursor:pointer }
+.dse .dsv-attributes > div:focus-within,.dse .dsv-attributes > div:hover { border-color:var(--gold) }
+.dse .dsv-attributes > div:after { content:"⌄"; position:absolute; top:5px; right:8px; color:var(--gold); pointer-events:none }
+.dse .dsv-attributes select { position:absolute; inset:0; height:100%; opacity:0; cursor:pointer }
+@container(max-width:755px) {
+  .dse-skills { grid-template-columns:1fr }
+}
+@container(max-width:390px) {
+  .dse-name svg { display:none }
+  .dse-line { gap:4px; grid-template-columns:minmax(0,1fr) auto 22px }
+  .dse-marks > span { width:49px; font-size:9px }
+  .dsv .dse-marks button { width:21px; min-height:29px }
+  .dse-name strong { font-size:13px }
+  .dse .dsv-attributes > div:after { top:0; right:3px }
+}
+@container(max-width:320px) {
+  .dse-line { grid-template-columns:1fr 24px }
+  .dse-name { grid-column:1 }
+  .dse-line > div { grid-row:2; grid-column:1/-1; display:flex; justify-content:space-between; flex-wrap:wrap }
+  .dsv .dse-marks button { width:30px }
+  .dse-marks > span { width:72px }
+}
+@media(max-width:720px) {
+  dialog.dsv:has(.dse-skills,.dse) { width:min(100%,520px) }
+}

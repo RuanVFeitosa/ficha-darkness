@@ -23,7 +23,7 @@ export default function PainelMestreOrdem({ usuario, onSair, children }) {
     <Suspense fallback={<p role="status">Abrindo ferramentas de Ordem…</p>}>
       {area === 'master' && proprietario ? <MasterAccounts usuarioMestre={usuario} embedded sistema="ordem" /> : area === 'campanha'
         ? <CampanhaDashboard mestreId={proprietario ? undefined : usuario.id} sistemaPainel="ordem" permite3D={proprietario} />
-        : <FerramentasOrdem abaIntegrada={area} podeEditarImagem={proprietario} />}
+        : <FerramentasOrdem abaIntegrada={area} mestreId={usuario.id} podeEditarImagem={proprietario} />}
     </Suspense>
   </MasterSystemPanel>;
 }

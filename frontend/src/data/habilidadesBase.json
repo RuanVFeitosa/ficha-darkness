@@ -1,0 +1,572 @@
+[
+  {
+    "name": "Golpe Calculado",
+    "action": "Padrão",
+    "category": "Ofensiva",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Antes de atacar, abra mão do movimento deste turno. Em Sucesso, cause perda extra de 1d4 de Integridade.",
+      "Antes de atacar, abra mão do movimento deste turno. Em Sucesso, cause perda extra de 1d6 de Integridade.",
+      "Antes de atacar, abra mão do movimento deste turno. Em Sucesso, cause perda extra de 1d8 de Integridade."
+    ]
+  },
+  {
+    "name": "Sem Hesitar",
+    "action": "Livre",
+    "category": "Ofensiva",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "Receba Impulso d4 no primeiro ataque da cena de conflito.",
+      "Receba Impulso d6 no primeiro ataque da cena de conflito.",
+      "Receba Impulso d8 no primeiro ataque da cena de conflito."
+    ]
+  },
+  {
+    "name": "Ponto Fraco",
+    "action": "Livre",
+    "category": "Ofensiva",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Em Sucesso por margem de 3 ou mais, ignore até 2 de Proteção ao calcular a perda de Integridade.",
+      "Em Sucesso por margem de 3 ou mais, ignore até 3 de Proteção ao calcular a perda de Integridade.",
+      "Em Sucesso por margem de 3 ou mais, ignore até 4 de Proteção ao calcular a perda de Integridade."
+    ]
+  },
+  {
+    "name": "Violência Controlada",
+    "action": "Livre",
+    "category": "Ofensiva",
+    "hope": [
+      4,
+      2
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Uma vez por cena, após acertar, maximize um dado de dano de até d6 ao calcular a perda de Integridade.",
+      "Uma vez por cena, após acertar, maximize um dado de dano de até d8 ao calcular a perda de Integridade.",
+      "Uma vez por cena, após acertar, maximize um dado de dano de até d12 ao calcular a perda de Integridade."
+    ]
+  },
+  {
+    "name": "Derrubada",
+    "action": "Padrão",
+    "category": "Ofensiva",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Em Sucesso corpo a corpo, troque todo o dano por derrubar, empurrar ou desequilibrar o alvo, interrompendo seu movimento.",
+      "Em Sucesso corpo a corpo, troque metade do dano por derrubar, empurrar ou desequilibrar o alvo, interrompendo seu movimento.",
+      "Em Sucesso corpo a corpo, troque 1 ponto de dano por derrubar, empurrar ou desequilibrar o alvo, interrompendo seu movimento."
+    ]
+  },
+  {
+    "name": "Alvo Prioritário",
+    "action": "Movimento",
+    "category": "Ofensiva",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "Marque uma ameaça percebida até o fim da cena. No primeiro ataque de cada rodada contra ela, reduza em uma categoria a Tensão circunstancial.",
+      "Marque uma ameaça percebida até o fim da cena. No primeiro ataque de cada rodada contra ela, reduza em duas categorias a Tensão circunstancial.",
+      "Marque uma ameaça percebida até o fim da cena. No primeiro ataque de cada rodada contra ela, reduza em três categorias a Tensão circunstancial."
+    ]
+  },
+  {
+    "name": "Ataque de Oportunidade",
+    "action": "Reação",
+    "category": "Ofensiva",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Uma vez por rodada, quando um inimigo se expuser ao sair do seu alcance, ataque-o como reação se estiver imóvel.",
+      "Uma vez por rodada, quando um inimigo se expuser ao sair do seu alcance, ataque-o como reação.",
+      "Uma vez por rodada, quando um inimigo se expuser ao sair do seu alcance, ataque-o sem gastar reação."
+    ]
+  },
+  {
+    "name": "Tudo ou Nada",
+    "action": "Livre",
+    "category": "Ofensiva",
+    "hope": [
+      6,
+      3
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "Uma vez por cena, receba Impulso d4 ao atacar. Até sua próxima ação, ataques contra você recebem Impulso d6.",
+      "Uma vez por cena, receba Impulso d6 ao atacar. Até sua próxima ação, ataques contra você recebem Impulso d6.",
+      "Uma vez por cena, receba Impulso d8 ao atacar. Até sua próxima ação, ataques contra você recebem Impulso d6."
+    ]
+  },
+  {
+    "name": "Último Fôlego",
+    "action": "Livre",
+    "category": "Resistência",
+    "hope": [
+      4,
+      2
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Permaneça consciente uma vez por cena ao chegar a zero de Integridade. Realize um movimento antes de cair.",
+      "Permaneça consciente uma vez por cena ao chegar a zero de Integridade. Realize uma ação padrão antes de cair.",
+      "Permaneça consciente uma vez por cena ao chegar a zero de Integridade. Realize uma ação completa antes de cair."
+    ]
+  },
+  {
+    "name": "Suportar a Dor",
+    "action": "Livre",
+    "category": "Resistência",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "Ao sofrer um Trauma, reduza em uma categoria a Tensão causada por ele até o fim da cena.",
+      "Ao sofrer um Trauma, reduza em duas categorias a Tensão causada por ele até o fim da cena.",
+      "Ao sofrer um Trauma, reduza em três categorias a Tensão causada por ele até o fim da cena."
+    ]
+  },
+  {
+    "name": "Respira",
+    "action": "Livre",
+    "category": "Resistência",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Uma vez por cena, quando a Pressão aumentar, reduza a intensidade resultante em uma categoria.",
+      "Uma vez por cena, quando a Pressão aumentar, reduza a intensidade resultante em duas categorias.",
+      "Uma vez por cena, quando a Pressão aumentar, reduza a intensidade resultante em três categorias."
+    ]
+  },
+  {
+    "name": "Instinto de Sobrevivência",
+    "action": "Livre",
+    "category": "Resistência",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Ao cair a um quarto da Integridade ou menos, mova-se meio deslocamento até um local seguro.",
+      "Ao cair a um quarto da Integridade ou menos, mova-se um deslocamento até um local seguro.",
+      "Ao cair a um quarto da Integridade ou menos, mova-se um deslocamento sem provocar reações até um local seguro."
+    ]
+  },
+  {
+    "name": "Mente Ancorada",
+    "action": "Livre",
+    "category": "Resistência",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Domínio",
+    "levels": [
+      "Uma vez por cena, após Falha em Controle Mental, use o Domínio de Rerrolagem sem custo nesse teste.",
+      "Uma vez por cena, após Falha em Controle Mental, use o Domínio de Consistência sem custo nesse teste.",
+      "Uma vez por cena, após Falha em Controle Mental, use o Domínio de Maximização sem custo nesse teste."
+    ]
+  },
+  {
+    "name": "Ainda Não",
+    "action": "Livre",
+    "category": "Resistência",
+    "hope": [
+      4,
+      2
+    ],
+    "method": "Resultados",
+    "levels": [
+      "Uma vez por sessão, em um teste de Propósito, converta uma Falha por até 1 ponto em Impasse.",
+      "Uma vez por sessão, em um teste de Propósito, converta uma Falha por até 2 pontos em Impasse.",
+      "Uma vez por sessão, em um teste de Propósito, converta uma Falha por até 3 pontos em Impasse."
+    ]
+  },
+  {
+    "name": "Adrenalina",
+    "action": "Movimento",
+    "category": "Resistência",
+    "hope": [
+      3,
+      2
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Por 1 rodada, suspenda a limitação de movimento de um Trauma. Ao final, eleve a Pressão uma categoria.",
+      "Por 2 rodadas, suspenda a limitação de movimento de um Trauma. Ao final, eleve a Pressão uma categoria.",
+      "Por 3 rodadas, suspenda a limitação de movimento de um Trauma. Ao final, eleve a Pressão uma categoria."
+    ]
+  },
+  {
+    "name": "Recusar o Chão",
+    "action": "Reação",
+    "category": "Resistência",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Uma vez por cena, ao ser derrubado, levante-se como reação.",
+      "Uma vez por cena, ao ser derrubado, permaneça de pé.",
+      "Uma vez por cena, ao ser derrubado, permaneça de pé e avance meio deslocamento."
+    ]
+  },
+  {
+    "name": "Sobrevivente",
+    "action": "Livre",
+    "category": "Resistência",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "Enquanto estiver consciente e em estado crítico, receba Impulso d4 nos testes de Sobrevivência.",
+      "Enquanto estiver consciente e em estado crítico, receba Impulso d6 nos testes de Sobrevivência.",
+      "Enquanto estiver consciente e em estado crítico, receba Impulso d8 nos testes de Sobrevivência."
+    ]
+  },
+  {
+    "name": "Por um Fio",
+    "action": "Livre",
+    "category": "Resistência",
+    "hope": [
+      8,
+      4
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Uma vez por sessão, se houver chance plausível de sobreviver a um efeito fatal, fique com zero de Integridade e um Trauma.",
+      "Uma vez por sessão, se houver chance plausível de sobreviver a um efeito fatal, fique com zero de Integridade, estabilizado.",
+      "Uma vez por sessão, se houver chance plausível de sobreviver a um efeito fatal, fique com 1 de Integridade e um Trauma."
+    ]
+  },
+  {
+    "name": "Olhar Treinado",
+    "action": "Completa",
+    "category": "Percepção",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Categoria",
+    "levels": [
+      "Ao observar uma área, aumente a Capacidade em uma categoria (máximo d12) para encontrar pistas, ameaças ou alterações relevantes.",
+      "Ao observar uma área, aumente a Capacidade em duas categorias (máximo d12) para encontrar pistas, ameaças ou alterações relevantes.",
+      "Ao observar uma área, aumente a Capacidade em três categorias (máximo d12) para encontrar pistas, ameaças ou alterações relevantes."
+    ]
+  },
+  {
+    "name": "Algo Está Errado",
+    "action": "Livre",
+    "category": "Percepção",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Uma vez por cena, ao entrar em área com perigo perceptível, receba um alerta do mestre e uma reação para observar.",
+      "Uma vez por cena, ao entrar em área com perigo perceptível, receba um alerta do mestre e uma reação para observar ou recuar.",
+      "Uma vez por cena, ao entrar em área com perigo perceptível, receba um alerta do mestre e um movimento imediato antes da iniciativa."
+    ]
+  },
+  {
+    "name": "Leitura de Movimento",
+    "action": "Movimento",
+    "category": "Percepção",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "Escolha uma criatura observada. Até sua próxima ação, receba Impulso d4 para reagir às ações físicas dela.",
+      "Escolha uma criatura observada. Até sua próxima ação, receba Impulso d6 para reagir às ações físicas dela.",
+      "Escolha uma criatura observada. Até sua próxima ação, receba Impulso d8 para reagir às ações físicas dela."
+    ]
+  },
+  {
+    "name": "Procurar o Ausente",
+    "action": "Padrão",
+    "category": "Percepção",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Resultados",
+    "levels": [
+      "Ao investigar a ausência de algo que deveria estar presente na cena, converta um Impasse em Sucesso se a Capacidade natural mostrar pelo menos 4.",
+      "Ao investigar a ausência de algo que deveria estar presente na cena, converta um Impasse em Sucesso se a Capacidade natural mostrar pelo menos 3.",
+      "Ao investigar a ausência de algo que deveria estar presente na cena, converta um Impasse em Sucesso se a Capacidade natural mostrar pelo menos 2."
+    ]
+  },
+  {
+    "name": "Memória Visual",
+    "action": "Livre",
+    "category": "Percepção",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Domínio",
+    "levels": [
+      "Ao recordar rostos, objetos ou posições já observados, use o Domínio de Rerrolagem sem custo em Percepção.",
+      "Ao recordar rostos, objetos ou posições já observados, use o Domínio de Consistência sem custo em Percepção.",
+      "Ao recordar rostos, objetos ou posições já observados, use o Domínio de Maximização sem custo em Percepção."
+    ]
+  },
+  {
+    "name": "Sentir a Emboscada",
+    "action": "Livre",
+    "category": "Percepção",
+    "hope": [
+      3,
+      2
+    ],
+    "method": "Resultados",
+    "levels": [
+      "Ao testar Percepção para evitar ser surpreendido por uma ameaça detectável, converta uma Falha por até 1 ponto em Impasse.",
+      "Ao testar Percepção para evitar ser surpreendido por uma ameaça detectável, converta uma Falha por até 2 pontos em Impasse.",
+      "Ao testar Percepção para evitar ser surpreendido por uma ameaça detectável, converta uma Falha por até 3 pontos em Impasse."
+    ]
+  },
+  {
+    "name": "Varredura",
+    "action": "Padrão",
+    "category": "Percepção",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "Até sua próxima ação, imponha Tensão d4 a quem tentar se esconder ou se aproximar discretamente de você.",
+      "Até sua próxima ação, imponha Tensão d6 a quem tentar se esconder ou se aproximar discretamente de você.",
+      "Até sua próxima ação, imponha Tensão d8 a quem tentar se esconder ou se aproximar discretamente de você."
+    ]
+  },
+  {
+    "name": "Reconhecer Padrão",
+    "action": "Livre",
+    "category": "Percepção",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Categoria",
+    "levels": [
+      "Após observar duas repetições de um comportamento, mecanismo ou fenômeno, aumente a Capacidade em uma categoria (máximo d12) para antecipar a próxima.",
+      "Após observar duas repetições de um comportamento, mecanismo ou fenômeno, aumente a Capacidade em duas categorias (máximo d12) para antecipar a próxima.",
+      "Após observar duas repetições de um comportamento, mecanismo ou fenômeno, aumente a Capacidade em três categorias (máximo d12) para antecipar a próxima."
+    ]
+  },
+  {
+    "name": "Atenção Dividida",
+    "action": "Movimento",
+    "category": "Percepção",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Acompanhe dois pontos de interesse com uma única ação de observação.",
+      "Acompanhe três pontos de interesse com uma única ação de observação.",
+      "Acompanhe quatro pontos de interesse com uma única ação de observação."
+    ]
+  },
+  {
+    "name": "Instante Perfeito",
+    "action": "Livre",
+    "category": "Percepção",
+    "hope": [
+      6,
+      3
+    ],
+    "method": "Domínio",
+    "levels": [
+      "Uma vez por cena, após rolar Sentido e antes das consequências, use o Domínio de Rerrolagem sem custo nesse teste.",
+      "Uma vez por cena, após rolar Sentido e antes das consequências, use o Domínio de Consistência sem custo nesse teste.",
+      "Uma vez por cena, após rolar Sentido e antes das consequências, use o Domínio de Maximização sem custo nesse teste."
+    ]
+  },
+  {
+    "name": "Orientação Precisa",
+    "action": "Movimento",
+    "category": "Apoio",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "Um aliado que ouça sua orientação e tenha experiência relevante recebe Impulso d4 no próximo teste relacionado.",
+      "Um aliado que ouça sua orientação e tenha experiência relevante recebe Impulso d6 no próximo teste relacionado.",
+      "Um aliado que ouça sua orientação e tenha experiência relevante recebe Impulso d8 no próximo teste relacionado."
+    ]
+  },
+  {
+    "name": "Cobertura!",
+    "action": "Reação",
+    "category": "Apoio",
+    "hope": [
+      1,
+      1
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "Uma vez por rodada, quando um aliado próximo for alvo, imponha Tensão d4 ao ataque.",
+      "Uma vez por rodada, quando um aliado próximo for alvo, imponha Tensão d6 ao ataque.",
+      "Uma vez por rodada, quando um aliado próximo for alvo, imponha Tensão d8 ao ataque."
+    ]
+  },
+  {
+    "name": "Estabilização de Campo",
+    "action": "Completa",
+    "category": "Apoio",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Ao tratar alguém com zero de Integridade, estabilize-o com uma ação completa. Novo dano pode desfazer a estabilização.",
+      "Ao tratar alguém com zero de Integridade, estabilize-o com uma ação padrão. Novo dano pode desfazer a estabilização.",
+      "Ao tratar alguém com zero de Integridade, estabilize-o com um movimento. Novo dano pode desfazer a estabilização."
+    ]
+  },
+  {
+    "name": "Tirar da Linha de Fogo",
+    "action": "Movimento",
+    "category": "Apoio",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Mova um aliado próximo junto com você para sair de perigo. Percorra até meio deslocamento.",
+      "Mova um aliado próximo junto com você para sair de perigo. Percorra até um deslocamento.",
+      "Mova um aliado próximo junto com você para sair de perigo. Percorra até um deslocamento sem provocar reações."
+    ]
+  },
+  {
+    "name": "Dividir o Peso",
+    "action": "Livre",
+    "category": "Apoio",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Exceções mecânicas",
+    "levels": [
+      "Quando a Pressão de um aliado próximo aumentar, transfira até uma categoria desse aumento para sua Pressão, respeitando o limite de d12.",
+      "Quando a Pressão de um aliado próximo aumentar, transfira até duas categorias desse aumento para sua Pressão, respeitando o limite de d12.",
+      "Quando a Pressão de um aliado próximo aumentar, transfira até três categorias desse aumento para sua Pressão, respeitando o limite de d12."
+    ]
+  },
+  {
+    "name": "Coordenar Ataque",
+    "action": "Padrão",
+    "category": "Apoio",
+    "hope": [
+      3,
+      2
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "O próximo ataque de um aliado contra o inimigo que você indicar recebe Impulso d4.",
+      "O próximo ataque de um aliado contra o inimigo que você indicar recebe Impulso d6.",
+      "O próximo ataque de um aliado contra o inimigo que você indicar recebe Impulso d8."
+    ]
+  },
+  {
+    "name": "Âncora",
+    "action": "Padrão",
+    "category": "Apoio",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "Um aliado que ouça sua voz recebe Impulso d4 no próximo teste de Controle Mental ou Propósito.",
+      "Um aliado que ouça sua voz recebe Impulso d6 no próximo teste de Controle Mental ou Propósito.",
+      "Um aliado que ouça sua voz recebe Impulso d8 no próximo teste de Controle Mental ou Propósito."
+    ]
+  },
+  {
+    "name": "Mãos Firmes",
+    "action": "Padrão",
+    "category": "Apoio",
+    "hope": [
+      0,
+      0
+    ],
+    "method": "Categoria",
+    "levels": [
+      "Ao auxiliar diretamente em uma tarefa que conheça, o aliado pode aumentar a Capacidade em uma categoria (máximo d12) no teste relacionado.",
+      "Ao auxiliar diretamente em uma tarefa que conheça, o aliado pode aumentar a Capacidade em duas categorias (máximo d12) no teste relacionado.",
+      "Ao auxiliar diretamente em uma tarefa que conheça, o aliado pode aumentar a Capacidade em três categorias (máximo d12) no teste relacionado."
+    ]
+  },
+  {
+    "name": "Abertura Tática",
+    "action": "Padrão",
+    "category": "Apoio",
+    "hope": [
+      2,
+      1
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "O primeiro aliado a agir sobre o alvo ou obstáculo analisado reduz em uma categoria a Tensão circunstancial.",
+      "O primeiro aliado a agir sobre o alvo ou obstáculo analisado reduz em duas categorias a Tensão circunstancial.",
+      "O primeiro aliado a agir sobre o alvo ou obstáculo analisado reduz em três categorias a Tensão circunstancial."
+    ]
+  },
+  {
+    "name": "Levanta",
+    "action": "Padrão",
+    "category": "Apoio",
+    "hope": [
+      4,
+      2
+    ],
+    "method": "Impulso e Tensão",
+    "levels": [
+      "Até o fim da próxima ação de um aliado consciente, ele reduz em uma categoria a Tensão causada por Trauma ou condição debilitante.",
+      "Até o fim da próxima ação de um aliado consciente, ele reduz em duas categorias a Tensão causada por Trauma ou condição debilitante.",
+      "Até o fim da próxima ação de um aliado consciente, ele reduz em três categorias a Tensão causada por Trauma ou condição debilitante."
+    ]
+  }
+]

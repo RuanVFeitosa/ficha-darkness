@@ -1,3 +1,4 @@
+import EspiralDice from './EspiralDice';
 import { saveWeapon, useDarknessWeaponCatalog } from '../../utils/darknessWeaponCatalog';
 import { darknessAbilityName } from '../../utils/darknessAbilityName';
 import { consolidarOfensivasAdquiridas } from '../../data/ofensivasConsolidadas';
@@ -67,8 +68,8 @@ export default function EspiralDashboardCatalog({ kind, fichas = [], onGrant, da
       const owned = entry.type === 'ability' && consolidarOfensivasAdquiridas(selectedFicha?.personagem?.evolution?.abilities || []).some(item => item.id === entry.id);
       return <article className="ed-catalog-card" key={entry.id}>
         <span className="ed-eyebrow">{abilities ? `${entry.category}${entry.action ? ` · Ação ${entry.action}` : ''}` : categories.find(item => item.id === entry.category)?.nome}</span><h3>{abilities ? darknessAbilityName(entry.name) : entry.name}</h3>
-        {!abilities && <><div className="ed-catalog-facts">{entry.damage && <span>Dano <b>{espiralDiceText(entry.damage)}</b></span>}{entry.value !== undefined && <span>Proteção <b>{entry.value}</b></span>}{entry.region && <span>Região <b>{entry.region}</b></span>}</div><p>{entry.detail}</p></>}
-        {abilities && <>{entry.hope && <p className="ed-catalog-hope">Esperança: {entry.hope[0] ? `${entry.hope[0]} no Fracasso / ${entry.hope[1]} no Sucesso com Consequência` : 'sem custo'}</p>}<ol className="ed-catalog-levels">{entry.levels.map((level, index) => <li key={index}><b>Nível {['I', 'II', 'III'][index]}</b><p>{level}</p></li>)}</ol></>}
+        {!abilities && <><div className="ed-catalog-facts">{entry.damage && <span>Dano <b>{espiralDiceText(entry.damage)}</b></span>}{entry.value !== undefined && <span>Proteção <b>{entry.value}</b></span>}{entry.region && <span>Região <b>{entry.region}</b></span>}</div><p><EspiralDice value={entry.detail}/></p></>}
+        {abilities && <>{entry.hope && <p className="ed-catalog-hope">Esperança: {entry.hope[0] ? `${entry.hope[0]} no Fracasso / ${entry.hope[1]} no Sucesso com Consequência` : 'sem custo'}</p>}<ol className="ed-catalog-levels">{entry.levels.map((level, index) => <li key={index}><b>Nível {['I', 'II', 'III'][index]}</b><p><EspiralDice value={level}/></p></li>)}</ol></>}
         {entry.type==='weapon' && entry.weaponGroup==='fogo' && <label>Balas na entrega<input type="number" min="0" max="9999" step="1" aria-label={`Balas na entrega de ${abilities ? darknessAbilityName(entry.name) : entry.name}`} value={initialAmmo[entry.id] ?? 0} onChange={event=>setInitialAmmo(current=>({...current,[entry.id]:event.target.value}))}/></label>}
         {darkness && entry.type === 'weapon' && <button type="button" onClick={() => { setEditingWeapon({ ...entry }); setWeaponError(''); }} aria-label={'Editar arma: ' + entry.name}>Editar arma</button>}
         {entry.type !== 'vertente' && <button type="button" className="ed-catalog-grant" disabled={!selectedFicha || owned} onClick={() => grant(entry)} aria-label={`${owned ? 'Já concedida' : 'Conceder'}: ${abilities ? darknessAbilityName(entry.name) : entry.name}`}>{owned ? 'Já adquirida' : abilities ? 'Conceder habilidade ↗' : 'Dar item ↗'}</button>}

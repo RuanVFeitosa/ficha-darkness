@@ -1,13 +1,13 @@
 import catalogo from './habilidadesDarknessAdaptadas.json';
 import fusoes from './fusoesOfensivas.json';
 
+import { publicarHabilidade } from './regrasHabilidades';
+
 export const FONTES_OFENSIVAS_MESCLADAS = new Set(fusoes.flatMap(group => group.members));
-export const OFENSIVAS_CONSOLIDADAS = fusoes.map(group => ({
+export const OFENSIVAS_CONSOLIDADAS = fusoes.map(group => publicarHabilidade({
   id: `Ofensiva:${group.name}`, name: group.name, category: 'Ofensiva',
   action: group.action, hope: group.hope, limit: group.limit || 'cena',
-  detail: group.effects[0], levels: group.effects.map((effect, index) =>
-    index ? `${group.effects[0]} ${group.effects.slice(1, index + 1).join(' ')}` : effect),
-  rules: catalogo[0].rules,
+  method: group.method, levels: group.levels,
   mergedSourceIds: group.members,
 }));
 

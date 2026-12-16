@@ -1,0 +1,46 @@
+.os-trail-field { display: grid; gap: 6px; min-width: 0; align-content: end; }
+.os-trail-field > span { font-size: .8rem; color: var(--os-muted, #bebbc8); }
+.os-trail-field > button { overflow-wrap: anywhere; }
+.ordem-sheet dialog.os-trails {
+  --trail-accent: var(--room-accent, var(--ink, #cbb7ff));
+  --trail-tint: color-mix(in srgb, var(--trail-accent) 11%, #11121b);
+  width: min(690px, 94vw);
+  max-height: 86dvh;
+  margin: auto;
+  padding: clamp(15px, 3vw, 26px);
+  border: 1px solid #ffffff26;
+  border-radius: 16px;
+  color: #f4f2fc;
+  background: #101119;
+  box-shadow: 0 22px 100px #000b;
+  text-align: left;
+  color-scheme: dark;
+  overscroll-behavior: contain;
+}
+.os-trails::backdrop { background: #05050ac9; backdrop-filter: blur(5px); }
+.os-trails:not([open]) { display: none; }
+.os-trails[open], .os-trails form, .os-trails fieldset, .os-trails .os-trail-results { display: grid; gap: 10px; }
+.os-trails header, .os-trails footer, .os-trails .os-trail-class, .os-trails strong, .os-trails button span {
+  display: flex; align-items: center; gap: 8px;
+}
+.os-trails header, .os-trails strong { justify-content: space-between; }
+.ordem-sheet .os-trails h2 { font: 600 1.4rem Georgia, serif; margin: 0; overflow-wrap: anywhere; }
+.os-trails .os-trail-class { color: var(--trail-accent); font-size: .85rem; }
+.ordem-sheet .os-trails button { background: #ffffff04; border: 1px solid #ffffff20; border-radius: 8px; color: inherit; padding: 9px 12px; }
+.ordem-sheet .os-trails .os-trail-results button { display: grid; justify-content: stretch; gap: 9px; padding: 13px 16px; text-align: left; overflow-wrap: anywhere; }
+.ordem-sheet .os-trails button:is(:hover, [aria-pressed="true"]), .ordem-sheet .os-trails footer button:last-child {
+  border-color: var(--trail-accent); background-color: var(--trail-tint); color: var(--trail-accent);
+}
+.os-trails small { padding: 3px 7px; border-radius: 5px; font-size: .72rem; color: #d6d3de; background: #0004; }
+.os-trails small:first-child { color: var(--trail-accent); background: var(--trail-tint); }
+.os-trails .os-trail-results { max-height: 40dvh; overflow-y: auto; padding: 3px; }
+.os-trails footer { flex-wrap: wrap; justify-content: flex-end; }
+.os-trails summary { cursor: pointer; padding: 10px 0; color: var(--trail-accent); }
+.os-trails fieldset { margin: 8px 0; padding: 12px; border: 1px solid #ffffff26; border-radius: 8px; min-width: 0; }
+.ordem-sheet .os-trails :is(input,textarea) { width: 100%; background: #090a10; padding: 10px; font-size: .92rem; }
+.ordem-sheet .os-trails p { color: #bbbcca; font-size: .85rem; }
+.ordem-sheet .os-trails [role="alert"] { color: #ff929e; }
+@media (prefers-reduced-motion: no-preference) {
+  .os-trails[open] { animation: trail-open .18s ease-out; }
+  @keyframes trail-open { from { transform: translateY(8px); opacity: 0; } }
+}

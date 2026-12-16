@@ -1,3 +1,4 @@
+import EspiralDice from './EspiralDice';
 import { darknessAbilityName } from '../../utils/darknessAbilityName';
 import React, { useState } from 'react';
 import { HABILIDADES_ESPIRAL } from '../../data/habilidadesEspiral';
@@ -32,7 +33,7 @@ export default function EscolhaHabilidades({ value, onChange, unlimited = false 
       const selected = value.some(item => item.id === ability.id);
       return <label className="ec-ability-option" key={ability.id}>
         <input type="checkbox" aria-label={darknessAbilityName(ability.name)} checked={selected} disabled={!selected && full} onChange={() => toggle(ability)} />
-        <span className="ec-ability-copy"><strong>{darknessAbilityName(ability.name)}</strong><small>{search.trim() ? `${ability.category} · ` : ''}Ação {ability.action} · Nível I</small><span>{ability.detail}</span><b>{selected ? 'Selecionada' : 'Selecionar habilidade'}</b></span>
+        <span className="ec-ability-copy"><strong>{darknessAbilityName(ability.name)}</strong><small>{search.trim() ? `${ability.category} · ` : ''}Ação {ability.action} · Nível I</small><span><EspiralDice value={ability.detail}/></span><b>{selected ? 'Selecionada' : 'Selecionar habilidade'}</b></span>
       </label>;
     })}</div>
     {!entries.length && <p className="ec-ability-no-results">Nenhuma habilidade encontrada. Tente outro nome ou efeito.</p>}

@@ -1,0 +1,48 @@
+.os-character-sheet .os-table-trigger,
+.os-character-sheet .os-table-entry form button {
+  background: var(--ink);
+  color: #101114;
+  font-weight: 700;
+}
+.os-character-sheet .os-table-entry {
+  box-sizing: border-box;
+  width: min(460px, 92vw);
+  max-height: 86dvh;
+  margin: auto;
+  padding: clamp(18px, 5vw, 28px);
+  border: 1px solid var(--os-line);
+  border-radius: 14px;
+  background: var(--os-panel);
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  box-shadow: 0 20px 70px #0009;
+}
+.os-table-entry::backdrop { background: #050608cf; }
+.os-character-sheet .os-table-entry .os-table-close { float: right; padding: 6px; }
+.os-character-sheet .os-table-entry small { display: block; color: var(--ink); letter-spacing: .1em; text-transform: uppercase; font: 11px/1.6 monospace; }
+.os-character-sheet .os-table-entry h2 { margin: 6px 0 20px; font-size: 1.4rem; }
+.os-character-sheet .os-table-entry h3 { margin: 20px 0 10px; font-size: 1rem; }
+.os-character-sheet .os-table-entry p { margin: 8px 0; color: var(--os-muted); }
+.os-character-sheet .os-table-entry .os-error { color: #ffaaa4; }
+.os-character-sheet .os-table-entry form { padding-bottom: 20px; border-bottom: 1px solid var(--os-line); }
+.os-character-sheet .os-table-entry form div, .os-table-entry a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.os-character-sheet .os-table-entry form div { flex-wrap: wrap; }
+.os-character-sheet .os-table-entry form input { min-width: 0; flex: 3 1 215px; min-height: 42px; }
+.os-character-sheet .os-table-entry form button { flex: 1 0 auto; min-height: 42px; }
+.os-character-sheet .os-table-entry a {
+  padding: 12px 14px;
+  color: var(--ink);
+  background: var(--wash);
+  border: 1px solid var(--os-line);
+  border-radius: 8px;
+  text-decoration: none;
+}
+.os-character-sheet .os-table-entry a:hover, .os-table-entry a:focus-visible { border-color: var(--ink); }
+.os-character-sheet .os-table-entry a span { flex: 1; color: #efefed; }
+.os-character-sheet .os-table-entry a svg { flex-shrink: 0; }

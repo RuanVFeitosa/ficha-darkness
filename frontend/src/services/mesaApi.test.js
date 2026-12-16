@@ -1,3 +1,4 @@
+import { buscarTokensPorCodigo } from './mesaApi';
 import {salvarTurnoCombate,atualizarModoCombate} from './mesaApi';
 import { registrarRolagem, salvarTokenCustom3D, salvarEstadoToken3D, obterEstadoToken3D, ativarCena, atualizarEstadoMusica, atualizarRevelacaoDocumentoInvestigacao, buscarCampanhaPorCodigo, criarCampanhaMesa, desvincularFicha, excluirCena, listarCampanhas, listarCampanhasDaFicha, moverToken, salvarCena, salvarClima3DCampanha, salvarEvidenciaInterativa, salvarMusicasCampanha, salvarMapas3DCampanha, validarArquivoImagem, vincularFicha } from "./mesaApi";
 
@@ -7,6 +8,11 @@ import {salvarPorta3DCampanha,ouvirCampanha} from './mesaApi';
 jest.mock('./masterAccounts', () => ({ sessaoMestre: async () => ({ papel: 'proprietario' }) }));
 
 describe("biblioteca local da mesa", () => {
+  test('verificação local preserva os tokens da campanha e distingue código inexistente', async () => {
+    const campaign = await buscarCampanhaPorCodigo('DARK26');
+    expect(await buscarTokensPorCodigo(' dark26 ')).toEqual(campaign.tokens);
+    expect(await buscarTokensPorCodigo('inexistente')).toBeNull();
+  });
   test('persiste turno, rejeita revisão antiga e limpa ao encerrar combate',async()=>{
     await atualizarModoCombate('demo',true);
     const turn={chave:'ellie',rodada:1,estado:'ativo',ordem:['ellie'],revision:1};
@@ -153,6 +159,9 @@ describe("biblioteca local da mesa", () => {
     await vincularFicha("demo", "agente-mobile", { nome: "Agente Mobile" });
     const campanhas = await listarCampanhasDaFicha("agente-mobile");
 
+    const resumo = await listarCampanhasDaFicha("agente-mobile", { resumo: true });
+    expect(resumo.map(item => item.codigo)).toEqual(["DARK26"]);
+    expect(resumo[0]).not.toHaveProperty("tokens");
     expect(campanhas).toHaveLength(1);
     expect(campanhas[0]).toEqual(expect.objectContaining({ codigo: "DARK26" }));
   });

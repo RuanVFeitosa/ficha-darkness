@@ -10,12 +10,23 @@
     "backend"
   ],
   "scripts": {
+    "setup:cris": "npm install --prefix backend/cris --omit=dev --no-audit --no-fund",
     "start": "npm run start --workspace frontend",
     "dev": "node scripts/dev.js",
+    "build": "npm run build --workspace frontend",
+    "preview": "vite preview",
+    "tauri": "tauri",
     "frontend": "npm run start --workspace frontend",
     "backend": "npm run start --workspace backend",
-    "build": "npm run build --workspace frontend",
     "test": "npm run test --workspace frontend",
     "eject": "npm run eject --workspace frontend"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "jszip": "^3.10.2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "vite": "^8.4.2"
   }
 }

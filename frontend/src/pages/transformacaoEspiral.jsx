@@ -1,11 +1,13 @@
+import { isProtocolSheet } from '../data/protocoloDarkness';
+import SkillEvolution from '../components/espiral/SkillEvolution';
 import ProtocolLogo from '../components/ui/ProtocolLogo';
 import { darknessAbilityName } from '../utils/darknessAbilityName';
 import { buscarFichaEspiral, salvarFichaEspiral } from '../services/espiralApi';
 import EspiralDice from '../components/espiral/EspiralDice';
 import { espiralDie } from '../utils/espiralDice';
-import React, { useEffect, useMemo, useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
-  mdiArrowLeft,
+  mdiArrowLeft, mdiCreation, mdiChartTimelineVariant, mdiBookOpenPageVariant, mdiSourceBranch, mdiDiamondStone,
   mdiLockOutline,
   mdiMinus,
   mdiPlus,
@@ -13,11 +15,41 @@ import {
 import Icon from "@mdi/react";
 import { ATTRIBUTES, GRADES, RESOURCES, VERTENTE_HABILIDADES, VERTENTES, freshSheet, normalizarFichaEspiral } from "../data/espiral";
 import DarknessTransformationCatalog from '../components/espiral/DarknessTransformationCatalog';
-import "../styles/TransformacaoEspiral.css";
 import "../styles/TransformationAttributes.css";
 import "../styles/TransformationResources.css";
+import "../styles/TransformacaoEspiral.css";
 
 const storageKey = (id) => `espiral:sheet:v1:${id}`;
+const pendingKey = (id) => `espiral:pending:${id}`;
+function hasPendingSheet(id) {
+  try {
+    return localStorage.getItem(pendingKey(id)) &&
+      JSON.parse(localStorage.getItem(storageKey(id)) || 'null')?.version === 1;
+  } catch {
+    return false;
+  }
+}
+
+function cacheAdvance(id, next) {
+  let previous;
+  let createdMarker = false;
+  try {
+    previous = localStorage.getItem(storageKey(id));
+    const snapshot = JSON.stringify(next);
+    if (!localStorage.getItem(pendingKey(id))) {
+      localStorage.setItem(pendingKey(id), '1');
+      createdMarker = true;
+    }
+    localStorage.setItem(storageKey(id), snapshot);
+    return { persisted: true, snapshot };
+  } catch {
+    // Uma falha de quota não deve marcar a versão antiga como uma compra nova.
+    if (createdMarker) {
+      try { localStorage.removeItem(pendingKey(id)); } catch { /* Cache indisponível. */ }
+    }
+    return { persisted: false, snapshot: previous };
+  }
+}
 const loadSheet = (id) => {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey(id)) || "null");
@@ -34,7 +66,9 @@ export default function TransformacaoEspiral() {
   const id =
     new URLSearchParams(window.location.search).get("ficha") || "principal";
   const [sheet, setSheet] = useState(() => loadSheet(id));
-  const [activeSection, setActiveSection] = useState("habilidades");
+  const protocol = isProtocolSheet(sheet);
+  const [activeSection, setActiveSection] = useState(() =>
+    new URLSearchParams(window.location.search).get("pericia") ? "recursos" : "habilidades");
   const [selectedVertente, setSelectedVertente] = useState(sheet.vertente);
   const [notice, setNotice] = useState("");
   const [loading,setLoading]=useState(true);
@@ -43,7 +77,7 @@ export default function TransformacaoEspiral() {
   useEffect(() => {
     let active=true;
     buscarFichaEspiral(id).then(remote => {
-      if (!active || !remote || localStorage.getItem(`espiral:pending:${id}`)) return;
+      if (!active || !remote || hasPendingSheet(id)) return;
       setSheet(remote);
       localStorage.setItem(storageKey(id),JSON.stringify(remote));
     }).catch(() => {}).finally(() => {if(active)setLoading(false);});
@@ -62,20 +96,27 @@ export default function TransformacaoEspiral() {
   const save = async (next, message) => {
     if (loading || busyRef.current) return;
     busyRef.current=true;setSaving(true);
-    let persisted=false;
-    try {
-      localStorage.setItem(`espiral:pending:${id}`, '1');
-      localStorage.setItem(storageKey(id), JSON.stringify(next));
-      persisted=true;
+    const cache = cacheAdvance(id, next);
+    setNotice('Salvando avanço…');
+    const applyAdvance = () => {
       setSheet(next);
       window.dispatchEvent(new CustomEvent('espiral:sheet-updated',{detail:{id,sheet:next}}));
-      setNotice('Salvando avanço…');
+    };
+    if (cache.persisted) applyAdvance();
+    try {
       const saved=await salvarFichaEspiral(id,next);
       if (!saved) throw new Error('Não foi possível compartilhar esta ficha.');
-      if (localStorage.getItem(storageKey(id))===JSON.stringify(next)) localStorage.removeItem(`espiral:pending:${id}`);
-      setNotice(message);
+      if (!cache.persisted) applyAdvance();
+      try {
+        if (localStorage.getItem(storageKey(id)) === cache.snapshot) {
+          localStorage.removeItem(pendingKey(id));
+        }
+      } catch { /* O servidor já confirmou a compra. */ }
+      setNotice(cache.persisted ? message : message + ' Salvo no servidor. Cópia local indisponível.');
     } catch {
-      setNotice(persisted ? 'Avanço salvo neste dispositivo. A sincronização está pendente; a compra e o desconto foram preservados.' : 'Não foi possível salvar o avanço neste dispositivo. Nenhum ponto foi gasto.');
+      setNotice(cache.persisted
+        ? 'Avanço salvo neste dispositivo. A sincronização está pendente. A compra e o desconto foram preservados.'
+        : 'Não foi possível salvar neste dispositivo nem confirmar o avanço no servidor. Reabra a ficha para conferir o saldo antes de tentar novamente.');
     } finally {busyRef.current=false;setSaving(false);}
   };
   const upgradeResource = (name) => {
@@ -195,98 +236,65 @@ export default function TransformacaoEspiral() {
       `Vertente alterada para ${selectedVertente}. A habilidade começa no Nível 1.`,
     );
   };
-  const currentLabel = useMemo(
-    () =>
-      activeSection === "recursos"
-        ? "Evoluindo recursos"
-        : activeSection === "atributos"
-          ? "Evoluindo atributos"
-          : activeSection === "habilidades"
-            ? "Novas habilidades"
-            : "Vertente",
-    [activeSection],
-  );
+  const sections = [
+    ["recursos", protocol ? "Perícias" : "Recursos", mdiCreation],
+    ["atributos", "Atributos", mdiChartTimelineVariant],
+    ["habilidades", "Habilidades", mdiBookOpenPageVariant],
+    ["vertente", "Vertente", mdiSourceBranch],
+  ];
+  const count = sheet.evolution?.abilities?.length || 0;
   return (
     <main className="transformacao-page">
       <header className="transformacao-hero">
-        <a
-          className="transformacao-back"
-          href={`?sistema=espiral&ficha=${encodeURIComponent(id)}`}
-        >
-          <Icon path={mdiArrowLeft} size={0.8} /> Voltar à ficha
-        </a>
-        <span><ProtocolLogo /> / ARQUIVO DE EVOLUÇÃO</span>
-        <h1>Transformação</h1>
-        <p>
-          Nada atravessa a escuridão sem mudar. Escolha as marcas que ficam.
-        </p>
-        <div className="transformacao-emblem" aria-hidden="true"><img src="/simbolo-darkness.png" alt=""/><span>EXPERIÊNCIA DEIXA MARCAS.</span></div>
+        <div className="dt-masthead">
+          <a className="transformacao-back" href={`?sistema=espiral&ficha=${encodeURIComponent(id)}`}>
+            <Icon path={mdiArrowLeft} size={0.8} /> Voltar à ficha
+          </a>
+          <ProtocolLogo />
+        </div>
+        <div className="dt-banner">
+          <div className="dt-identity">
+            <h1>Evolução</h1>
+            <div><strong>{characterName}</strong><span>{sheet.vertente || "Sem vertente"}</span><span>{count} {count === 1 ? 'habilidade' : 'habilidades'}</span></div>
+          </div>
+          <div className="transformacao-emblem" aria-hidden="true">
+            <svg viewBox="0 0 300 300" fill="none" stroke="currentColor">
+              <circle cx="150" cy="150" r="134" strokeDasharray="1 6.016"/>
+              <circle cx="150" cy="150" r="125"/><circle cx="150" cy="150" r="104"/>
+              <path d="M150 4 296 150 150 296 4 150Z M47 47H253V253H47Z"/>
+              {[0,90,180,270].map(angle => <path key={angle} transform={`rotate(${angle} 150 150)`} fill="currentColor" d="M150 6l5 19-5 19-5-19Z"/>)}
+            </svg>
+            <img src="/simbolo-darkness.png" alt=""/>
+          </div>
+          <div className="dt-balance" aria-live="polite">
+            <span>Pontos disponíveis</span>
+            <strong><Icon path={mdiDiamondStone} size={1.15}/>{points} <small>{protocol ? 'PT' : 'PE'}</small></strong>
+            <span>{protocol ? 'Pontos de transformação' : 'Pontos de evolução'}</span>
+          </div>
+        </div>
       </header>
       <section className="transformacao-shell">
-        <aside className="transformacao-side">
-          <span>ARQUIVO ATIVO</span>
-          <strong>{characterName}</strong>
-          <div />
-          <small>PONTOS DE EVOLUÇÃO</small>
-          <b>{points}</b>
-          <p>Experiência concedida pelo Mestre. Cada escolha deixa uma marca no seu repertório.</p>
-          <div className="transformacao-side-summary"><span>REPERTÓRIO</span><strong>{(sheet.evolution?.abilities || []).length} habilidades</strong><span>VERTENTE</span><strong>{sheet.vertente || "Não definida"}</strong></div>
-        </aside>
         <section className="transformacao-main">
-          <nav
-            className="transformacao-tabs"
-            aria-label="Áreas de transformação"
-          >
-            <button
-              type="button"
-              className={activeSection === "recursos" ? "active" : ""}
-              onClick={() => setActiveSection("recursos")}
-            >
-              01 Recursos
-            </button>
-            <button
-              type="button"
-              className={activeSection === "atributos" ? "active" : ""}
-              onClick={() => setActiveSection("atributos")}
-            >
-              02 Atributos
-            </button>
-            <button
-              type="button"
-              className={activeSection === "habilidades" ? "active" : ""}
-              onClick={() => setActiveSection("habilidades")}
-            >
-              03 Habilidades
-            </button>
-            <button
-              type="button"
-              className={activeSection === "vertente" ? "active" : ""}
-              onClick={() => setActiveSection("vertente")}
-            >
-              04 Vertente
-            </button>
+          <nav className="transformacao-tabs" aria-label="Áreas de transformação">
+            {sections.map(([key, label, icon], index) => (
+              <button key={key} type="button" aria-label={`0${index + 1} ${label}`}
+                aria-pressed={activeSection === key} onClick={() => setActiveSection(key)}>
+                <Icon path={icon} size={0.88}/>{label}
+              </button>
+            ))}
           </nav>
-          <div className="transformacao-heading">
-            <span>{currentLabel.toUpperCase()}</span>
-            <p>
-              {activeSection === "recursos"
-                ? "Recursos representam treino, conhecimento e experiência prática."
-                : activeSection === "atributos"
-                  ? "Atributos são capacidades amplas e evoluem mais lentamente."
-                  : activeSection === "habilidades"
-                    ? "Novas habilidades poderão ser escolhidas por 3 Pontos de Evolução."
-                    : "A Habilidade de Vertente pode ser aprimorada. A troca de Vertente é narrativa e não consome pontos."}
-            </p>
-          </div>
           {notice && (
             <p className="transformacao-notice" role="status">
               {notice}
             </p>
           )}
-          {activeSection === "recursos" && (
+          {activeSection === "recursos" && protocol && (
+            <SkillEvolution sheet={sheet} busy={loading || saving} save={save} />
+          )}
+          {activeSection === "recursos" && !protocol && (
             <section className="dt-resources" aria-label="Evolução de recursos">
               <div className="dt-resources-intro">
-                <div><span>PRÁTICA, CONHECIMENTO, SOBREVIVÊNCIA</span><p>Invista experiência para avançar um grau. Cada passo custa mais que o anterior.</p></div>
+                <div><span>Graus de treinamento</span><p>Invista experiência para avançar um grau. Cada passo custa mais que o anterior.</p></div>
                 <div className="dt-resource-cost-key" aria-label="Custo por grau">
                   {GRADES.slice(1).map((grade, index) => <span key={grade}><b>{roman[index + 1]}</b>{index + 1} {index === 0 ? "ponto" : "pontos"}</span>)}
                 </div>
@@ -343,7 +351,7 @@ export default function TransformacaoEspiral() {
           )}
           {activeSection === "atributos" && (
             <section className="dt-attributes" aria-label="Evolução de atributos">
-              <div className="dt-attributes-intro"><span>QUATRO FORMAS DE ENFRENTAR A ESCURIDÃO</span><p>Cada estágio fortalece seu dado de atributo. Veja onde você está e o que muda no próximo passo.</p></div>
+              <div className="dt-attributes-intro"><span>Estágios de atributo</span><p>Cada estágio fortalece seu dado de atributo. Veja onde você está e o que muda no próximo passo.</p></div>
               <div className="dt-attribute-grid">
               {Object.entries(ATTRIBUTES).map(([key, attribute], index) => {
                 const current = Math.max(1, Math.min(5, Number(sheet.attributes?.[key]) || 1));
@@ -358,7 +366,7 @@ export default function TransformacaoEspiral() {
                       <p className="dt-attribute-hint">{attribute.hint}</p>
                     <div className="dt-attribute-current"><div><span>SEU ESTÁGIO</span><strong>{attribute.stages[current - 1]}</strong><small>Estágio {current}</small></div><div className="dt-attribute-die"><EspiralDice value={espiralDie(current * 2 + 2)}/></div></div>
                     <ol className="dt-attribute-track" aria-label={`Progressão de ${attribute.name}: estágio ${current} de 5`}>{attribute.stages.map((stage, i) => <li key={stage} className={i + 1 <= current ? 'reached' : ''} aria-current={i + 1 === current ? 'step' : undefined} title={`Estágio ${i + 1}: ${stage}`}><span/><small>{i + 1}</small></li>)}</ol>
-                    <div className="dt-attribute-next">{maxed ? <><span>CAMINHO CONCLUÍDO</span><strong>{attribute.stages[4]}</strong><small>Você alcançou o estágio máximo.</small></> : <><span>PRÓXIMO ESTÁGIO / {next}</span><div><strong>{attribute.stages[next - 1]}</strong><EspiralDice value={espiralDie(next * 2 + 2)}/></div><small>d{current * 2 + 2} → d{next * 2 + 2}</small></>}</div>
+                    <div className="dt-attribute-next">{maxed ? <><span>CAMINHO CONCLUÍDO</span><strong>{attribute.stages[4]}</strong><small>Você alcançou o estágio máximo.</small></> : <><span>PRÓXIMO ESTÁGIO / {next}</span><div><strong>{attribute.stages[next - 1]}</strong><EspiralDice value={espiralDie(next * 2 + 2)}/></div></>}</div>
                     <footer>
                       <div className="dt-attribute-cost"><span>{maxed ? 'PROGRESSÃO' : 'INVESTIMENTO'}</span><strong>{maxed ? 'Completa' : <>{cost}<small> pontos</small></>}</strong></div>
                       <button
@@ -374,7 +382,7 @@ export default function TransformacaoEspiral() {
                         <button type="button" disabled={loading || saving || current <= 1} aria-label={`Diminuir ${attribute.name}`} onClick={() => downgradeAttribute(key)}>
                           <span>− Diminuir estágio</span><strong>{current > 1 ? `+${attributeCosts[current]} pontos` : 'Mínimo'}</strong>
                         </button>
-                        <small>{current > 1 ? `Estágio ${current - 1} · d${current * 2 + 2} → d${current * 2} · ${attribute.stages[current - 2]}` : 'O atributo não pode ficar abaixo do estágio 1.'}</small>
+                        <small>{current > 1 ? <EspiralDice value={`Estágio ${current - 1} · d${current * 2 + 2} → d${current * 2} · ${attribute.stages[current - 2]}`}/> : 'O atributo não pode ficar abaixo do estágio 1.'}</small>
                       </div>
                     </footer>
                   </article>
@@ -398,7 +406,7 @@ export default function TransformacaoEspiral() {
                     return (
                       <div className={level === vertenteLevel ? "current" : level === vertenteLevel + 1 ? "next" : ""} key={detail}>
                         <b>NÍVEL {roman[level]}</b>
-                        <p>{detail}</p>
+                        <p><EspiralDice value={detail}/></p>
                       </div>
                     );
                   })}

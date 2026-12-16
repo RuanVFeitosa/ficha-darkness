@@ -45,3 +45,15 @@ test('filtra adquiridas, consulta nível atual e não permite gasto sem saldo', 
   fireEvent.click(screen.getByRole('button', { name: 'Ver todas as habilidades' }));
   expect(screen.getByLabelText('Buscar no repertório')).toHaveValue('');
 });
+
+test('busca por método, mostra um nível por vez e explica o limite dos dados adicionais', () => {
+  render(<DarknessTransformationCatalog owned={[]} points={3} busy={false} onAcquire={jest.fn()} onUpgrade={jest.fn()} />);
+  fireEvent.change(screen.getByLabelText('Buscar no repertório'), { target: { value: 'impulso e tensao' } });
+  fireEvent.click(screen.getByRole('button', { name: /Sem Hesitar/ }));
+  const effect = screen.getByText(/no primeiro ataque da cena de conflito/);
+  expect(within(effect).getByRole('img', { name: 'Dado de 4 faces' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Nível III' }));
+  expect(within(effect).getByRole('img', { name: 'Dado de 8 faces' })).toBeInTheDocument();
+  expect(within(effect).queryByRole('img', { name: 'Dado de 4 faces' })).not.toBeInTheDocument();
+  expect(screen.getByText(/no máximo um Impulso e uma Tensão/)).toBeInTheDocument();
+});

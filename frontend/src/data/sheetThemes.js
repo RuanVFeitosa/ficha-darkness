@@ -74,6 +74,40 @@ export function sheetTheme(id,customColors) {
   return flag?{id,name:flag.name,symbol:'darkness',symbolSrc:'/simbolo-darkness.png',flag,palette:prideThemeColors(flag,customColors).palette}:UNIVERSE_THEMES[0];
 }
 
+export const portraitAxes = [
+  { key: 'size', label: 'Tamanho', min: 25, max: 200, initial: 100 },
+  { key: 'x', label: 'Horizontal', min: -75, max: 75, initial: 0 },
+  { key: 'y', label: 'Vertical', min: -75, max: 75, initial: 0 },
+];
+
+const symbolDefaults = {
+  espiral: { size: 199, x: 32, y: -7 },
+  darkness: { size: 200, x: 47, y: 0 },
+  absoluto: { size: 195, x: 53, y: 2 },
+};
+
+export function portraitPlacement(sheet, theme, layer) {
+  const saved = sheet.portraitPlacement?.[theme.id]?.[layer];
+  const defaults = layer === 'symbol' ? symbolDefaults[theme.id] : undefined;
+  return Object.fromEntries(portraitAxes.map(({ key, min, max, initial }) => {
+    const value = saved?.[key];
+    return [key, Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : (defaults?.[key] ?? initial)];
+  }));
+}
+
+export function portraitPlacementStyle(sheet, theme) {
+  const symbol = portraitPlacement(sheet, theme, 'symbol');
+  const backdrop = portraitPlacement(sheet, theme, 'backdrop');
+  return {
+    '--pd-symbol-scale': symbol.size / 100,
+    '--pd-symbol-left': (50 + symbol.x) + '%',
+    '--pd-symbol-top': (50 + symbol.y) + '%',
+    '--pd-backdrop-scale': backdrop.size / 100,
+    '--pd-backdrop-x': backdrop.x + '%',
+    '--pd-backdrop-y': backdrop.y + '%',
+  };
+}
+
 export function applySheetTheme(sheet,id) {
   const theme=sheetTheme(id,sheet.customPrideFlag);
   return {...sheet,themePreset:theme.id,temaFicha:{...theme.palette}};

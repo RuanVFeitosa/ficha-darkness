@@ -1,3 +1,5 @@
+import {oppositionSummary} from '../../utils/opposition';
+import {OppositionResult} from '../espiral/OppositionRoll';
 import RollingDie from '../espiral/RollingDie';
 import { espiralDiceText } from '../../utils/espiralDice';
 import React,{useEffect,useRef,useState} from 'react';
@@ -32,7 +34,7 @@ export function notificationTitle(roll){
  return detail.outcome || (detail.versaoRegras==='1.0' ? detail.critico ? 'Crítico' : detail.sucesso ? 'Sucesso' : 'Falha' : 'Resultado');
 }
 export function RollHistory({rolls=[]}) {
- return <div className="tt3-shared-roll-history">{rolls.length ? rolls.map(roll=><article key={roll.id}><div><strong>{roll.autor_nome || 'Jogador'}</strong><small>{roll.detalhes?.sistema === 'espiral' ? espiralDiceText(roll.expressao || 'Teste') : roll.expressao || 'Teste'}</small>{roll.detalhes?.difficulty !== undefined && <small>{roll.detalhes.context || 'Dificuldade'} · {roll.detalhes.difficulty} · {roll.detalhes.outcome}</small>}{roll.criado_em && <time>{new Date(roll.criado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time>}</div><b>{roll.resultado}</b></article>) : <p>Nenhuma rolagem nesta campanha.</p>}</div>;
+ return <div className="tt3-shared-roll-history">{rolls.length ? rolls.map(roll=><article key={roll.id}><div><strong>{roll.autor_nome || 'Jogador'}</strong><small>{roll.detalhes?.sistema === 'espiral' ? espiralDiceText(roll.expressao || 'Teste') : roll.expressao || 'Teste'}</small>{roll.detalhes?.difficulty !== undefined && <small>{roll.detalhes.context || 'Dificuldade'} · {roll.detalhes.difficulty} · {roll.detalhes.outcome}</small>}{roll.criado_em && <time>{new Date(roll.criado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</time>}</div><b>{roll.detalhes?.resolution==='opposition'?oppositionSummary(roll.detalhes):roll.resultado}</b></article>) : <p>Nenhuma rolagem nesta campanha.</p>}</div>;
 }
 export function notificationDice(roll) {
  const detail=roll.detalhes || {};
@@ -49,8 +51,8 @@ function FloatingRoll({roll}) {
  return <article className={`tt3-floating-roll ${rolling ? 'is-rolling' : 'is-revealed'}`} style={{'--pavor-primary':roll.detalhes?.pavor?.colors?.primary || '#db5b52','--pavor-glow':roll.detalhes?.pavor?.colors?.glow || '#e14d43'}} aria-label={`Rolagem de ${roll.autor_nome || 'Jogador'}`}>
   <div className="tt3-roll-author">{roll.autor_nome || 'Jogador'}</div>
   {<div className="tt3-roll-test">{roll.detalhes?.sistema==='espiral' ? espiralDiceText(roll.expressao || 'Teste') : roll.expressao || 'Teste'}</div>}
-  {<div className="tt3-physical-dice" aria-label="Dados rolados" aria-busy={rolling}>{notificationDice(roll).map((die,index)=><div key={index} className={'pd-roll-die '+(die.pressure?'pressure':die.dread?'dread':die.bonus?'bonus':die.relationship?'relationship':'')+(die.cancelled && !rolling?' cancelled':!rolling && roll.detalhes?.type!=='formula' && roll.detalhes?.sistema==='espiral' && die.value>=4 && !die.dread?' hit':'')} aria-label={rolling?'Dado rolando':undefined}><RollingDie sides={die.sides} value={die.value} rolling={rolling} index={index}/><small>{die.dread?'Pavor':die.pressure?'Pressão':die.relationship?'Relação':die.bonus?'Bônus':''}{!rolling && die.cancelled?' · Anulado':''}</small></div>)}</div>}
-  {!rolling && <h2 className={/falha|fracasso/i.test(title) ? 'is-failure' : /sucesso|crítico/i.test(title) ? 'is-success' : ''}>{title}</h2>}
+  {roll.detalhes?.resolution==='opposition'?<OppositionResult result={roll.detalhes} rolling={rolling}/>:<div className="tt3-physical-dice" aria-label="Dados rolados" aria-busy={rolling}>{notificationDice(roll).map((die,index)=><div key={index} className={'pd-roll-die '+(die.pressure?'pressure':die.dread?'dread':die.bonus?'bonus':die.relationship?'relationship':'')+(die.cancelled && !rolling?' cancelled':!rolling && roll.detalhes?.type!=='formula' && roll.detalhes?.sistema==='espiral' && die.value>=4 && !die.dread?' hit':'')} aria-label={rolling?'Dado rolando':undefined}><RollingDie sides={die.sides} value={die.value} rolling={rolling} index={index}/><small>{die.dread?'Pavor':die.pressure?'Pressão':die.relationship?'Relação':die.bonus?'Bônus':''}{!rolling && die.cancelled?' · Anulado':''}</small></div>)}</div>}
+  {!rolling && roll.detalhes?.resolution!=='opposition' && <h2 className={/falha|fracasso/i.test(title) ? 'is-failure' : /sucesso|crítico/i.test(title) ? 'is-success' : ''}>{title}</h2>}
  </article>;
 }
 export default function RollNotifications({rolls=[],mechanics,sheetRollSource=null}) {

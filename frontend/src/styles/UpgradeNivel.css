@@ -22,7 +22,7 @@
   background:
     radial-gradient(circle at top left, rgba(255, 255, 255, 0.08), transparent 32%),
     linear-gradient(135deg, rgba(0, 0, 0, 0.96), rgba(8, 8, 8, 0.98)),
-    url("../assets/IMG/OAbsoluto.webp") center/cover fixed;
+    var(--absoluto-background) center/cover fixed;
   color: var(--text-light);
 }
 

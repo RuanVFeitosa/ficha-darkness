@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PRIDE_FLAGS, prideThemeColors } from '../../data/sheetThemes';
 import { PrideFlag } from '../espiral/SheetThemeGallery';
 import ElementSymbol from './ElementSymbol';
+import { elementBackdrop } from './elementBackdrops';
 
 const customFlag = PRIDE_FLAGS.find(flag => flag.id === 'custom');
 const elementThemes = [
@@ -49,8 +50,8 @@ export function ordemThemeStyle(theme) {
   if (element) return {
     '--os-theme-accent': element.accent,
     '--os-theme-outline': element.outline,
-    '--os-theme-backdrop': `linear-gradient(#000b, #000d), ${element.texture ?? elementTexture(element.key)}`,
-    '--os-theme-header': `linear-gradient(90deg, #000 15%, ${element.surface}cf 65%, #0009), ${element.texture ?? elementTexture(element.key)}`,
+    '--os-theme-backdrop': `linear-gradient(#0008, #000b), ${element.texture ?? elementBackdrop(element.key)}`,
+    '--os-theme-header': `linear-gradient(90deg, #000 15%, ${element.surface}cf 65%, #0009), ${element.texture ?? elementBackdrop(element.key)}`,
   };
   const flag = findFlag(theme);
   if (!flag) return undefined;
@@ -110,7 +111,7 @@ export default function OrdemThemes({ theme, onChange }) {
       {artworkThemes.map(element => {
         const id = element.id ?? elementThemeId(element.key);
         return <button type="button" key={id} aria-label={element.name} aria-pressed={theme?.id === id}
-          style={{ '--os-element-preview': element.texture ?? elementTexture(element.key), '--os-element-accent': element.accent }}
+          style={{ '--os-element-preview': element.texture ?? elementBackdrop(element.key), '--os-element-accent': element.accent }}
           onClick={() => onChange({ ...theme, id })}>
           <div className="os-theme-element-art"><ThemeSigil artwork={element} /></div><span>{element.name}</span>
         </button>;

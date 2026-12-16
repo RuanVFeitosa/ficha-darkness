@@ -1,0 +1,44 @@
+.dt-steps { display:grid; grid-template-columns:repeat(4,1fr); flex:none; }
+.dt-steps > div { display:grid; justify-items:center; padding-inline:clamp(12px,2vw,34px); border-left:1px solid var(--line); gap:3px; }
+.dt-steps > div > span { color:var(--light); font-weight:600; font-size:13px; }
+.dt-steps small { color:var(--muted); font-size:11px; }
+.dt-dice-step { display:inline-flex; align-items:center; gap:7px; font-weight:400; color:var(--edge); }
+.dt-dice-step .espiral-die { margin:0; font-size:12px; }
+.dt-dice-step .espiral-die:not(:last-child) { background:#dedbd2; }
+.transformacao-page .dt-skill header { align-items:center; justify-content:start; gap:15px; padding-bottom:18px; }
+.dt-skill-icon {
+  width:46px; height:46px; flex:none; border-radius:50%; display:grid; place-items:center;
+  background:radial-gradient(#45371955,transparent); border:1px solid var(--edge);
+  color:var(--accent); box-shadow:inset 0 0 0 4px #15140f,inset 0 0 0 5px #43361f;
+}
+.transformacao-page .dt-skill h2 {
+  font:normal clamp(23px,1.7vw,29px)/1.15 Georgia,serif;
+  min-height:0; letter-spacing:-.02em; margin:0 0 4px; color:var(--text);
+}
+.dt-skill header div span { color:var(--accent); font:13px "Segoe UI",sans-serif; letter-spacing:0; }
+.dt-skill header small { margin-left:auto; font:italic 21px Georgia,serif; color:#98815a; }
+.dt-invest {
+  display:grid; grid-template-columns:minmax(0,1fr) 72px 88px; align-items:center;
+  gap:12px; padding-block:13px; border-top:1px solid var(--line); font-size:13px; color:#dfdcd2;
+}
+.dt-invest strong { font-size:15px; color:var(--light); text-align:center; font-weight:500; font-variant-numeric:tabular-nums; }
+.transformacao-page .dt-skill .dt-invest button { padding:8px 4px; white-space:nowrap; font-size:13px; font-weight:600; }
+.dt-skill .dt-invest button:enabled { color:var(--light); border-color:#715931; background:#211c11; }
+.dt-skill .dt-invest button:enabled:hover { color:#14110a; background:var(--accent); }
+.dt-mode { display:grid; gap:8px; padding-top:15px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); }
+.dt-mode select { width:100%; }
+.dt-skill > p { color:var(--muted); margin:10px 0 15px; font-size:13px; }
+.dt-skill > p .espiral-die { font-size:10px; }
+.dt-mode-cost { grid-template-columns:1fr 104px; margin-top:auto; padding-bottom:0; color:var(--accent); }
+@media(max-width:900px) {
+  .dt-steps { width:100%; }
+  .dt-steps > div { padding-inline:2px; }
+  .dt-steps > div:first-child { border:0; }
+  .dt-invest { gap:6px; grid-template-columns:minmax(0,1fr) 64px 76px; }
+  .dt-mode-cost { grid-template-columns:1fr 104px; }
+  .dt-dice-step .espiral-die { font-size:10px; }
+}
+@media(max-width:420px) {
+  .dt-steps { grid-template-columns:repeat(2,1fr); row-gap:14px; }
+  .dt-steps > div:nth-child(odd) { border:0; }
+}

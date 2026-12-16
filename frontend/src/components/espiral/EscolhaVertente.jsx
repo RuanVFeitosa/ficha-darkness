@@ -1,3 +1,4 @@
+import EspiralDice from './EspiralDice';
 import React from 'react';
 import { VERTENTES } from '../../data/espiral';
 
@@ -23,7 +24,7 @@ export default function EscolhaVertente({ value, onChange }) {
         <small>VERTENTE / {String(index + 1).padStart(2, '0')} DE 07</small>
         <h3>{current.name}</h3>
         <div className="ec-vertente-meaning"><small>O QUE REPRESENTA</small><p>{current.meaning}</p></div>
-        <div className="ec-vertente-ability"><small>HABILIDADE INICIAL / NÍVEL 1</small><h4>{ability}</h4><p>{description}</p></div>
+        <div className="ec-vertente-ability"><small>HABILIDADE INICIAL / NÍVEL 1</small><h4>{ability}</h4><p><EspiralDice value={description}/></p></div>
       </div>
     </div>
     <nav className="ec-vertente-nav" aria-label="Navegar pelas vertentes"><button type="button" onClick={() => move(-1)}>← Anterior</button><span>{index + 1} / 7</span><button type="button" onClick={() => move(1)}>Próxima →</button></nav>

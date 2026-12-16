@@ -494,6 +494,7 @@ function OrdemParanormal() {
 
 export default function OrdemMasterTools({
   abaIntegrada,
+  mestreId,
   onImagemFundo,
   podeEditarImagem = true,
 }) {
@@ -524,6 +525,8 @@ export default function OrdemMasterTools({
     case "inimigos":
       return (
         <OrdemThreats
+          key={mestreId}
+          mestreId={mestreId}
           onImagemFundo={onImagemFundo}
           podeEditarImagem={podeEditarImagem}
         />
