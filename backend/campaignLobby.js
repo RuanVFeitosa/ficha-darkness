@@ -5,7 +5,7 @@ const hash = key => createHash('sha256').update(key).digest('hex');
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const dice = /^([1-9]|[1-9]\d|100)d(4|6|8|10|12|20|100)([+-]\d{1,3})?$/;
 const fields = 'id,tipo,titulo,texto,dados,categoria,fonte,pagina';
-const categories = ['Origens', 'Classes', 'Poderes', 'Rituais', 'Habilidades', 'Criaturas', 'Outros'];
+const categories = ['Origens', 'Classes', 'Poderes', 'Rituais', 'Habilidades', 'Criaturas', 'Itens', 'Armas', 'Outros'];
 
 function material(input) {
   const titulo = clean(input?.titulo), texto = clean(input?.texto), dados = clean(input?.dados).toLowerCase();

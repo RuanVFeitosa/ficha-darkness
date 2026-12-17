@@ -1,5 +1,5 @@
-export const categories = ['Origens', 'Classes', 'Poderes', 'Rituais', 'Habilidades', 'Criaturas', 'Outros'];
-const singular = ['origem', 'classe', 'poder', 'ritual', 'habilidade', 'criatura'];
+export const categories = ['Origens', 'Classes', 'Poderes', 'Rituais', 'Habilidades', 'Criaturas', 'Itens', 'Armas', 'Outros'];
+const singular = ['origem', 'classe', 'poder', 'ritual', 'habilidade', 'criatura', 'item', 'arma'];
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const title = s => s.replace(/\.?\s+[—–_-]+$/, '').replace(/- +/g, '-').trim().slice(0, 100);
 const tag = /^[^a-z0-9]*(sangue|conhecimento|morte|energia|medo)\s*[1-4](?:º|°)?(?: circulo)?[^a-z0-9]*$/;
@@ -44,7 +44,7 @@ export function parseMaterials(pages, filename, tipo, override = '') {
       nextName = false;
       return;
     }
-    const prefix = key.match(/^(origem|classe|poder|ritual|habilidade|criatura)\s*[:—–-]\s*/);
+    const prefix = key.match(/^(origem|classe|poder|ritual|habilidade|criatura|item|arma)\s*[:—–-]\s*/);
     if (prefix) {
       section = categories[singular.indexOf(prefix[1])];
       mark(i, section, text.slice(prefix[0].length));

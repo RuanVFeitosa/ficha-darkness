@@ -13,6 +13,31 @@ const material = { id: 'eco', tipo: 'Homebrew', titulo: 'Eco', texto: 'Ouvir o p
 const original = global.fetch;
 afterEach(() => { global.fetch = original; sessionStorage.clear(); });
 
+test('exibe versões, ficha de poder e equipamento antigo sem mudar o texto da edição', async () => {
+  const weapon = { ...material, id:'m', titulo:'Machete', categoria:'Outros', texto:'Categoria 0 · Dano 1d6 · Crítico 19 · Espaços 1' };
+  gerenciarLobby.mockResolvedValueOnce({ acessos: [], materiais: [
+    weapon,
+    { ...material, id:'r', categoria:'Rituais', texto:'ENERGIA 2\nAlcance: curto\nEcoa.\nDiscente (+2 PE): repete.\nVerdadeiro (+5 PE): amplifica.\nTABELA: Eco\n1d4' },
+    { ...material, id:'p', categoria:'Poderes', titulo:'Tenaz', texto:'Tenaz. Você recebe resistência.' },
+  ] });
+  render(<CampaignLobby master campaign={campaign} />);
+  fireEvent.click(await screen.findByText('Eco'));
+  expect(screen.getByRole('img',{ name:'Energia' })).toBeInTheDocument();
+  expect(screen.getByText('+2 PE')).toBeVisible();
+  expect(screen.getByText('+5 PE')).toBeVisible();
+  expect(screen.getByText('1d4')).not.toBeVisible();
+  fireEvent.click(screen.getByText('TABELA: Eco'));
+  expect(screen.getByText('1d4')).toBeVisible();
+  expect(screen.getByText('Você recebe resistência.')).toBeVisible();
+  expect(screen.getByText('Gerenciar poder')).toBeVisible();
+  expect(screen.getByText('Armas · 1')).toBeVisible();
+  expect(screen.getByText('19')).toBeVisible();
+  fireEvent.click(screen.getByText('Machete'));
+  fireEvent.click(screen.getByText('Machete').closest('details').querySelector('button'));
+  expect(screen.getByLabelText('Categoria')).toHaveValue('Armas');
+  expect(screen.getByLabelText('Conteúdo')).toHaveValue(weapon.texto);
+});
+
 test('importa na campanha aberta e mostra a categoria e a página', async () => {
   const item = { ...material, categoria: 'Rituais', fonte: 'eco.png', pagina: 1 };
   gerenciarLobby.mockResolvedValueOnce({ materiais: [], acessos: [] })

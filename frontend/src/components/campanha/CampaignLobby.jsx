@@ -5,6 +5,7 @@ import { iniciarPollingVisivel, SYNC_INTERVALS } from '../../services/syncPolicy
 import '../../styles/CampaignLobby.css';
 import { categories } from '../../services/materialParser';
 import MaterialImport from './MaterialImport';
+import MaterialCard, { displayCategory } from './MaterialCard';
 
 async function consultar(payload) {
   const response = await fetch(urlApi('/lobby'), {
@@ -19,7 +20,7 @@ async function consultar(payload) {
 function Materials({ items, edit, remove, roll, result }) {
   const [filter, setFilter] = useState('');
   const [search, setSearch] = useState('');
-  const visible = items.filter(item => (!filter || item.tipo === filter) &&
+  const visible = items.map(item => ({ ...item, categoria: displayCategory(item) })).filter(item => (!filter || item.tipo === filter) &&
     [item.titulo,item.fonte,item.categoria].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
   return <>
     <div className="lobby-row">
@@ -32,10 +33,8 @@ function Materials({ items, edit, remove, roll, result }) {
       const group = visible.filter(item => (item.categoria || 'Outros') === category);
       return group.length ? <section className="lobby-group" key={category}>
       <h4>{category} · {group.length}</h4>
-      {group.map(item => <details className="lobby-card" key={item.id}>
-      <summary><small>{item.tipo}</small> {item.titulo}</summary>
-      {item.fonte && <p>{item.fonte} · pág. {item.pagina}</p>}
-      <div className="lobby-text">{item.texto}</div>
+      <div className="lib-grid" data-group={category}>
+      {group.map(item => <MaterialCard key={item.id} item={item} category={category} manage={!!edit}>
       <div className="lobby-row">
         {edit && <>
           {item.dados && <strong>{item.dados}</strong>}
@@ -45,7 +44,7 @@ function Materials({ items, edit, remove, roll, result }) {
         {roll && item.dados && <button type="button" onClick={() => roll(item)}>Rolar {item.dados}</button>}
         {result?.id === item.id && <output>Total {result.total} · Faces {result.faces.join(', ')}</output>}
       </div>
-    </details>)}</section> : null;
+      </MaterialCard>)}</div></section> : null;
     })}
   </>;
 }

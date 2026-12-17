@@ -4,6 +4,11 @@ import { pdfLines } from './materialImport';
 const page = (...texts) => texts.map(text => ({ text }));
 const parse = pages => parseMaterials(pages, 'Livro.pdf', 'Suplemento');
 
+test('reconhece itens e armas no mesmo suplemento', () => {
+  const items = parse([page('Item: Lanterna','Espaços 1','Arma: Machete','Dano 1d6')]);
+  expect(items.map(i => [i.categoria,i.titulo])).toEqual([['Itens','Lanterna'],['Armas','Machete']]);
+});
+
 test('separa as seis categorias e preserva fonte e página inicial', () => {
   const items = parse([
     page('ORIGENS','Guia','Perícias treinadas: Sobrevivência.', 'CLASSES','Andarilho','Pontos de vida iniciais: 12'),
