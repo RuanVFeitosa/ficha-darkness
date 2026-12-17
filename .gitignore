@@ -16,6 +16,7 @@
 /build
 /frontend/build
 /frontend/public/pdfjs/
+/frontend/public/ocr/
 backend/data/*.json
 backend/data/mestres/
 backend/data/ordem-criaturas.sqlite*

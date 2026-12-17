@@ -3,6 +3,8 @@ import { render, fireEvent, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import CampaignLobby from './CampaignLobby';
 import { gerenciarLobby } from '../../services/masterAccounts';
+import { readMaterials } from '../../services/materialImport';
+jest.mock('../../services/materialImport', () => ({ readMaterials: jest.fn() }));
 
 jest.mock('../../services/masterAccounts', () => ({ gerenciarLobby: jest.fn() }));
 jest.mock('../../services/personagemApi', () => ({ urlApi: path => '/api' + path }));
@@ -10,6 +12,21 @@ const campaign = { id: 'mesa', membros: [{ id: 'a', nome: 'Ana' }, { id: 'b', no
 const material = { id: 'eco', tipo: 'Homebrew', titulo: 'Eco', texto: 'Ouvir o passado', dados: '1d6' };
 const original = global.fetch;
 afterEach(() => { global.fetch = original; sessionStorage.clear(); });
+
+test('importa na campanha aberta e mostra a categoria e a página', async () => {
+  const item = { ...material, categoria: 'Rituais', fonte: 'eco.png', pagina: 1 };
+  gerenciarLobby.mockResolvedValueOnce({ materiais: [], acessos: [] })
+    .mockResolvedValueOnce({ materiais: [item], importados: 1, acessos: [] });
+  readMaterials.mockResolvedValueOnce([item]);
+  render(<CampaignLobby master campaign={campaign} />);
+  fireEvent.click(await screen.findByText('Importar PDF ou imagens'));
+  const input = screen.getByLabelText('Arquivos');
+  fireEvent.change(input, { target: { files: [new File(['teste'], 'eco.png')] } });
+  fireEvent.submit(input.form);
+  expect(await screen.findByText('Rituais · 1')).toBeInTheDocument();
+  expect(screen.getByText('eco.png · pág. 1')).toBeInTheDocument();
+  expect(gerenciarLobby).toHaveBeenLastCalledWith({ campanha:'mesa', acao:'importar', itens:[item] });
+});
 
 test('mestre publica material com rolagem e gera chave para uma ficha', async () => {
   gerenciarLobby.mockResolvedValueOnce({ materiais: [], acessos: [] })

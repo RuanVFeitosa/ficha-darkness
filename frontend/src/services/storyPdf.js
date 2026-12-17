@@ -12,7 +12,7 @@ export function pdfPageText(items) {
   return text.trim();
 }
 
-export async function importStoryPdf(file,onProgress=()=>{}) {
+export async function openPdf(file) {
   if(!file || (!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'))throw new Error('Escolha um arquivo PDF.');
   if(file.size>25*1024*1024)throw new Error('Escolha um PDF de até 25 MB.');
   const pdfjs=await import('pdfjs-dist/build/pdf.mjs');
@@ -20,7 +20,11 @@ export async function importStoryPdf(file,onProgress=()=>{}) {
   pdfjs.GlobalWorkerOptions.workerSrc=assets+'pdf.worker.min.mjs';
   pdfjs.GlobalWorkerOptions.rendererSrc=assets+'pdf.renderer.min.mjs';
   const data=await file.arrayBuffer();
-  const task=pdfjs.getDocument({data,cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/',wasmUrl:assets+'wasm/',iccUrl:assets+'iccs/',isEvalSupported:false});
+  return pdfjs.getDocument({data,cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/',wasmUrl:assets+'wasm/',iccUrl:assets+'iccs/',isEvalSupported:false});
+}
+
+export async function importStoryPdf(file,onProgress=()=>{}) {
+  const task=await openPdf(file);
   let document;
   try {
     document=await task.promise;

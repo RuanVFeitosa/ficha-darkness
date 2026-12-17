@@ -3,6 +3,8 @@ import { gerenciarLobby, listarUsuarios } from '../../services/masterAccounts';
 import { urlApi } from '../../services/personagemApi';
 import { iniciarPollingVisivel, SYNC_INTERVALS } from '../../services/syncPolicy';
 import '../../styles/CampaignLobby.css';
+import { categories } from '../../services/materialParser';
+import MaterialImport from './MaterialImport';
 
 async function consultar(payload) {
   const response = await fetch(urlApi('/lobby'), {
@@ -16,15 +18,23 @@ async function consultar(payload) {
 
 function Materials({ items, edit, remove, roll, result }) {
   const [filter, setFilter] = useState('');
-  const visible = items.filter(item => !filter || item.tipo === filter);
+  const [search, setSearch] = useState('');
+  const visible = items.filter(item => (!filter || item.tipo === filter) &&
+    [item.titulo,item.fonte,item.categoria].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
   return <>
     <div className="lobby-row">
       {['', 'Suplemento', 'Homebrew'].map(type => <button type="button" key={type}
         aria-pressed={filter === type} onClick={() => setFilter(type)}>{type ? type + 's' : 'Todos'} · {type ? items.filter(item => item.tipo === type).length : items.length}</button>)}
     </div>
+    <input type="search" aria-label="Buscar na biblioteca" placeholder="Buscar por título, categoria ou arquivo" value={search} onChange={e => setSearch(e.target.value)} />
     {!visible.length && <p>Nenhum material publicado nesta seleção.</p>}
-    {visible.map(item => <details className="lobby-card" key={item.id}>
+    {categories.map(category => {
+      const group = visible.filter(item => (item.categoria || 'Outros') === category);
+      return group.length ? <section className="lobby-group" key={category}>
+      <h4>{category} · {group.length}</h4>
+      {group.map(item => <details className="lobby-card" key={item.id}>
       <summary><small>{item.tipo}</small> {item.titulo}</summary>
+      {item.fonte && <p>{item.fonte} · pág. {item.pagina}</p>}
       <div className="lobby-text">{item.texto}</div>
       <div className="lobby-row">
         {edit && <>
@@ -35,7 +45,8 @@ function Materials({ items, edit, remove, roll, result }) {
         {roll && item.dados && <button type="button" onClick={() => roll(item)}>Rolar {item.dados}</button>}
         {result?.id === item.id && <output>Total {result.total} · Faces {result.faces.join(', ')}</output>}
       </div>
-    </details>)}
+    </details>)}</section> : null;
+    })}
   </>;
 }
 
@@ -150,6 +161,7 @@ function MasterLibrary({ campaign }) {
       setIssued(value.novaChave ? params.membro : null);
       if (acao === 'salvar' || acao === 'excluir') setDraft(null);
       if (acao === 'sinopse') setEditingIntro(false);
+      return value;
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
@@ -220,11 +232,14 @@ function MasterLibrary({ campaign }) {
       <div className="lobby-row"><h3>Biblioteca privada</h3>
         {!draft && <button type="button" onClick={() => setDraft({ tipo: 'Homebrew' })}>Novo material</button>}
       </div>
+      <MaterialImport publish={itens => run('importar', { itens })} />
       {draft && <form className="lobby-card" key={draft.id || 'novo'} onSubmit={event => {
         event.preventDefault();
         run('salvar', { id: draft.id, ...Object.fromEntries(new FormData(event.currentTarget)) });
       }}>
         <label>Tipo<select name="tipo" defaultValue={draft.tipo}><option>Homebrew</option><option>Suplemento</option></select></label>
+        <label>Categoria<select name="categoria" defaultValue={draft.categoria || 'Outros'}>
+          {categories.map(c => <option key={c}>{c}</option>)}</select></label>
         <label>Título<input name="titulo" defaultValue={draft.titulo} required maxLength={100} /></label>
         <label>Conteúdo<textarea name="texto" defaultValue={draft.texto} required rows={7} maxLength={30000} placeholder="Descreva a regra, os requisitos e os efeitos." /></label>
         <label>Rolagem opcional<input name="dados" defaultValue={draft.dados} placeholder="2d6+3" maxLength={11}
@@ -244,7 +259,7 @@ export default function CampaignLobby({ campaign, master, linked = [], playerCod
   const member = linked.find(item => item.id === selected) || linked[0];
   if (String(campaign.id).startsWith('demo')) return <p>A biblioteca privada está disponível em campanhas online.</p>;
   return <section className="campaign-lobby" data-system={campaign.sistema} aria-label="Materiais da campanha">
-    {master ? <MasterLibrary campaign={campaign} /> : member && <>
+    {master ? <MasterLibrary key={campaign.id} campaign={campaign} /> : member && <>
       <h3>Biblioteca privada</h3>
       {linked.length > 1 && <label>Usar como<select value={member.id} onChange={event => setSelected(event.target.value)}>
         {linked.map(item => <option key={item.id} value={item.id}>{item.nome}</option>)}

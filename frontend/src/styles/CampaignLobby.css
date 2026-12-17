@@ -21,6 +21,11 @@
 .campaign-lobby .lobby-row > :is(strong,h3) { margin: 0 auto 0 0; }
 .campaign-lobby .lobby-card { padding: 14px; background: #ffffff08; border: 1px solid var(--lobby-line); border-radius: 10px; }
 .campaign-lobby details.lobby-card { display: block; }
+.campaign-lobby .lobby-group { display: grid; gap: 8px; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.campaign-lobby .lobby-group h4 { margin: 10px 0 4px; color: var(--lobby-accent); }
+.campaign-lobby .lobby-card { overflow-wrap: anywhere; }
+.campaign-lobby .lobby-import form, .campaign-lobby .lobby-group summary + p { margin-top: 12px; }
+.campaign-lobby .lobby-import .lobby-row label { flex: 1 1 180px; }
 .campaign-lobby summary { cursor: pointer; font-weight: 600; }
 .campaign-lobby small { color: var(--lobby-accent); margin-right: 8px; text-transform: uppercase; letter-spacing: .08em; }
 .campaign-lobby .lobby-text { white-space: pre-wrap; line-height: 1.6; margin: 16px 0; }
