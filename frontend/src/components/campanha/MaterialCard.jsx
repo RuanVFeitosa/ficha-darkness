@@ -1,11 +1,22 @@
 import React from 'react';
 import Icon from '@mdi/react';
-import { mdiBriefcase, mdiSword, mdiChevronDown, mdiClose } from '@mdi/js';
+import { mdiBriefcase, mdiSword, mdiChevronDown, mdiClose, mdiCameraOutline, mdiGuitarAcoustic,
+  mdiShoeSneaker, mdiBomb, mdiAmmunition, mdiSmoking, mdiShieldHalfFull, mdiNeedle, mdiPill } from '@mdi/js';
 import ElementSymbol from '../ordem/ElementSymbol';
 import { equipmentIcons } from '../ordem/equipmentIcons';
 import '../../styles/MaterialCard.css';
 
 const circles = ['I','II','III','IV'];
+const equipmentSymbols = [
+  [/^câmera/i, mdiCameraOutline], [/^instrumento musical/i, mdiGuitarAcoustic],
+  [/^tênis/i, mdiShoeSneaker], [/^granada/i, mdiBomb], [/^balas /i, mdiAmmunition],
+  [/^cigarro/i, mdiSmoking], [/^placa balística/i, mdiShieldHalfFull],
+  [/^seringa/i, mdiNeedle], [/^(analgésico|calmante)/i, mdiPill],
+];
+function equipmentSymbol(name, category) {
+  return equipmentIcons[name] || equipmentSymbols.find(([pattern]) => pattern.test(name))?.[1]
+    || (category === 'Armas' ? mdiSword : mdiBriefcase);
+}
 const gearTextures = {
   '--lib-brush': 'url("/ordem-texturas/34.png")',
   '--lib-stamp': 'url("/ordem-texturas/26.png")',
@@ -14,7 +25,7 @@ const abilityTexture = { '--lib-sigil': 'url("/ordem-elementos/medo.png")' };
 const field = /^(execu[çc][ãa]o|alcance|alvos?(?:,? efeito ou [áa]rea)?|efeito|[áa]rea|dura[çc][ãa]o|resist[êe]ncia|custo)\s*:\s*(.+)$/i;
 const variant = /^(discente|verdadeiro)\s*(?:\(([^)]*)\))?\s*:\s*/i;
 const stats = [
-  ['Dano', /\bdano\s*:?\s*(\d+d\d+(?:\s*[+-]\s*\d+)?|\d+)\b/i],
+  ['Dano', /(?:(?:^|[·|;])\s*dano|\bdano(?=\s*:\s*|\s+\d+d\d))\s*:?\s*(\d+d\d+(?:\s*[+-]\s*\d+)?|\d+)\b/im],
   ['Crítico', /\bcr[ií]tico\s*:?\s*((?:\d+(?:[-–]20)?(?:\s*\/?\s*[x×]\d+)?)|[x×]\d+)/i],
   ['Defesa', /\bdefesa\s*:?\s*(\+?\d+)/i],
   ['Categoria', /\bcategoria\s*:?\s*(IV|I{1,3}|[0-4])\b/i],
@@ -83,7 +94,7 @@ export default function MaterialCard({ item, category, manage, children }) {
   return <details className={'lib-card lib-'+kind} style={gear ? gearTextures : ability ? abilityTexture : texture} data-element={info?.element} open={ability}>
     <summary>
       {info?.element && <ElementSymbol element={info.element} />}
-      {gear && <i aria-hidden="true"><Icon size={1.35} path={equipmentIcons[item.titulo] || (category === 'Armas' ? mdiSword : mdiBriefcase)} /></i>}
+      {gear && <i aria-hidden="true"><Icon size={1.35} path={equipmentSymbol(item.titulo, category)} /></i>}
       <div className="lib-heading">
         {ability && <small>{group}</small>}
         <strong>{info?.circle && <small>{info.circle}</small>}{item.titulo}</strong>

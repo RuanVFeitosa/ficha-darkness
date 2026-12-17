@@ -35,8 +35,7 @@ export default function MaterialImport({ publish }) {
     setProgress('');
   }
 
-  return <details className="lobby-card lobby-import">
-    <summary>Importar PDF ou imagens</summary>
+  return <div className="lobby-card lobby-import">
     <form onSubmit={submit}>
       <p>Até 25 MB e 100 páginas por arquivo. O texto será publicado automaticamente para quem tem acesso à biblioteca. Confira nomes, números e efeitos após a leitura.</p>
       <fieldset disabled={!!progress}>
@@ -52,5 +51,5 @@ export default function MaterialImport({ publish }) {
         <button type="button" onClick={() => active.current?.abort()}>Cancelar leitura</button></div>}
       <div aria-live="polite">{report.map((message,i) => <p key={i}>{message}</p>)}</div>
     </form>
-  </details>;
+  </div>;
 }

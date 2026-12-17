@@ -13,6 +13,26 @@ const material = { id: 'eco', tipo: 'Homebrew', titulo: 'Eco', texto: 'Ouvir o p
 const original = global.fetch;
 afterEach(() => { global.fetch = original; sessionStorage.clear(); });
 
+test('filtra por categoria e título sem acentos, limpa filtros e recolhe a seção', async () => {
+  const medicine = { id:'item', tipo:'Suplemento', titulo:'Analgésico', categoria:'Itens',
+    texto:'Categoria I · Espaços 0,5\nFornece resistência a dano 2.' };
+  gerenciarLobby.mockResolvedValueOnce({ materiais:[medicine,material], acessos:[] });
+  render(<CampaignLobby master campaign={campaign} />);
+  const name = await screen.findByText('Analgésico');
+  expect(screen.queryByText('Dano')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('Itens · 1'));
+  expect(name).not.toBeVisible();
+  fireEvent.click(screen.getByText('Itens · 1'));
+  fireEvent.change(screen.getByLabelText('Filtrar por categoria'), {target:{value:'Itens'}});
+  expect(screen.queryByText('Eco')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Buscar na biblioteca'), {target:{value:'analgesico'}});
+  expect(name).toBeVisible();
+  fireEvent.click(screen.getByRole('button',{name:/Homebrews/}));
+  fireEvent.click(screen.getByText('Limpar filtros'));
+  expect(screen.getByText('Eco')).toBeVisible();
+  expect(screen.getByText('Analgésico')).toBeVisible();
+});
+
 test('mostra os itens antigos separados e preserva o original se a gravação estiver incompleta', async () => {
   const old = { id:'anterior', tipo:'Homebrew', categoria:'Outros', fonte:'Itens.pdf', pagina:1,
     titulo:'EQUIPAMENTOS', texto:'EQUIPAMENTOS\nGERAIS\nAcessórios\nCâmera. Grava imagens.\nRádio. Transmite voz.' };

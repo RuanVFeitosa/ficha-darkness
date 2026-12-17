@@ -1,4 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import Icon from '@mdi/react';
+import { mdiAccountGroupOutline, mdiBookLockOutline, mdiChevronDown, mdiContentCopy,
+  mdiFileUploadOutline, mdiMagnify, mdiPlus, mdiRefresh, mdiTextBoxOutline } from '@mdi/js';
 import { gerenciarLobby, listarUsuarios } from '../../services/masterAccounts';
 import { urlApi } from '../../services/personagemApi';
 import { iniciarPollingVisivel, SYNC_INTERVALS } from '../../services/syncPolicy';
@@ -6,6 +9,26 @@ import '../../styles/CampaignLobby.css';
 import { categories, expandImported } from '../../services/materialParser';
 import MaterialImport from './MaterialImport';
 import MaterialCard, { displayCategory } from './MaterialCard';
+import '../../styles/LobbyLayout.css';
+
+const searchable = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+function InviteCode({ code }) {
+  const [status, setStatus] = useState('');
+  useEffect(() => {
+    if (!status) return;
+    const timer = setTimeout(() => setStatus(''), 3000);
+    return () => clearTimeout(timer);
+  }, [status]);
+  return <div className="lobby-code">
+    Código de convite <b>{code}</b>
+    <button type="button" aria-label="Copiar código de convite" title="Copiar código de convite" onClick={async () => {
+      try { await navigator.clipboard.writeText(String(code)); setStatus('Copiado'); }
+      catch { setStatus('Selecione e copie o código'); }
+    }}><Icon path={mdiContentCopy} size={.68} /></button>
+    <output>{status}</output>
+  </div>;
+}
 
 async function consultar(payload) {
   const response = await fetch(urlApi('/lobby'), {
@@ -18,22 +41,37 @@ async function consultar(payload) {
 }
 
 function Materials({ items: source, edit, remove, split, roll, result }) {
-  const items = React.useMemo(() => source.flatMap(expandImported), [source]);
+  const items = React.useMemo(() => source.flatMap(expandImported).map(item =>
+    ({ ...item, categoria: displayCategory(item) })), [source]);
   const [filter, setFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [search, setSearch] = useState('');
-  const visible = items.map(item => ({ ...item, categoria: displayCategory(item) })).filter(item => (!filter || item.tipo === filter) &&
-    [item.titulo,item.fonte,item.categoria].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+  const available = categories.filter(c => items.some(item => item.categoria === c));
+  const category = available.includes(categoryFilter) ? categoryFilter : '';
+  const query = searchable(search.trim());
+  const visible = items.filter(item => (!filter || item.tipo === filter) && (!category || item.categoria === category) &&
+    searchable([item.titulo,item.fonte,item.categoria].join(' ')).includes(query));
   return <>
-    <div className="lobby-row">
+    <div className="lobby-tools">
+    <div className="lobby-types">
       {['', 'Suplemento', 'Homebrew'].map(type => <button type="button" key={type}
-        aria-pressed={filter === type} onClick={() => setFilter(type)}>{type ? type + 's' : 'Todos'} · {type ? items.filter(item => item.tipo === type).length : items.length}</button>)}
+        aria-pressed={filter === type} onClick={() => setFilter(type)}>{type ? type + 's' : 'Todos'} <b>{type ? items.filter(item => item.tipo === type).length : items.length}</b></button>)}
     </div>
-    <input type="search" aria-label="Buscar na biblioteca" placeholder="Buscar por título, categoria ou arquivo" value={search} onChange={e => setSearch(e.target.value)} />
-    {!visible.length && <p>Nenhum material publicado nesta seleção.</p>}
+    <div className="lobby-search"><Icon path={mdiMagnify} size={.8} />
+      <input type="search" aria-label="Buscar na biblioteca" placeholder="Buscar material ou arquivo" value={search} onChange={e => setSearch(e.target.value)} />
+    </div>
+    <select aria-label="Filtrar por categoria" value={category} onChange={e => setCategoryFilter(e.target.value)}>
+      <option value="">Todas as categorias</option>
+      {available.map(c => <option key={c}>{c}</option>)}
+    </select>
+    </div>
+    {!visible.length && <div className="lobby-row"><p>{items.length ? 'Nenhum material encontrado.' : 'Nenhum material publicado ainda.'}</p>
+      {!!items.length && <button type="button" onClick={() => { setSearch(''); setFilter(''); setCategoryFilter(''); }}>Limpar filtros</button>}
+    </div>}
     {categories.map(category => {
       const group = visible.filter(item => (item.categoria || 'Outros') === category);
-      return group.length ? <section className="lobby-group" key={category}>
-      <h4>{category} · {group.length}</h4>
+      return group.length ? <details open className="lobby-group" key={category}>
+      <summary><Icon path={mdiChevronDown} size={.8} /><strong>{category} · {group.length}</strong></summary>
       <div className="lib-grid" data-group={category}>
       {group.map(item => <MaterialCard key={item.id} item={item} category={category} manage={!!edit}>
       <div className="lobby-row">
@@ -50,7 +88,7 @@ function Materials({ items: source, edit, remove, split, roll, result }) {
         {roll && item.dados && <button type="button" onClick={() => roll(item)}>Rolar {item.dados}</button>}
         {result?.id === item.id && <output>Total {result.total} · Faces {result.faces.join(', ')}</output>}
       </div>
-      </MaterialCard>)}</div></section> : null;
+      </MaterialCard>)}</div></details> : null;
     })}
   </>;
 }
@@ -139,6 +177,7 @@ function PlayerLibrary({ campaign, member, playerCode }) {
 }
 
 function MasterLibrary({ campaign }) {
+  const [importing, setImporting] = useState(false);
   const [data, setData] = useState(null);
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
@@ -199,6 +238,12 @@ function MasterLibrary({ campaign }) {
   return <fieldset disabled={busy}>
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">Sincronizando lobby…</p>}
+    <div className="lobby-overview">
+    <section className="lobby-intro">
+      {campaign.sistema === 'ordem' && <img alt="" src="/ordem-ordo-realitas.png" />}
+      <div className="lobby-row"><strong><Icon path={mdiTextBoxOutline} size={.87} />Apresentação</strong>
+        {data && !editingIntro && <button type="button" onClick={() => setEditingIntro(true)}>{data.sinopse ? 'Editar sinopse' : 'Adicionar sinopse'}</button>}
+      </div>
     {data && (editingIntro ? <form onSubmit={event => {
       event.preventDefault();
       run('sinopse', { sinopse: event.currentTarget.elements.sinopse.value });
@@ -206,13 +251,13 @@ function MasterLibrary({ campaign }) {
       <label>Sinopse pública da campanha<textarea name="sinopse" rows={5} maxLength={6000} defaultValue={data.sinopse ?? campaign.descricao ?? campaign.sinopse ?? ''} /></label>
       <div className="lobby-row"><button>Salvar sinopse</button>
         <button type="button" onClick={() => setEditingIntro(false)}>Cancelar</button></div>
-    </form> : <div className="lobby-row"><strong>Apresentação do lobby</strong>
-      <button type="button" onClick={() => setEditingIntro(true)}>{data.sinopse ? 'Editar sinopse' : 'Adicionar sinopse'}</button>
-    </div>)}
-    <div className="lobby-row"><strong>Personagens · {members.length}</strong>
-      <button type="button" onClick={() => run('listar')}>Atualizar biblioteca</button>
+    </form> : <p>{(data.sinopse ?? campaign.descricao ?? campaign.sinopse) || 'Adicione uma sinopse para apresentar a campanha aos jogadores.'}</p>)}
+    </section>
+    <section>
+    <div className="lobby-row"><strong><Icon path={mdiAccountGroupOutline} size={.9} />Personagens · {members.length}</strong>
       {data?.proprietario && <button type="button" onClick={loadMasters}>Definir mestre</button>}
     </div>
+    {campaign.codigo && <InviteCode code={campaign.codigo} />}
     {masters?.length === 0 && <p>Nenhuma outra conta de mestre cadastrada.</p>}
     {masters?.length > 0 && <form onSubmit={event => {
       event.preventDefault();
@@ -225,7 +270,8 @@ function MasterLibrary({ campaign }) {
       </select></label>
       <button>Salvar responsável</button>
     </form>}
-    {!members.length && <p>Convide jogadores pelo código {campaign.codigo} para reunir os personagens aqui.</p>}
+    </section>
+    </div>
     {data && <>
       {!!members.length && <p>Envie cada chave em particular. Gerar outra invalida a anterior.</p>}
       {members.map(member => {
@@ -244,10 +290,15 @@ function MasterLibrary({ campaign }) {
           </label>}
         </div>;
       })}
-      <div className="lobby-row"><h3>Biblioteca privada</h3>
-        {!draft && <button type="button" onClick={() => setDraft({ tipo: 'Homebrew' })}>Novo material</button>}
+      <div className="lobby-row lobby-library">
+        <h3><Icon path={mdiBookLockOutline} size={1} />Biblioteca privada</h3>
+        <button type="button" aria-label="Atualizar biblioteca" title="Atualizar biblioteca" onClick={() => run('listar')}><Icon path={mdiRefresh} size={.8} /></button>
+        {!draft && <>
+          <button type="button" aria-expanded={importing} onClick={() => setImporting(!importing)}><Icon path={mdiFileUploadOutline} size={.8} />Importar PDF ou imagens</button>
+          <button type="button" className="lobby-new" onClick={() => setDraft({ tipo: 'Homebrew' })}><Icon path={mdiPlus} size={.8} />Novo material</button>
+        </>}
       </div>
-      <MaterialImport publish={itens => run('importar', { itens })} />
+      <div hidden={!importing || !!draft}><MaterialImport publish={itens => run('importar', { itens })} /></div>
       {draft && <form className="lobby-card" key={draft.id || 'novo'} onSubmit={event => {
         event.preventDefault();
         run('salvar', { id: draft.id, ...Object.fromEntries(new FormData(event.currentTarget)) });
