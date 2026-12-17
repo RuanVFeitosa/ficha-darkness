@@ -40,7 +40,8 @@ test('prévia contabiliza poder inicial do Cultista e o treinamento duplicado do
     power: 'Aprender Ritual', originSkills: [], originDetail: '', expert: [], combatSkills: [],
     freeSkills: [], rituals: [], element: '', nome: 'Teste', jogador: '', concept: '',
   };
-  expect(Object.keys(origins)).toHaveLength(26);
+  expect(Object.keys(origins)).toHaveLength(46);
+  expect(origins.Astronauta[1]).toBe('Acostumado ao Extremo');
   expect(initialRituals.filter(ritual => ritual.name.startsWith('Amaldiçoar Arma'))).toHaveLength(4);
   expect(creationState(draft)).toMatchObject({ ritualCount: 4, freeCount: 7, resources: { pv: 14, pe: 6, san: 10 } });
   expect(() => createAgent(draft)).toThrow();

@@ -24,9 +24,9 @@ test('individual codes grant master access and reserve account management for th
     await new Promise(resolve => server.close(resolve));
     await fs.rm(directory, { recursive: true, force: true });
   });
-  async function request(route, { token, body } = {}) {
+  async function request(route, { token, body, method } = {}) {
     const response = await fetch(`http://127.0.0.1:${server.address().port}/api${route}`, {
-      method: body ? 'POST' : 'GET',
+      method: method || (body ? 'POST' : 'GET'),
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body ? { 'Content-Type': 'application/json' } : {}),
@@ -65,6 +65,32 @@ test('individual codes grant master access and reserve account management for th
   assert.equal((await create(auth.token, 'Bianca')).status, 403);
   assert.equal((await list(auth.token, 'mestres')).status, 403);
   assert.equal((await list(auth.token, 'jogadores')).status, 403);
+  await t.test('criaturas da conta são privadas e sincronizam imagens e edições entre sessões', async () => {
+    const route = '/mestres/criaturas?conta=' + master.usuario.id;
+    const token = auth.token;
+    const id = 'custom-eco';
+    const dados = { name: 'Eco', element: 'Energia', attacks: [], actions: [], extras: [],
+      art: 'data:image/webp;base64,AAAA', banner: 'data:image/png;base64,' + 'AAAA'.repeat(1400000) };
+    assert.equal((await request(route)).status, 401);
+    assert.equal((await request(route, { token: owner.token })).status, 409);
+    const saved = await request(route, { token, body: { id, dados } });
+    assert.equal(saved.status, 200);
+    const other = await login(master.codigo);
+    const [item] = (await request(route, { token: other.token })).criaturas;
+    assert.equal(item.banner, dados.banner);
+    assert.equal(item.art, dados.art);
+    const ownerRoute = '/mestres/criaturas?conta=owner';
+    assert.deepEqual((await request(ownerRoute, { token: owner.token })).criaturas, []);
+    const remove = { method: 'DELETE', body: { id, versao: saved.versao } };
+    assert.equal((await request(ownerRoute, { ...remove, token: owner.token })).status, 409);
+    const edited = await request(route, { token, body: { id, versao: saved.versao, dados: { ...dados, name: 'Novo', banner: '' } } });
+    assert.equal(edited.status, 200);
+    assert.equal((await request(route, { token, ...remove })).status, 409);
+    assert.equal((await request(route, { token, body: { id, dados, importar: true } })).existente, true);
+    assert.equal((await request(route, { token })).criaturas[0].name, 'Novo');
+    assert.equal((await request(route, { token, method: 'DELETE', body: { id, versao: edited.versao } })).status, 200);
+    assert.deepEqual((await request(route, { token })).criaturas, []);
+  });
   const campanha3D = { body: { nome: 'Ordem', sistema: 'ordem' } };
   assert.equal((await request('/master/campanhas-3d', campanha3D)).status, 401);
   assert.equal((await request('/master/campanhas-3d', { ...campanha3D, token: auth.token })).status, 403);
@@ -73,7 +99,7 @@ test('individual codes grant master access and reserve account management for th
   assert.deepEqual((await list(owner.token, 'jogadores')).usuarios, [
     { id: 0, nome: 'Ana', papel: 'jogador' },
   ]);
-  for (let i = 0; i < 11; i++) assert.equal((await login('000000000000')).status, 401);
+  for (let i = 0; i < 10; i++) assert.equal((await login('000000000000')).status, 401);
   assert.equal((await login('000000000000')).status, 429);
 });
 

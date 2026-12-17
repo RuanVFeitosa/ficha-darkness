@@ -1,4 +1,5 @@
 import { darknessTabletopEnabled } from '../../tabletop/entry';
+import CampaignLobby from './CampaignLobby';
 import ProtocolLogo from '../ui/ProtocolLogo';
 import SceneMedia from '../tabletop/SceneMedia';
 import '../../styles/TabletopWorkspace.css';
@@ -31,6 +32,7 @@ import {
 import {
   buscarCampanhaPorCodigo,
   criarCampanhaMesa,
+  codigosLobbies,
   desvincularFicha,
   enviarImagemCena,
   excluirCampanhaMesa,
@@ -57,6 +59,7 @@ const CampaignPlayerSummaries = lazy(() => import('./CampaignPlayerSummaries'));
 const ordemArt = { '--ordem-operation-art': 'url("/ordem-dashboard-fundo.png")' };
 
 const CAMPAIGN_AREAS = [
+  {id:'lobby', label:'Lobby da campanha', icon:mdiAccountMultipleOutline, description:'Reúna os personagens e compartilhe materiais exclusivos desta campanha.'},
   {id:'sistemas', label:'Sistemas opcionais', icon:mdiFolderOutline, description:'Crie e administre regras opcionais, sobrevivência e munição por campanha.'},
   {id:'cutscenes', label:'Cutscenes', icon:mdiImagePlusOutline, description:'Crie sequências com imagens, tokens animados, câmera, legendas e trilha sonora.'},
   {id:'cenas', label:'Cenas e mapas', icon:mdiMapOutline, description:'Prepare os lugares, organize os capítulos e defina o que os jogadores podem ver.'},
@@ -173,7 +176,7 @@ const CampanhaDashboard = ({ mestreId, sistemaPainel, permite3D = !mestreId } = 
     setErro("");
     try {
       const catalogo = mestreId
-        ? await Promise.all(ownCampaignCodes(mestreId).map(buscarCampanhaPorCodigo))
+        ? await Promise.all([...new Set([...ownCampaignCodes(mestreId), ...((await codigosLobbies?.(mestreId)) || [])])].map(buscarCampanhaPorCodigo))
         : await listarCampanhas();
       const proprias = catalogo.filter(item => item &&
         (sistemaPainel ? campaignSystem(item) === sistemaPainel : campaignSystem(item) !== 'ordem') &&
@@ -283,7 +286,7 @@ const CampanhaDashboard = ({ mestreId, sistemaPainel, permite3D = !mestreId } = 
     setCarregando(true);
     setErro("");
     try {
-      if (mestreId && !ownCampaignCodes(mestreId).includes(codigo)) throw new Error('Esta campanha não pertence ao seu painel.');
+      if (mestreId && !ownCampaignCodes(mestreId).includes(codigo) && !campanhas.some(item => item.codigo === codigo && item.lobby_mestre === mestreId)) throw new Error('Esta campanha não pertence ao seu painel.');
       const encontrada = await buscarCampanhaPorCodigo(codigo);
       if (encontrada && !permite3D && tipoTabletopCampanha(encontrada) === '3d') throw new Error('O Tabletop 3D é exclusivo do proprietário.');
       setCampanha(encontrada);
@@ -852,7 +855,7 @@ const CampanhaDashboard = ({ mestreId, sistemaPainel, permite3D = !mestreId } = 
 
   const isOrdem = campaignSystem(campanha) === 'ordem';
   const areas = isOrdem
-    ? ['cenas', 'fichas', 'investigacao', 'anotacoes', 'cutscenes', 'musicas', 'soundpad', 'sistemas', 'configuracoes'].map(id => CAMPAIGN_AREAS.find(area => area.id === id))
+    ? ['lobby', 'cenas', 'fichas', 'investigacao', 'anotacoes', 'cutscenes', 'musicas', 'soundpad', 'sistemas', 'configuracoes'].map(id => CAMPAIGN_AREAS.find(area => area.id === id))
     : CAMPAIGN_AREAS;
   return (
     <section className="campanha-dashboard campaign-workspace tabletop-workspace" data-system={campaignSystem(campanha)} style={isOrdem ? ordemArt : undefined}>
@@ -932,6 +935,7 @@ const CampanhaDashboard = ({ mestreId, sistemaPainel, permite3D = !mestreId } = 
         <label>Link para os jogadores <input readOnly value={conviteManual.url} onFocus={event => event.target.select()} /></label>
         <button type="button" aria-label="Fechar link de convite" onClick={() => setConviteManual(null)}>×</button>
       </div>}
+      {abaCampanha === 'lobby' && <CampaignLobby key={campanha.id} campaign={campanha} master />}
       {abaCampanha === 'fichas' && <Suspense fallback={<p role="status">Abrindo resumos…</p>}>
         <CampaignPlayerSummaries key={campanha.id} members={campanha.membros} system={campaignSystem(campanha)} onManage={abrirGerenciadorFichas} />
       </Suspense>}

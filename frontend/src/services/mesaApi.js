@@ -10,8 +10,8 @@ import {mergeDoorStates} from '../utils/tabletopTokenState';
 import { normalizeMechanics } from '../utils/specialMechanics';
 import {specialSceneMime} from '../utils/specialSceneMedia';
 import {mapCutsceneSources,persistCutsceneSources} from '../utils/cutscene';
-import { campaignSystems, sheetSystem, campaignAcceptsSheet } from '../utils/campaignSystem';
-import { criarMesa3DRemota, sessaoMestre } from './masterAccounts';
+import { campaignSystems, sheetSystem } from '../utils/campaignSystem';
+import { criarMesa2DRemota, criarMesa3DRemota, sessaoMestre } from './masterAccounts';
 
 const colunaAusente = (error, column) => Boolean(error &&
   ["42703", "PGRST204"].includes(error.code) &&
@@ -287,6 +287,29 @@ export const buscarCampanhaPorCodigo = async (codigo) => {
   return normalizarCampanha(campanha, cenas.data, membros.data, tokens.data, rolagens.data, inimigos.data, iniciativas.data, documentosInvestigacao.data);
 };
 
+export async function membrosLobby(campanhaId, anteriores = []) {
+  if (!supabaseConfigurado) return null;
+  const { data, error } = await supabase.from('membros_campanha')
+    .select('id,ficha_id,nome,criado_em,lobby_jogador').eq('campanha_id', campanhaId).order('criado_em');
+  if (error) throw error;
+  const portraits = new Map(anteriores.map(member => [member.id, member.lobby_retrato]));
+  const added = data.filter(member => !portraits.has(member.id));
+  if (added.length) {
+    const result = await supabase.from('membros_campanha').select('id,lobby_retrato')
+      .eq('campanha_id', campanhaId).in('id', added.map(member => member.id));
+    if (result.error) throw result.error;
+    result.data.forEach(member => portraits.set(member.id, member.lobby_retrato));
+  }
+  return data.map(member => ({ ...member, lobby_retrato: portraits.get(member.id) }));
+}
+
+export async function codigosLobbies(mestreId) {
+  if (!supabaseConfigurado) return [];
+  const { data, error } = await supabase.from('campanhas').select('codigo').eq('lobby_mestre', mestreId);
+  if (error && !colunaAusente(error, 'lobby_mestre')) throw error;
+  return (data || []).map(item => item.codigo);
+}
+
 export const listarCampanhas = async () => {
   if (!supabaseConfigurado) return Promise.all(listarCampanhasDemo().map(resolverCapaCampanha));
   const { data, error } = await supabase.from("campanhas").select("*").order("criado_em", { ascending: false });
@@ -365,6 +388,7 @@ export const criarCampanhaMesa = async (nome, tabletopTipo = "2d", sistema = "ab
     await salvarDemo({ cenas: [], cenaAtivaId: null, modo: "cena", combateAtivo: false, investigacaoAtiva: false, iniciativas: {}, documentosInvestigacao: [], membros: [], tokens: [], mapas3D: [] }, campanha.id);
     return campanha;
   }
+  if (sessionStorage.getItem('darkness:master:session')) return criarMesa2DRemota(nome, sistema, codigo);
   const { data: { user } } = await supabase.auth.getUser();
   const payload = { nome: String(nome).trim(), codigo, mestre_id: user?.id || null, tabletop_tipo, sistema };
   let { data, error } = await supabase.from("campanhas").insert(payload).select().single();
@@ -1586,9 +1610,13 @@ export const registrarRolagem = async (campanhaId, autorNome, rolagem) => {
 };
 
 export const vincularFicha = async (campanhaId, fichaId, personagem) => {
+  const card = {
+    ...(personagem?.lobby_jogador ? { lobby_jogador: personagem.lobby_jogador } : {}),
+    ...(personagem?.lobby_retrato ? { lobby_retrato: personagem.lobby_retrato } : {}),
+  };
   if (!supabaseConfigurado || campanhaId === 'demo') {
     const campanha = listarCampanhasDemo().find(item => item.id === campanhaId);
-    if (campanha?.sistema && !campaignAcceptsSheet(campanha,{fichaId})) throw new Error('Esta ficha pertence a outro sistema.');
+    if (campanha?.sistema && campanhaId !== 'demo' && sheetSystem({ fichaId }) !== campanha.sistema) throw new Error('Esta ficha pertence a outro sistema.');
   }
   const nome = personagem?.nome || fichaId;
   const hashFicha = Array.from(String(fichaId)).reduce(
@@ -1603,7 +1631,7 @@ export const vincularFicha = async (campanhaId, fichaId, personagem) => {
     const demo = await carregarDemo(campanhaId);
     const membroExistente = demo.membros?.find((item) => item.ficha_id === fichaId);
     const tokenExistente = demo.tokens?.some((item) => item.ficha_id === fichaId);
-    const membro = membroExistente || { id: `demo-m-${Date.now()}-${fichaId}`, ficha_id: fichaId, nome, papel: "jogador" };
+    const membro = membroExistente || { id: `demo-m-${Date.now()}-${fichaId}`, ficha_id: fichaId, nome, papel: "jogador", criado_em: new Date().toISOString(), ...card };
     const token = { id: `demo-t-${Date.now()}-${fichaId}`, ficha_id: fichaId, nome, ...posicaoToken };
     await salvarDemo({
       ...demo,
@@ -1621,7 +1649,7 @@ export const vincularFicha = async (campanhaId, fichaId, personagem) => {
 
   let membro = consultaMembro.data;
   if (!membro) {
-    const resultadoMembro = await supabase.from("membros_campanha").insert({ campanha_id: campanhaId, ficha_id: fichaId, nome, papel: "jogador" }).select().single();
+    const resultadoMembro = await supabase.from("membros_campanha").insert({ campanha_id: campanhaId, ficha_id: fichaId, nome, papel: "jogador", ...card }).select().single();
     if (resultadoMembro.error) throw resultadoMembro.error;
     membro = resultadoMembro.data;
   }

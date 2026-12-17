@@ -1,4 +1,5 @@
-import { readLocalCampaign, writeLocalCampaign } from './localCampaignStorage';
+import { readLocalCampaign, removeLocalCampaign } from './localCampaignStorage';
+import { creatureRequest } from './masterAccounts';
 
 export const attributes = ['AGI', 'FOR', 'INT', 'PRE', 'VIG'];
 
@@ -34,17 +35,36 @@ export function creatureFromDraft(draft) {
   };
 }
 
-const key = masterId => 'ordem:criaturas:v1:' + masterId;
+function upload(masterId, { id, versao, atualizado_em, ...dados }, importar = false) {
+  return creatureRequest(masterId, { method: 'POST', body: { id, versao, dados, importar } });
+}
 
 export async function loadCreatures(masterId) {
-  const drafts = await readLocalCampaign(key(masterId)) ?? [];
+  const key = 'ordem:criaturas:v1:' + masterId;
+  const legacy = await readLocalCampaign(key);
+  if (legacy?.length) {
+    // Repetir uma importação interrompida nunca substitui a versão da conta.
+    for (const draft of legacy) await upload(masterId, draft, true);
+  }
+  const drafts = [];
+  let cursor;
+  do {
+    const page = await creatureRequest(masterId, { cursor });
+    drafts.push(...page.criaturas);
+    cursor = page.cursor;
+  } while (cursor);
+  if (legacy?.length && legacy.every(item => drafts.some(draft => draft.id === item.id))) {
+    await removeLocalCampaign(key);
+  }
+  drafts.sort((a, b) => b.atualizado_em.localeCompare(a.atualizado_em));
   return drafts.map(creatureFromDraft);
 }
 
-export async function saveCreatures(masterId, id, draft) {
-  const drafts = await readLocalCampaign(key(masterId)) ?? [];
-  const next = drafts.filter(item => item.id !== id);
-  if (draft) next.unshift({ ...draft, id });
-  await writeLocalCampaign(key(masterId), next);
-  return next.map(creatureFromDraft);
+export async function saveCreature(masterId, draft) {
+  const version = await upload(masterId, draft);
+  return creatureFromDraft({ ...draft, ...version });
+}
+
+export function removeCreature(masterId, { id, versao }) {
+  return creatureRequest(masterId, { method: 'DELETE', body: { id, versao } });
 }

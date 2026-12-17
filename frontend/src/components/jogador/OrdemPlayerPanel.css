@@ -106,6 +106,14 @@
 .pj.pj-ordem .pj-dossie .pj-resumo footer {margin-top:auto;flex-wrap:wrap;gap:8px;font:12px system-ui}
 .pj.pj-ordem .pj-dossie .pj-resumo footer button {padding:6px 9px;color:white;background:#992838;border:1px solid #c25260;font:12px system-ui}
 .pj.pj-ordem .pj-dossie .pj-resumo footer small {font-size:11px}
+.pj.pj-refined.pj-ordem .pj-dossie > .pj-delete-character {
+  align-self: flex-end;
+  margin: 0 16px 14px;
+  padding: 8px 12px;
+  color: #ffadb2;
+  border-color: #69343d;
+  font: 12px system-ui;
+}
 @media(max-width:560px){
   .pj.pj-dashboard > .master-system-tabs button {flex:1;min-width:0}
   .pj.pj-dashboard > .master-system-tabs img {max-width:100%}

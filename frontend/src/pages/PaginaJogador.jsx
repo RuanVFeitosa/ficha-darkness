@@ -1,5 +1,7 @@
 import ProtocolLogo from '../components/ui/ProtocolLogo';
 import OrdemImport from '../components/jogador/OrdemImport';
+import Inexistir from '../components/jogador/Inexistir';
+import { deleteOrdemSheet } from '../services/ordemStorage';
 import { consolidarIdsBuildOfensivos } from '../data/ofensivasConsolidadas';
 import HaloEclipse from '../components/ui/HaloEclipse';
 import TintedDarknessSymbol from '../components/ui/TintedDarknessSymbol';
@@ -184,10 +186,26 @@ export default function PaginaJogador({ codigo, mestreId, conviteCampanha, campa
     finally { setOcupado(false); }
   }
   const excluindo = useRef(false);
+  const [inexistido, setInexistido] = useState(false);
   async function excluirFicha(ficha) {
     if (ocupado || excluindo.current) return;
     excluindo.current = true;
     try {
+      if (ficha.sistema === 'ordem') {
+        const confirmar = await confirmarDialogo(
+          `A ficha de ${ficha.nome} será apagada permanentemente deste navegador. Essa ação não pode ser desfeita.`,
+          { titulo: 'Excluir ficha de Ordem Paranormal', confirmarTexto: 'Confirmar', cancelarTexto: 'Cancelar', perigo: true }
+        );
+        if (!confirmar) return;
+        setOcupado(true);
+        setErro('');
+        const retratoRemovido = await deleteOrdemSheet(ficha.id, codigo);
+        setFichasOrdem(atuais => atuais.filter(f => f.id !== ficha.id));
+        setRevelado('');
+        setAviso(retratoRemovido ? '' : 'Ficha excluída. Não foi possível remover o retrato deste navegador.');
+        setInexistido(true);
+        return;
+      }
       const confirmado = await confirmarDialogo(`Excluir permanentemente a ficha de ${ficha.nome}? ${ficha.sistema === 'espiral' ? 'A ficha ESPIRAL será apagada deste dispositivo.' : 'A ficha do Absoluto será apagada do servidor e ficará indisponível para quem usa seu código.'} O vínculo com seu perfil será removido. Essa ação não pode ser desfeita.`, {titulo:'Excluir ficha',confirmarTexto:'Excluir ficha',cancelarTexto:'Cancelar'});
       if (!confirmado) return;
       setOcupado(true);setErro('');
@@ -288,19 +306,33 @@ export default function PaginaJogador({ codigo, mestreId, conviteCampanha, campa
   }
   if (conviteCampanha) return <main className="pj pj-dashboard pj-refined pj-campaign-page">
     <PlayerCampaign key={conviteCampanha}
-      code={conviteCampanha} invite playerCode={codigo}
+      code={conviteCampanha} invite playerCode={codigo} playerName={perfil.nome}
       sheets={[...fichas, ...fichasOrdem]}
       onOpen={code => onNavigate(`/?${new URLSearchParams({ jogador: codigo, campanhaJogador: code })}`)}
       onBack={() => onNavigate(`/?${new URLSearchParams({ jogador: codigo, aba: 'campanhas' })}`)} />
   </main>;
+  // null abre a primeira mesa de Ordem. Uma seleção vazia mantém a lista recolhida.
+  const lobbyCode = selectedCampaign ?? (ordem ? campanhasSistema[0]?.codigo : null);
+  const lobby = aba === 'campanhas' && lobbyCode ? (
+    <PlayerCampaign key={lobbyCode} code={lobbyCode} playerCode={codigo} playerName={perfil.nome}
+      enrolled={Boolean(perfil.campanhas?.includes(lobbyCode.toUpperCase()))}
+      sheets={[...fichas, ...fichasOrdem]} onBack={() => setSelectedCampaign(ordem ? '' : null)}
+      onRoster={(id, membros) => setCampanhas(list => list.map(c => c.id === id ? { ...c, membros } : c))}
+      onLeave={async campaign => {
+        const saved = await salvarJogador(codigo, { ...perfil, campanhas: (perfil.campanhas || []).filter(item => item !== campaign.codigo) });
+        setCampanhas(list => list.filter(c => c.id !== campaign.id));
+        setPerfil(saved);
+        setSelectedCampaign(null);
+      }} />
+  ) : null;
+  if (lobby && !ordem) return <main className="pl-page">{lobby}</main>;
   const seletor = <MasterSystemTabs sistema={ordem ? 'ordem' : 'absoluto'} onChange={trocarSistema}/>;
   const conteudo = <>
+    {inexistido && <Inexistir onClose={() => setInexistido(false)}/>}
     {erro && <p className="pj-alerta" role="alert">{erro}</p>}{aviso && <p className="pj-alerta" role="status">{aviso}<button aria-label="Fechar aviso" onClick={() => setAviso('')}>×</button></p>}
     {aba === 'campanhas' && <CampaignCards campaigns={campanhasSistema} count={campaignCodes.size}
-      onJoin={joinByCode} busy={ocupado || !campanhasCarregadas} onOpen={openCampaign} selectedCode={selectedCampaign}>
-      {selectedCampaign && <PlayerCampaign key={selectedCampaign} code={selectedCampaign} playerCode={codigo}
-        enrolled={Boolean(perfil.campanhas?.includes(selectedCampaign.toUpperCase()))}
-        sheets={[...fichas, ...fichasOrdem]} onBack={() => setSelectedCampaign(null)} />}
+      onJoin={joinByCode} busy={ocupado || !campanhasCarregadas} onOpen={openCampaign} selectedCode={lobbyCode}>
+      {lobby}
     </CampaignCards>}
     {aba === 'personagens' && <section className={`pj-area-personagens pj-character-roster ${adicionando?'pj-adding-character':''}`} aria-label="Seus personagens">
       <div className="pj-characters-main">
@@ -330,7 +362,7 @@ export default function PaginaJogador({ codigo, mestreId, conviteCampanha, campa
         </select></label>
         <button type="submit" disabled={ocupado}>Entrar como jogador</button>
       </form>}
-      <div className="pj-personagens">{fichasVisiveis.map(f=><CharacterDossier key={fichaKey(f)} ficha={f} onDelete={f.sistema === 'ordem' ? undefined : excluirFicha} disabled={ocupado} aberto={revelado===fichaKey(f)} onToggle={()=>setRevelado(revelado===fichaKey(f) ? '' : fichaKey(f))}/>)}</div>
+      <div className="pj-personagens">{fichasVisiveis.map(f=><CharacterDossier key={fichaKey(f)} ficha={f} onDelete={excluirFicha} disabled={ocupado} aberto={revelado===fichaKey(f)} onToggle={()=>setRevelado(revelado===fichaKey(f) ? '' : fichaKey(f))}/>)}</div>
       {listaPersonagens.length>PLAYER_CHARACTER_PAGE_SIZE && <nav className="pj-character-pagination" aria-label="Páginas de personagens"><span>Página {paginaAtualPersonagens+1} de {totalPaginasPersonagens}</span><div>{Array.from({length:totalPaginasPersonagens},(_,i)=><button type="button" key={i} aria-label={'Página '+(i+1)+' de personagens'} aria-current={paginaAtualPersonagens===i?'page':undefined} onClick={()=>{setPaginaPersonagens(i);setRevelado('');}}>{i+1}</button>)}</div></nav>}
       {!listaPersonagens.length && <p className="pj-vazio">{ordem ? (buscaAgente ? 'Nenhum agente encontrado.' : 'Crie ou importe uma ficha de Ordem Paranormal para começar.') : 'Seu arquivo começa aqui. Crie um personagem ou vincule uma ficha existente.'}</p>}
       {!ordem && <div className="pj-gerenciar"><button type="button" className="pj-template-trigger" aria-expanded={criandoTemplate} onClick={()=>{setCriandoTemplate(!criandoTemplate);setAdicionando(false);}}>Criar personagem Template</button><button disabled={perfil.personagens.length>=PLAYER_CHARACTER_LIMIT} ref={botaoAdicionar} type="button" className="pj-add-character-trigger" aria-expanded={adicionando} aria-controls="pj-add-character-panel" onClick={()=>adicionando?fecharAdicionar():setAdicionando(true)}>{perfil.personagens.length>=PLAYER_CHARACTER_LIMIT?'Limite de 10 personagens atingido':'+ Adicionar personagem'}</button><button type="button" className="pj-template-trigger" aria-pressed={templates} onClick={()=>{setTemplates(!templates);setPaginaPersonagens(0);setRevelado('');}}>{templates?'Voltar aos meus personagens':'Testar com 10 templates'}</button></div>}

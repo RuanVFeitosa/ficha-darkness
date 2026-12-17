@@ -18,6 +18,31 @@ test('lista campanhas vinculadas e abre os detalhes pelo perfil', async () => {
   expect(onNavigate).not.toHaveBeenCalled();
 });
 
+test('Ordem mostra a primeira campanha dentro do painel e permite trocar de lobby e voltar à lista', async () => {
+  const previous = window.location.href;
+  window.history.replaceState({}, '', '/?jogador=1234&sistema=ordem');
+  try {
+    entrarJogador.mockResolvedValue({ nome: 'Ruan', tema: 'escuro', personagens: [], builds: [], campanhas: ['MESA01', 'MESA02'] });
+    buscarCampanhaPorCodigo.mockImplementation(async codigo => ({
+      id: codigo, codigo, nome: codigo === 'MESA01' ? 'Teste' : 'Arquivo', sistema: 'ordem',
+      lobby_sinopse: 'Sinopse de ' + codigo, membros: [],
+    }));
+    render(<PaginaJogador codigo="1234" abrirCampanhas />);
+    const intro = await screen.findByText('Sinopse de MESA01');
+    expect(intro.closest('.pj-ordem .pj-campaign-list .pl-view')).toHaveAttribute('data-system', 'ordem');
+    expect(screen.getByRole('navigation', { name: 'Áreas do jogador' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Código da campanha')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Arquivo' }));
+    expect(await screen.findByText('Sinopse de MESA02')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Minhas campanhas' }));
+    expect(screen.getAllByRole('button', { name: 'Acessar campanha' })).toHaveLength(2);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Acessar campanha' })[0]);
+    expect(await screen.findByText('Sinopse de MESA01')).toBeInTheDocument();
+  } finally {
+    window.history.replaceState({}, '', previous);
+  }
+});
+
 test('entra por código sem ficha e salva a campanha no perfil', async () => {
   entrarJogador.mockResolvedValue({ nome: 'Ruan', tema: 'escuro', personagens: [], builds: [] });
   buscarCampanhaPorCodigo.mockResolvedValue({ id: 'new', codigo: 'NOIT43', nome: 'Noite', sistema: 'ordem' });
@@ -110,6 +135,42 @@ test('prévia da importação só adiciona o novo agente após confirmação', a
     'href', expect.stringContaining('jogadorOrigem=1234'),
   );
   expect(JSON.parse(localStorage.getItem('ordem:fichas:v1'))).toMatchObject([{ nome: 'Vic', jogadorOrigem: '1234' }]);
+});
+
+test('excluir agente exige confirmação, preserva outros perfis e mostra Inexistir só após salvar', async () => {
+  const agente = { id: 'a', nome: 'Vic', jogadorOrigem: '1234' };
+  const outro = { id: 'b', nome: 'Vic', jogadorOrigem: '5678' };
+  await writeOrdemSheets([agente, outro]);
+  localStorage.setItem('ordem:retrato:a', JSON.stringify('foto'));
+  render(<PaginaJogador codigo="1234"/>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Ordem Paranormal' }));
+  const excluir = await screen.findByRole('button', { name: 'Excluir ficha de Vic' });
+  confirmarDialogo.mockResolvedValueOnce(false);
+  fireEvent.click(excluir);
+  await waitFor(() => expect(confirmarDialogo).toHaveBeenCalledWith(expect.stringContaining('Vic'),
+    expect.objectContaining({ confirmarTexto: 'Confirmar', perigo: true })));
+  expect(JSON.parse(localStorage.getItem('ordem:fichas:v1'))).toEqual([agente, outro]);
+  expect(screen.queryByText('Voltar aos agentes')).not.toBeInTheDocument();
+
+  confirmarDialogo.mockResolvedValue(true);
+  const storage = jest.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('Erro de gravação'); });
+  try {
+    fireEvent.click(excluir);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Erro de gravação');
+    expect(excluir).toBeInTheDocument();
+    expect(localStorage.getItem('ordem:retrato:a')).toBeTruthy();
+    expect(screen.queryByText('Voltar aos agentes')).not.toBeInTheDocument();
+  } finally { storage.mockRestore(); }
+
+  fireEvent.click(excluir);
+  const voltar = await screen.findByRole('button', { name: 'Voltar aos agentes' });
+  expect(screen.getByRole('dialog')).toHaveAccessibleName();
+  expect(JSON.parse(localStorage.getItem('ordem:fichas:v1'))).toEqual([outro]);
+  expect(localStorage.getItem('ordem:retrato:a')).toBeNull();
+  expect(excluirFichaJogador).not.toHaveBeenCalled();
+  fireEvent.click(voltar);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Abrir ficha de Vic' })).not.toBeInTheDocument();
 });
 
 test('mostra apenas agentes de Ordem vinculados ao perfil', async () => {

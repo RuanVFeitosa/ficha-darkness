@@ -1,5 +1,6 @@
 import CollectionBanners from './CollectionBanners';
 import TrailPicker from './TrailPicker';
+import SurvivorProgression from './SurvivorProgression';
 import { trailPowersFor } from '../../services/ordemTrails';
 import { AnimatedDetails } from './Disclosure';
 import React, { useState } from "react";
@@ -8,7 +9,7 @@ import { mdiBookOpenOutline, mdiBriefcaseOutline, mdiCheck, mdiChevronRight, mdi
 import { classes } from "../../services/ordemCreation";
 import { equipmentCatalog } from "../../services/ordemEquipment";
 import { powerCatalog } from "../../services/ordemPowerCatalog";
-import { determinationGrowth, initialDetermination, normalizeOrdem, ordemId, progressionNex } from "../../services/ordemSheet";
+import { determinationGrowth, initialDetermination, isSurvivor, normalizeOrdem, ordemId, progressionNex, survivorStage } from "../../services/ordemSheet";
 import { equipmentIcons } from "./equipmentIcons";
 import ElementSymbol from "./ElementSymbol";
 import { elementBackdrop } from "./elementBackdrops";
@@ -134,6 +135,7 @@ const equipmentGroupIcons = {
   Munições: mdiTarget,
   Equipamentos: mdiBriefcaseOutline,
   "Itens paranormais": mdiDiamondOutline,
+  "Itens amaldiçoados": mdiBookOpenOutline,
 };
 
 const equipmentIcon = (item) => equipmentIcons[item.name] ?? equipmentGroupIcons[item.group];
@@ -142,9 +144,11 @@ function Equipment({ sheet, onPatch }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("");
   const [added, setAdded] = useState("");
+  const [source, setSource] = useState("Todas");
   const [selectedItem, setSelectedItem] = useState(null);
   const visible = equipmentCatalog.filter(
     (item) =>
+      (source === "Todas" || (item.source || "Livro Base") === source) &&
       (!group || item.group === group) &&
       normalizeOrdem(item.name).includes(normalizeOrdem(query.trim())),
   );
@@ -169,6 +173,7 @@ function Equipment({ sheet, onPatch }) {
             catalogKey: item.name,
             name: item.name,
             detail: item.detail,
+            source: item.source || "Livro Base", spaces: item.spaces, category: item.category,
             quantity: 1,
           },
         ];
@@ -193,6 +198,7 @@ function Equipment({ sheet, onPatch }) {
   return (
     <>
       <div className="os-shop-filters">
+        <CollectionBanners label="Coleções de equipamentos" value={source} onChange={value => { setSource(value); setGroup(""); }} />
         <div className="os-shop-search">
           <label>Buscar equipamento
             <input type="search" value={query} onChange={event => setQuery(event.target.value)} />
@@ -341,11 +347,8 @@ function Progression({ sheet, onPatch, element, onOpenNex, operations }) {
   const valid = Boolean(
     advancement && progression >= 5 && progression <= 95 && progression % 5 === 0,
   );
-  const classEntries = powerCatalog.filter(
-    (entry) => entry.category === sheet.classe,
-  );
   const trailPowers = trailPowersFor(sheet);
-  const classPowers = classEntries.filter((entry) => entry.nex === 15
+  const classPowers = powerCatalog.filter((entry) => ((entry.category === sheet.classe && entry.nex === 15) || entry.category === "Poderes gerais")
     && (source === 'Todas' || (entry.source || 'Livro Base') === source) && (!experience || entry.name !== "Transcender"));
   const milestones = powerLevels.filter((level) => level <= progression);
   const chosenLevels = new Set(
@@ -441,7 +444,7 @@ function Progression({ sheet, onPatch, element, onOpenNex, operations }) {
                   const acquired = own(sheet, entry);
                   return <button type="button" key={entry.catalogId} onClick={() => setPower(entry.catalogId)}>
                     <Icon path={acquired ? mdiCheck : mdiDiamondOutline} size={.7} className="os-power-deck-mark" aria-hidden="true" />
-                    <span className="os-power-deck-label"><strong>{entry.name}</strong>{acquired && <small>Adquirido</small>}</span>
+                    <span className="os-power-deck-label"><strong>{entry.name}</strong>{entry.tag === "Geral" && <small>Geral</small>}{acquired && <small>Adquirido</small>}</span>
                     <Icon path={mdiChevronRight} size={.65} aria-hidden="true" />
                   </button>;
                 })}
@@ -495,7 +498,8 @@ export default function OrdemRooms({
     openNex();
   }
   const selected = rooms.find((entry) => entry.id === room);
-  const experience = sheet.horrorRules?.experience;
+  const survivor = isSurvivor(sheet);
+  const experience = sheet.horrorRules?.experience || survivor;
   const operations = room === "transcendencia" && experience && !returnToAgatha;
   const title = operations ? "Sala de Operações" : selected?.title;
   const element = !operations && ["transcendencia", "agatha"].includes(room) && sheet.nex >= 50 ? affinityElements[sheet.afinidade] : undefined;
@@ -514,7 +518,7 @@ export default function OrdemRooms({
               <img src={experience && entry.id === "transcendencia" ? "/ordem-salas/verissimo.png" : `/ordem-salas/${entry.id}.png`} alt="" />
               <span>
                 <strong>{experience && entry.id === "transcendencia" ? "Sala de Operações" : entry.title}</strong>
-                <small>{experience && entry.id === "transcendencia" ? "Nível, trilhas e habilidades de classe" : entry.description}</small>
+                <small>{experience && entry.id === "transcendencia" ? (survivor ? "Estágios e trilhas de Sobrevivente" : "Nível, trilhas e habilidades de classe") : entry.description}</small>
               </span>
             </button>
           ))}
@@ -571,7 +575,8 @@ export default function OrdemRooms({
         <h2>{title}</h2>
         <div className="os-room-controls">
           {room === "ivete" && <Equipment sheet={sheet} onPatch={onPatch} />}
-          {room === "transcendencia" && (
+          {operations && survivor && <SurvivorProgression key={survivorStage(sheet)} sheet={sheet} onPatch={onPatch} />}
+          {room === "transcendencia" && !(operations && survivor) && (
             <Progression sheet={sheet} onPatch={patchProgression} element={element} onOpenNex={openNex} operations={operations} />
           )}
           {room === "agatha" && (

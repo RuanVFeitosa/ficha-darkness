@@ -11,7 +11,7 @@ import ElementSymbol from './ElementSymbol';
 import ParanormalFilters from './ParanormalFilters';
 import book from '../../data/ordemRulebook.json';
 
-const tags = ['Origem', 'Classe', 'Paranormal', 'Proficiência', 'Personalizado'];
+const tags = ['Origem', 'Classe', 'Paranormal', 'Proficiência', 'Geral', 'Personalizado'];
 const conditions = [
   'Abalado', 'Agarrado', 'Alquebrado', 'Apavorado', 'Asfixiado', 'Atordoado', 'Caído', 'Cego', 'Confuso',
   'Debilitado', 'Desprevenido', 'Doente', 'Em Chamas', 'Enjoado', 'Enlouquecendo', 'Enredado', 'Envenenado',
@@ -55,7 +55,7 @@ function powerElement(power) {
   return catalogEntry.group === 'Gerais' ? power.detail?.match(/Elemento:\s*(\p{L}+)/u)?.[1] : catalogEntry.group;
 }
 
-const agathaCategories = ['Poderes paranormais', 'Origens'];
+const agathaCategories = ['Poderes paranormais', 'Origens', 'Poderes gerais', 'Sobrevivente', 'Poderes de classe'];
 
 export function PowerLibrary({ sheet, onChange, onSelectPower, nexMilestone, categories = powerCategories }) {
   const [source, setSource] = useState('Todas');
@@ -63,7 +63,7 @@ export function PowerLibrary({ sheet, onChange, onSelectPower, nexMilestone, cat
   const [category, setCategory] = useState(initialCategory);
   const [group, setGroup] = useState('');
   const [query, setQuery] = useState('');
-  const categoryEntries = powerCatalog.filter(entry => entry.category === category
+  const categoryEntries = powerCatalog.filter(entry => (category === 'Poderes de classe' ? entry.nex === 15 : entry.category === category)
     && (source === 'Todas' || (entry.source || 'Livro Base') === source));
   const groups = [...new Set(categoryEntries.map(entry => entry.group))];
   const search = normalizeOrdem(query.trim());

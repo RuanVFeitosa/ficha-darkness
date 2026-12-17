@@ -1,0 +1,45 @@
+import React from 'react';
+import { render, fireEvent, screen, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
+import CampaignLobby from './CampaignLobby';
+import { gerenciarLobby } from '../../services/masterAccounts';
+
+jest.mock('../../services/masterAccounts', () => ({ gerenciarLobby: jest.fn() }));
+jest.mock('../../services/personagemApi', () => ({ urlApi: path => '/api' + path }));
+const campaign = { id: 'mesa', membros: [{ id: 'a', nome: 'Ana' }, { id: 'b', nome: 'Bia' }] };
+const material = { id: 'eco', tipo: 'Homebrew', titulo: 'Eco', texto: 'Ouvir o passado', dados: '1d6' };
+const original = global.fetch;
+afterEach(() => { global.fetch = original; sessionStorage.clear(); });
+
+test('mestre publica material com rolagem e gera chave para uma ficha', async () => {
+  gerenciarLobby.mockResolvedValueOnce({ materiais: [], acessos: [] })
+    .mockResolvedValueOnce({ materiais: [material], acessos: [] })
+    .mockResolvedValueOnce({ materiais: [material], acessos: ['a'], novaChave: 'segredo' });
+  render(<CampaignLobby master campaign={campaign} />);
+  fireEvent.click(await screen.findByText('Novo material'));
+  for (const [label, value] of [['Título', material.titulo], ['Conteúdo', material.texto], ['Rolagem opcional', material.dados]]) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(screen.getByText('Publicar na campanha'));
+  expect(await screen.findByText('Eco')).toBeInTheDocument();
+  expect(gerenciarLobby).toHaveBeenCalledWith(expect.objectContaining({ acao: 'salvar', texto: material.texto, dados: '1d6', campanha: 'mesa' }));
+  fireEvent.click(screen.getAllByText('Gerar chave')[0]);
+  expect(await screen.findByDisplayValue('segredo')).toBeInTheDocument();
+  expect(gerenciarLobby).toHaveBeenLastCalledWith({ acao: 'gerar', campanha: 'mesa', membro: 'a' });
+});
+
+test('a chave autoriza a biblioteca e rolagem só para o personagem escolhido', async () => {
+  global.fetch = jest.fn().mockResolvedValueOnce({ ok: true, json: async () => ({ materiais: [material] }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ faces: [5], total: 5 }) });
+  render(<CampaignLobby campaign={campaign} linked={campaign.membros} playerCode="1234" />);
+  expect(global.fetch).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText(/Chave privada de Ana/), { target: { value: 'segredo' } });
+  fireEvent.click(screen.getByText('Abrir biblioteca'));
+  fireEvent.click(await screen.findByText('Eco'));
+  fireEvent.click(screen.getByText('Rolar 1d6'));
+  expect(await screen.findByText(/Total 5/)).toBeInTheDocument();
+  expect(JSON.parse(global.fetch.mock.calls[1][1].body)).toEqual({ campanha: 'mesa', membro: 'a', chave: 'segredo', acao: 'rolar', id: 'eco' });
+  fireEvent.change(screen.getByLabelText('Usar como'), { target: { value: 'b' } });
+  await waitFor(() => expect(screen.getByLabelText(/Chave privada de Bia/)).toBeInTheDocument());
+  expect(screen.queryByText('Eco')).not.toBeInTheDocument();
+});

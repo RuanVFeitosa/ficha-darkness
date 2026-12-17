@@ -1,12 +1,17 @@
 import CollectionBanners from '../components/ordem/CollectionBanners';
 import { syncHorrorTrail } from '../services/ordemTrails';
+import { syncSurvivor } from '../services/ordemSurvivor';
 import TrailPicker from '../components/ordem/TrailPicker';
 import { AnimatedDetails, Reveal } from '../components/ordem/Disclosure';
 import React, { useEffect, useRef, useState } from 'react';
 import Icon from '@mdi/react';
 import { mdiViewGridOutline, mdiFormatListBulleted, mdiDragVertical, mdiPencilOutline, mdiHeartPulse, mdiBrain, mdiLightningBolt, mdiFire } from '@mdi/js';
 import { mdiArrowLeft, mdiBookOpenOutline, mdiBriefcaseOutline, mdiDiceD20Outline, mdiDiceMultipleOutline, mdiFileDocumentOutline, mdiPlus, mdiShieldOutline, mdiSwordCross, mdiTriangleOutline } from '@mdi/js';
-import { attributes, experienceLevel, initialDetermination, newOrdemSheet, normalizeOrdem, ordemId, ordemTestPool, readOrdemSheets, resources, rituals, rollOrdemDamage, rollOrdemTest, skills, writeOrdemSheets } from '../services/ordemSheet';
+import {
+  attributes, ensureDetermination, experienceLevel, initialDetermination, isSurvivor, newOrdemSheet,
+  normalizeOrdem, ordemId, ordemTestPool, readOrdemSheets, resources, rituals, rollOrdemDamage,
+  rollOrdemTest, skills, survivorStage, writeOrdemSheets,
+} from '../services/ordemSheet';
 import '../styles/FichaOrdem.css';
 import '../styles/CondicoesProfile.css';
 import { compressProfileImage } from '../services/imageCompression';
@@ -439,7 +444,7 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
   useEffect(() => {
     const current = sheetsRef.current;
     const active = current.find(item => item.id === activeId);
-    const synced = syncHorrorTrail(active);
+    const synced = ensureDetermination(syncSurvivor(syncHorrorTrail(active)));
     if (synced !== active) save(current.map(item => item === active ? synced : item));
   }, [activeId]);
 
@@ -461,23 +466,25 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
     save(current.map(item => {
       if (item.id !== activeId) return item;
       const updated = { ...item, ...changes };
-      if (updated.horrorRules?.determination && changes.classe && !updated.resources.pd?.max) {
-        updated.resources = { ...updated.resources, pd: initialDetermination(updated) };
+      const pd = item.resources.pd;
+      if (pd?.max > 0 && isSurvivor(item) && isSurvivor(updated) && (changes.survivorStage || changes.attributes)) {
+        const delta = initialDetermination(updated).max - initialDetermination(item).max;
+        if (delta) {
+          const max = Math.max(1, pd.max + delta);
+          updated.resources = { ...updated.resources, pd: { ...pd, max, current: Math.max(0, Math.min(max, pd.current + delta)) } };
+        }
       }
-      if (item.horrorRules?.experience && changes.rituals) {
+      if (item.horrorRules?.experience && changes.rituals && !changes.survivorStage) {
         const learned = new Set(changes.rituals.filter(name => !item.rituals.includes(name)));
         updated.nex = Math.min(99, updated.nex + rituals.reduce((sum, ritual) => sum + (learned.has(ritual.name) ? ritual.circle : 0), 0));
       }
-      return syncHorrorTrail(updated);
+      return ensureDetermination(syncSurvivor(syncHorrorTrail(updated)));
     }));
   }
 
   function toggleHorrorRule(rule, enabled) {
     const changes = { horrorRules: { ...sheet.horrorRules, [rule]: enabled } };
     if (enabled && rule === 'experience' && sheet.level == null) changes.level = experienceLevel(sheet);
-    if (enabled && rule === 'determination' && !sheet.resources.pd) {
-      changes.resources = { ...sheet.resources, pd: initialDetermination(sheet) };
-    }
     patchSheet(changes);
   }
 
@@ -617,7 +624,7 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
         <nav className="os-dossier-rooms" aria-label="Atalhos para as salas">
           <button type="button" data-room="ivete" style={{ '--os-room-art': 'url("/ordem-salas/ivete.png")' }} onClick={() => openRooms('ivete')}><Icon path={mdiBriefcaseOutline} size={0.95} />Loja da Ivete</button>
           <button type="button" data-room="agatha" style={{ '--os-room-art': 'url("/ordem-salas/agatha-cenario.jpg")' }} onClick={() => openRooms('agatha')}><Icon path={mdiBookOpenOutline} size={0.95} />Sala da Agatha</button>
-          <button type="button" data-room="transcendencia" style={{ '--os-room-art': 'url("/ordem-salas/verissimo.png")' }} onClick={() => openRooms('transcendencia')}><Icon path={mdiTriangleOutline} size={0.95} />{sheet.horrorRules?.experience ? 'Sala de Operações' : 'Transcendência'}</button>
+          <button type="button" data-room="transcendencia" style={{ '--os-room-art': 'url("/ordem-salas/verissimo.png")' }} onClick={() => openRooms('transcendencia')}><Icon path={mdiTriangleOutline} size={0.95} />{sheet.horrorRules?.experience || isSurvivor(sheet) ? 'Sala de Operações' : 'Transcendência'}</button>
         </nav>
         <div className="os-actions os-dossier-controls">
           {!embeddedId && <>
@@ -711,7 +718,8 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
             {portraitBusy && <p role="status">Processando retrato…</p>}
             {portraitError && <p role="alert">{portraitError}</p>}
             <div className="os-identity-meta">
-              {sheet.horrorRules?.experience && <span>Nível <strong>{experienceLevel(sheet)}</strong></span>}
+              {isSurvivor(sheet) ? <span>Estágio <strong>{survivorStage(sheet)}</strong></span> :
+                sheet.horrorRules?.experience && <span>Nível <strong>{experienceLevel(sheet)}</strong></span>}
               <span>NEX <strong>{sheet.nex}%</strong></span>
               <span>Limite de {sheet.horrorRules?.determination ? 'PD' : 'PE'} <strong>{sheet.limitePe}</strong></span>
             </div>
@@ -731,13 +739,14 @@ function OrdemSheet({ backHref = '/', jogadorOrigem, embeddedId, initialSheets }
               {[['nome', 'Nome do agente'], ['jogador', 'Jogador'], ['origem', 'Origem']].map(([key, label]) => <TextField key={key} label={label} value={sheet[key]} onChange={value => update(key, value)} />)}
               <label>Classe<select value={sheet.classe} onChange={event => update('classe', event.target.value)}>
                 <option value="">Selecionar</option>
-                {[...new Set(['Combatente', 'Especialista', 'Ocultista', 'Mundano', sheet.classe])].filter(Boolean)
+                {[...new Set(['Combatente', 'Especialista', 'Ocultista', 'Sobrevivente', 'Mundano', sheet.classe])].filter(Boolean)
                   .map(value => <option key={value}>{value}</option>)}
               </select></label>
-              <TrailPicker key={activeId} sheet={sheet} onPatch={patchSheet} editing />
+              {!isSurvivor(sheet) && <TrailPicker key={activeId} sheet={sheet} onPatch={patchSheet} editing />}
               <p>Afinidade: {sheet.afinidade || 'Sem afinidade'}{sheet.afinidade && sheet.afinidadeAtiva === false ? ' (conexão estabelecida)' : ''}</p>
               <NumberField label="NEX (%)" max={99} value={sheet.nex} onChange={value => update('nex', value)} />
-              {sheet.horrorRules?.experience && <NumberField label="Nível" min={1} max={20} value={experienceLevel(sheet)} onChange={value => patchSheet({
+              {isSurvivor(sheet) && <NumberField label="Estágio" min={1} max={5} value={survivorStage(sheet)} onChange={value => update('survivorStage', value)} />}
+              {!isSurvivor(sheet) && sheet.horrorRules?.experience && <NumberField label="Nível" min={1} max={20} value={experienceLevel(sheet)} onChange={value => patchSheet({
                 level: value, limitePe: value + Number(sheet.origem === 'Universitário'),
               })} />}
               <NumberField label={sheet.horrorRules?.determination ? 'Limite de PD' : 'Limite de PE'} max={99} value={sheet.limitePe} onChange={value => update('limitePe', value)} />

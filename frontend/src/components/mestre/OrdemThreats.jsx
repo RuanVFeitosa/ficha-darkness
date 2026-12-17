@@ -7,7 +7,7 @@ import { normalizeOrdem, ordemId } from '../../services/ordemSheet';
 import { readLocalCampaign, removeLocalCampaign, writeLocalCampaign } from '../../services/localCampaignStorage';
 import ElementSymbol from '../ordem/ElementSymbol';
 import { elementBackdrop } from '../ordem/elementBackdrops';
-import { loadCreatures, saveCreatures } from '../../services/ordemCustomCreatures';
+import { loadCreatures, saveCreature, removeCreature } from '../../services/ordemCustomCreatures';
 import OrdemCreatureEditor from './OrdemCreatureEditor';
 import '../../styles/OrdemThreats.css';
 
@@ -165,6 +165,8 @@ export default function OrdemThreats({ mestreId, onImagemFundo, podeEditarImagem
   const [created, setCreated] = useState([]);
   const [editing, setEditing] = useState(null);
   const [catalogError, setCatalogError] = useState('');
+  const [syncing, setSyncing] = useState(Boolean(mestreId));
+  const [refresh, setRefresh] = useState(0);
   const [deleting, setDeleting] = useState(false);
   const [group, setGroup] = useState('Criaturas');
   const [element, setElement] = useState('');
@@ -186,21 +188,22 @@ export default function OrdemThreats({ mestreId, onImagemFundo, podeEditarImagem
   useEffect(() => {
     if (!mestreId) return;
     let mounted = true;
+    setSyncing(true);
+    setCatalogError('');
     loadCreatures(mestreId).then(items => {
       if (mounted) setCreated(items);
-    }).catch(() => {
-      if (mounted) setCatalogError('Não foi possível carregar as criaturas deste navegador.');
+    }).catch(error => {
+      if (mounted) setCatalogError(error.message);
+    }).finally(() => {
+      if (mounted) setSyncing(false);
     });
     return () => { mounted = false; };
-  }, [mestreId]);
+  }, [mestreId, refresh]);
 
   async function saveDraft(draft) {
     const id = draft.id || 'custom-' + ordemId();
-    try {
-      setCreated(await saveCreatures(mestreId, id, draft));
-    } catch {
-      throw new Error('Não foi possível salvar. Verifique o espaço disponível neste navegador.');
-    }
+    const saved = await saveCreature(mestreId, { ...draft, id });
+    setCreated(current => [saved, ...current.filter(item => item.id !== id)]);
     setEditing(null);
     setCatalogError('');
     setElement('');
@@ -209,14 +212,15 @@ export default function OrdemThreats({ mestreId, onImagemFundo, podeEditarImagem
   }
 
   async function deleteCreature() {
-    if (!window.confirm(`Excluir a criatura “${active.name}” deste navegador?`)) return;
+    if (!window.confirm(`Excluir “${active.name}” da sua conta em todos os dispositivos?`)) return;
     setDeleting(true);
     try {
-      setCreated(await saveCreatures(mestreId, active.id, null));
+      await removeCreature(mestreId, active.draft);
+      setCreated(current => current.filter(item => item.id !== active.id));
       setSelected(null);
       setCatalogError('');
-    } catch {
-      setCatalogError('Não foi possível excluir a criatura.');
+    } catch (error) {
+      setCatalogError(error.message);
     } finally {
       setDeleting(false);
     }
@@ -278,9 +282,12 @@ export default function OrdemThreats({ mestreId, onImagemFundo, podeEditarImagem
     <div className="ot-heading">
       <h2 id="ordem-threats-title">Ameaças de Ordem Paranormal</h2>
       <span aria-live="polite">{matches.length} {matches.length === 1 ? 'ameaça' : 'ameaças'}</span>
-      {mestreId && group === 'Criaturas' && <button type="button" className="ot-add" disabled={deleting} onClick={() => setEditing({})}>+ Nova criatura</button>}
+      {mestreId && group === 'Criaturas' && <button type="button" className="ot-add" disabled={deleting || syncing} onClick={() => setEditing({})}>+ Nova criatura</button>}
     </div>
-    {catalogError && <p role="alert">{catalogError}</p>}
+    {syncing && <p role="status">Sincronizando criaturas da sua conta…</p>}
+    {catalogError && <div className="ot-detail-toolbar" role="alert">{catalogError}
+      <button type="button" onClick={() => setRefresh(n => n + 1)}>Tentar novamente</button>
+    </div>}
     {editing && <OrdemCreatureEditor existing={editing.draft} elements={elements} readArtwork={readArtwork}
       accept={allowedImages.join(',')} onClose={() => setEditing(null)} onSave={saveDraft}>
       {preview => <>
@@ -312,8 +319,8 @@ export default function OrdemThreats({ mestreId, onImagemFundo, podeEditarImagem
       {active && <section id="ordem-threat-detail" className="ot-detail" aria-label="Detalhes da ameaça" ref={detail} tabIndex={-1} onKeyDown={event => { if (event.key === 'Escape') closeThreat(); }}>
         <div className="ot-detail-toolbar">
           {active.draft && <>
-            <button type="button" disabled={deleting} onClick={() => setEditing(active)}>Editar criatura</button>
-            <button type="button" disabled={deleting} onClick={deleteCreature}>Excluir criatura</button>
+            <button type="button" disabled={deleting || syncing} onClick={() => setEditing(active)}>Editar criatura</button>
+            <button type="button" disabled={deleting || syncing} onClick={deleteCreature}>Excluir criatura</button>
           </>}
           {!active.draft && active.element && podeEditarImagem && <>
             <input ref={fileInput} type="file" hidden accept={allowedImages.join(',')} onChange={event => {

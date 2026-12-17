@@ -19,7 +19,7 @@ export default function OrdemImport({ codigo, onCreated, full, agents = [], onPo
   const [error, setError] = useState('');
   const [created, setCreated] = useState(null);
   const [url, setUrl] = useState('');
-  const sheet = preview?.sheet;
+  const sheet = created && !agents.some(agent => agent.id === created.id) ? null : preview?.sheet;
   const matches = sheet?.portrait ? agents.filter(agent => agent.nome === sheet.nome && !agent.foto) : [];
 
   async function choose(file, link) {

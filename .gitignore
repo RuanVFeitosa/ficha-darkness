@@ -18,6 +18,7 @@
 /frontend/public/pdfjs/
 backend/data/*.json
 backend/data/mestres/
+backend/data/ordem-criaturas.sqlite*
 
 # misc
 .DS_Store

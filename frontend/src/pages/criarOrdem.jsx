@@ -46,7 +46,7 @@ function Library({ title, options, selected, onSelect, children }) {
       </div>
     </section>
     <section className="oc-library-preview" aria-label="Detalhes da seleção">
-      {selected ? children : <p>Selecione uma opção do Livro Base v1.3 para ver os detalhes.</p>}
+      {selected ? children : <p>Selecione uma opção para ver os detalhes.</p>}
     </section>
   </div>;
 }
@@ -142,6 +142,8 @@ export default function CriarOrdem({ jogadorOrigem, onCreated = id => window.loc
               <article className="oc-detail"><h3>{state.origin[1]}</h3><p>{state.origin[2]}</p>
                 {!!state.origin[0].length && <p><strong>Perícias treinadas</strong> · {state.origin[0].join(', ')}</p>}
               </article>
+            {draft.origem === 'Profetizado' && <Choices title="Perícia ligada à premonição" options={skillNames.filter(value => value !== 'Vontade').map(value => ({ value }))} selected={draft.originSkills} limit={1}
+              onChange={originSkills => update({ originSkills, ...skillReset })} />}
             {draft.origem === 'Amnésico' && <Choices title="Perícias escolhidas com o mestre" options={skillNames.map(value => ({ value }))} selected={draft.originSkills} limit={2}
               onChange={originSkills => update({ originSkills, ...skillReset })} />}
             {['Engenheiro', 'Operário'].includes(draft.origem) && <label>{draft.origem === 'Engenheiro' ? 'Item favorito' : 'Arma escolhida'}<input value={draft.originDetail} maxLength={100} onChange={event => update({ originDetail: event.target.value })} /></label>}

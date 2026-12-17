@@ -144,7 +144,7 @@ export default function OrdemCreatureEditor({ existing, elements, readArtwork, a
       </div>
       <div className="oce-preview">{children(creatureFromDraft(draft))}</div>
       <div className="oce-bottom">
-        {error ? <span role="alert">{error}</span> : <small>Salva neste navegador para a sua conta.</small>}
+        {error ? <span role="alert">{error}</span> : <small>Ficha, imagem e banner serão salvos na sua conta de mestre.</small>}
         <button type="button" disabled={busy} onClick={onClose}>Cancelar</button>
         <button className="oce-save" type="submit" disabled={busy}>Salvar criatura</button>
       </div>

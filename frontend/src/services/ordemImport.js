@@ -105,6 +105,7 @@ export function convertOrdem(json) {
   sheet.nome = nameOf(data) || 'Novo agente';
   sheet.jogador = text(data.jogador ?? data.player);
   sheet.classe = nameOf(data.classe ?? data.class);
+  if (data.survivorStage != null) sheet.survivorStage = Math.min(5, Math.max(1, Math.trunc(number(data.survivorStage, 1))));
   sheet.origem = nameOf(data.origem ?? data.origin);
   sheet.trilha = nameOf(data.trilha ?? data.path);
   sheet.afinidade = nameOf(data.afinidade ?? data.affinity);

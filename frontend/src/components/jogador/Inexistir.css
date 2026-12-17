@@ -1,0 +1,51 @@
+.ordem-inexistir::backdrop { background: black; }
+body:has(.ordem-inexistir[open]) { overflow: hidden; }
+.ordem-inexistir[open] {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: #000;
+  color: #fff4bf;
+  text-align: center;
+}
+.ordem-inexistir img {
+  width: min(100%, 1024px);
+  height: min(44dvh, 436px);
+  object-fit: cover;
+  object-position: center;
+}
+.ordem-inexistir h2 {
+  margin: -3vh 5vw 0;
+  max-width: 34ch;
+  font: 400 clamp(23px, 3vw, 42px)/1.3 Georgia, serif;
+  letter-spacing: .05em;
+  text-shadow: 0 0 24px #ebc84966;
+}
+.ordem-inexistir button {
+  margin-top: clamp(24px, 7vh, 72px);
+  padding: 14px 22px;
+  background: transparent;
+  border: 1px solid #75683c;
+  color: #ddcd97;
+  text-transform: uppercase;
+  font: 12px monospace;
+  letter-spacing: .15em;
+  cursor: pointer;
+}
+.ordem-inexistir button:is(:hover,:focus-visible) { color: #fff6d0; border-color: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .ordem-inexistir img { animation: inexistir-revelar 1.2s ease-out both; }
+  .ordem-inexistir h2 { animation: inexistir-revelar 1s .55s both; }
+  .ordem-inexistir button { animation: inexistir-revelar .6s 1.1s both; }
+  @keyframes inexistir-revelar { from { opacity: 0; } to { opacity: 1; } }
+}

@@ -1,3 +1,4 @@
+import { horrorEquipment } from './ordemHorrorEquipment';
 import book from '../data/ordemRulebook.json';
 
 const page = number => book.pages.find(entry => entry.printedPage === number).content;
@@ -30,4 +31,5 @@ export const equipmentCatalog = [
   ...items(page(59).split('TABELA 3.4: MUNIÇÕES')[1], 'Munições'),
   ...items(general, 'Equipamentos'),
   ...items(paranormal, 'Itens paranormais'),
+  ...horrorEquipment,
 ];

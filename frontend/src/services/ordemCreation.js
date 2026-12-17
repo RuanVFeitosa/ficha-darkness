@@ -1,6 +1,8 @@
+import { horrorOrigins, horrorParanormal } from './ordemHorrorAbilities';
 import { newOrdemSheet, ordemId, rituals, skills } from './ordemSheet';
 
 export const origins = {
+  ...horrorOrigins,
   Acadêmico: [['Ciências', 'Investigação'], 'Saber é Poder', 'Gaste 2 PE para ganhar +5 em um teste de Intelecto.'],
   'Agente de Saúde': [['Intuição', 'Medicina'], 'Técnica Medicinal', 'Some seu Intelecto aos PV que você curar.'],
   Amnésico: [[], 'Vislumbres do Passado', 'Uma vez por sessão, teste Intelecto (DT 10) para reconhecer algo do passado. Se passar, ganhe 1d4 PE temporários e uma possível pista do mestre.'],
@@ -46,6 +48,7 @@ export const classes = {
 };
 
 export const paranormalPowers = {
+  ...horrorParanormal,
   'Aprender Ritual': 'Aprenda um ritual de 1º círculo.',
   'Resistir a um Elemento': 'Receba resistência 10 contra o elemento escolhido.',
   'Percepção Paranormal': 'Ao procurar pistas numa investigação, você pode rerrolar um dado abaixo de 10 e deve aceitar o novo resultado.',
@@ -67,7 +70,8 @@ export const initialRituals = rituals.filter(ritual => ritual.circle === 1);
 export function creationState(draft) {
   const origin = origins[draft.origem];
   const role = classes[draft.classe];
-  const baseSkills = draft.origem === 'Amnésico' ? draft.originSkills : (origin?.[0] ?? []);
+  const baseSkills = draft.origem === 'Amnésico' ? draft.originSkills
+    : draft.origem === 'Profetizado' ? ['Vontade', ...draft.originSkills] : (origin?.[0] ?? []);
   const classSkills = draft.classe === 'Combatente' ? draft.combatSkills.filter(Boolean)
     : draft.classe === 'Ocultista' ? ['Ocultismo', 'Vontade'] : [];
   const fixed = [...new Set([...baseSkills, ...classSkills])];
@@ -79,12 +83,13 @@ export function creationState(draft) {
   const points = 9 - Object.values(draft.attributes).reduce((sum, value) => sum + value, 0);
   const dedication = draft.origem === 'Universitário';
   const resources = role && {
-    pv: role.pv + draft.attributes.VIG + Number(draft.origem === 'Desgarrado') + 2 * Number(draft.power === 'Sangue de Ferro'),
+    pv: role.pv + draft.attributes.VIG + Number(draft.origem === 'Desgarrado') + 5 * Number(draft.origem === 'Mergulhador') + 2 * Number(draft.power === 'Sangue de Ferro'),
     pe: role.pe + draft.attributes.PRE + Number(dedication) + Number(draft.power === 'Potencial Aprimorado'),
     san: (draft.origem === 'Cultista Arrependido' ? role.san / 2 : role.san) + Number(draft.origem === 'Vítima'),
   };
   const ritualCount = (draft.classe === 'Ocultista' ? 3 : 0) + Number(draft.power === 'Aprender Ritual');
   const originReady = Boolean(origin)
+    && (draft.origem !== 'Profetizado' || baseSkills.length === 2)
     && (draft.origem !== 'Amnésico' || baseSkills.length === 2)
     && (!['Engenheiro', 'Operário'].includes(draft.origem) || Boolean(draft.originDetail.trim()))
     && (draft.origem !== 'Cultista Arrependido' || (Boolean(draft.power) && (draft.power !== 'Resistir a um Elemento' || Boolean(draft.element))));

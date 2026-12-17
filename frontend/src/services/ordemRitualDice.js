@@ -1,6 +1,10 @@
-// Fórmulas de dano e cura do Livro Base v1.3, por versão Normal, Discente e Verdadeiro.
+// Fórmulas de dano e cura do Livro Base v1.3 e Sobrevivendo ao Horror, por versão Normal, Discente e Verdadeiro.
 // Um par [fórmula, efeito] distingue rolagens para situações diferentes na mesma versão.
 const formulas = {
+  Esfolar: [['3d4+3'], ['5d4+5'], ['10d4+10']],
+  'Desfazer Sinapses': [['2d6+2'], ['3d6+3'], ['8d6+8']],
+  'Fedor Pútrido': Array.from({ length: 3 }, () => [['1d4', 'Custo em dano']]),
+  Tremeluzir: Array.from({ length: 3 }, () => [['1d4', 'Dano por rodada'], ['1d4', 'Dano adicional']]),
   'Amaldiçoar Arma': [['1d6'], ['2d6'], ['4d6']],
   'Chamas do Caos': [[['1d6', 'Chamejar'], ['1d6', 'Esquentar'], ['3d6', 'Modelar']], ['4d6'], ['8d6']],
   Cicatrização: [[['3d8+3', 'Cura']], [['5d8+5', 'Cura']], [['7d8+7', 'Cura']]],

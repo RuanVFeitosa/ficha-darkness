@@ -1,3 +1,4 @@
+import { horrorAbilities, horrorOrigins } from './ordemHorrorAbilities';
 import { horrorPowers } from './ordemHorrorPowers';
 import book from '../data/ordemRulebook.json';
 import { classes, origins, paranormalPowers } from './ordemCreation';
@@ -51,11 +52,12 @@ const paranormalText = pages(114, 116);
 const bookNames = Object.values(paranormalGroups).flat().map(name => name === 'Resistir a um Elemento' ? 'Resistir a <Elemento>' : name);
 const paranormalDetails = new Map(extract(paranormalText, new RegExp(`^(${bookNames.join('|')})\\n`, 'gm')).map(entry => [entry.name, entry.detail]));
 
-export const powerCategories = [...Object.keys(classPages), 'Origens', 'Poderes paranormais'];
+export const powerCategories = [...Object.keys(classPages), 'Origens', 'Poderes paranormais', 'Poderes gerais', 'Sobrevivente'];
 export const powerCatalog = [
   ...Object.entries(classPages).flatMap(([category, range]) => classEntries(category, range)),
-  ...horrorPowers,
+  ...horrorPowers, ...horrorAbilities,
   ...Object.entries(origins).map(([group, [skills, name, detail]]) => ({
+    source: Object.hasOwn(horrorOrigins, group) ? 'Sobrevivendo ao Horror' : 'Livro Base',
     category: 'Origens', group, tag: 'Origem', name,
     detail: skills.length ? `${detail} Perícias treinadas: ${skills.join(', ')}.` : detail,
   })),

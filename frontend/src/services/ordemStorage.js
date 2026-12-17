@@ -1,5 +1,5 @@
 import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
-import { listenLocalCampaign, readLocalCampaign, writeLocalCampaign } from './localCampaignStorage';
+import { listenLocalCampaign, readLocalCampaign, removeLocalCampaign, writeLocalCampaign } from './localCampaignStorage';
 
 export const STORAGE_KEY = 'ordem:fichas:v1';
 const prefix = 'lz16:';
@@ -49,6 +49,23 @@ function saveDatabase(sheets) {
   }).finally(() => { if (pending === task) pending = null; });
   pending = task;
   return task;
+}
+
+export async function deleteOrdemSheet(id, codigo) {
+  while (pending) await pending;
+  const sheets = readOrdemSheets();
+  const target = sheets.find(sheet => sheet.id === id && sheet.jogadorOrigem === codigo);
+  if (!id || !codigo || !target) throw new Error('Agente não encontrado neste perfil.');
+  const remaining = sheets.filter(sheet => sheet !== target);
+  await writeOrdemSheets(remaining);
+  if (remaining.some(sheet => sheet.id === id)) return true;
+  try {
+    await removeLocalCampaign(`ordem:retrato:${id}`);
+    return true;
+  } catch {
+    // The sheet is already gone. Report portrait cleanup separately.
+    return false;
+  }
 }
 
 export function writeOrdemSheets(sheets) {

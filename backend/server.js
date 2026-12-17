@@ -858,6 +858,11 @@ const handleRequest = async (req, res) => {
 
     }
 
+    if (url.pathname === '/api/lobby' && req.method === 'POST') {
+      return await handleLobby(req, (statusCode, payload) => sendJson({
+        req, res, statusCode, payload, cacheControl: 'no-store',
+      }));
+    }
     if (masterAccountRoutes.has(url.pathname)) {
       return await handleMasterAccounts(req, url, (statusCode, payload) => sendJson({
         req, res, statusCode, payload, cacheControl: 'no-store',
@@ -1138,7 +1143,9 @@ const { createMasterAccounts, routes: masterAccountRoutes } = require('./masterA
 const { createMasterStore } = require('./masterStore');
 const { createCreatureHandler } = require('./ordemCreatures');
 const masterSecret = process.env.DARKNESS_MASTER_SECRET?.trim() || SUPABASE_SERVICE_ROLE_KEY;
+const handleLobby = require('./campaignLobby').createLobby(readJsonBody, USE_SUPABASE ? requestSupabase : null);
 const handleMasterAccounts = createMasterAccounts({
+  handleLobby,
   ownerCode: process.env.DARKNESS_OWNER_CODE?.trim(),
   signingSecret: masterSecret,
   codeSecret: masterSecret,

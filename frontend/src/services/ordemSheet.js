@@ -1,3 +1,4 @@
+import { horrorRituals } from './ordemHorrorRituals';
 import book from '../data/ordemRulebook.json';
 export { readOrdemSheets, writeOrdemSheets, STORAGE_KEY } from './ordemStorage';
 export const attributes = {
@@ -21,11 +22,32 @@ export const progressionNex = sheet => sheet.horrorRules?.experience
   ? (experienceLevel(sheet) === 20 ? 99 : experienceLevel(sheet) * 5)
   : sheet.nex;
 
+export function isSurvivor(sheet) {
+  if (normalizeOrdem(sheet.classe || '').trim() === 'sobrevivente') return true;
+  // Fichas importadas podem ter um título personalizado no campo de classe.
+  return !determinationGrowth[sheet.classe] && (sheet.nex === 0 || sheet.survivorStage != null) &&
+    sheet.abilities?.some(ability => normalizeOrdem(ability.name || '').trim() === 'empenho');
+}
+
+export const survivorStage = sheet => Math.min(5, Math.max(1, Math.trunc(sheet.survivorStage ?? sheet.level) || 1));
+
 export function initialDetermination(sheet) {
+  if (isSurvivor(sheet)) {
+    const max = 4 + Number(sheet.attributes.PRE) + 2 * (survivorStage(sheet) - 1);
+    return { max, current: max, temp: 0 };
+  }
   const growth = determinationGrowth[sheet.classe];
   const level = progressionNex(sheet) === 99 ? 20 : Math.max(1, Math.floor(progressionNex(sheet) / 5));
   const max = growth ? growth * (level + 1) + sheet.attributes.PRE * level : 0;
   return { max, current: max, temp: 0 };
+}
+
+export function ensureDetermination(sheet) {
+  const pd = sheet.resources.pd;
+  if (!sheet.horrorRules?.determination || pd?.max > 0) return sheet;
+  const initial = initialDetermination(sheet);
+  if (!initial.max) return sheet;
+  return { ...sheet, resources: { ...sheet.resources, pd: { ...initial, temp: pd?.temp ?? 0 } } };
 }
 export const ordemId = () => window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
@@ -70,7 +92,7 @@ function ritualDetails(text) {
   };
 }
 
-export const rituals = ritualHeadings.flatMap(([heading, title, elements], index) => {
+const baseRituals = ritualHeadings.flatMap(([heading, title, elements], index) => {
   const name = title.trim().replace('TecerIlusão', 'Tecer Ilusão');
   const start = ritualHeadings[index].index + heading.length;
   const details = ritualDetails(ritualText.slice(start, ritualHeadings[index + 1]?.index));
@@ -80,6 +102,8 @@ export const rituals = ritualHeadings.flatMap(([heading, title, elements], index
     element, circle: Number(circle), ...details,
   }));
 });
+
+export const rituals = [...baseRituals, ...horrorRituals];
 
 export function ordemTestPool(attribute, diceBonus) {
   const pool = attribute + diceBonus;

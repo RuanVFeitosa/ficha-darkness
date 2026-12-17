@@ -6,12 +6,14 @@ const SESSION_TTL = 8 * 60 * 60 * 1000;
 const ATTEMPT_WINDOW = 60 * 1000;
 const routes = new Set(['/api/mestres/entrar', '/api/mestres/cadastro', '/api/mestres/sessao', '/api/master/usuarios', '/api/master/mestres', '/api/master/campanhas-3d']);
 routes.add(creatureRoute);
+routes.add('/api/mestres/lobby');
+routes.add('/api/mestres/campanhas-2d');
 const validCode = code => typeof code === 'string' && /^\d{4,16}$/.test(code);
 const validOwnerCode = code => typeof code === 'string' && /^\d{8,16}$/.test(code);
 const digest = code => createHash('sha256').update(code).digest();
 const safeEqual = (a, b) => a.length === b.length && timingSafeEqual(a, b);
 
-function createMasterAccounts({ ownerCode, signingSecret = randomBytes(32), codeSecret, ownerName = 'Proprietário', readBody, store, listPlayers, createCampaign3D, handleCreatures }) {
+function createMasterAccounts({ ownerCode, signingSecret = randomBytes(32), codeSecret, ownerName = 'Proprietário', readBody, store, listPlayers, createCampaign3D, handleCreatures, handleLobby }) {
   const attempts = new Map();
   const owner = { id: 'owner', nome: ownerName, papel: 'proprietario' };
   const ownerDigest = validOwnerCode(ownerCode) ? digest(ownerCode) : null;
@@ -90,7 +92,9 @@ function createMasterAccounts({ ownerCode, signingSecret = randomBytes(32), code
       if (!usuario) return send(401, { error: 'Entre com seu código de mestre.' });
       if (isSession) return send(200, { usuario });
       if (route === creatureRoute) return await handleCreatures(req, url, send, usuario, readBody);
-      if (usuario.papel !== 'proprietario') return send(403, { error: 'Permissão insuficiente.' });
+      if (route === '/api/mestres/lobby') return await handleLobby(req, send, usuario);
+      const is2D = route === '/api/mestres/campanhas-2d';
+      if (!is2D && usuario.papel !== 'proprietario') return send(403, { error: 'Permissão insuficiente.' });
 
       if (isList) {
         const grupo = url.searchParams.get('grupo');
@@ -108,7 +112,7 @@ function createMasterAccounts({ ownerCode, signingSecret = randomBytes(32), code
 
       const body = await readBody(req).catch(() => null);
       const nome = typeof body?.nome === 'string' ? body.nome.trim() : '';
-      if (route === '/api/master/campanhas-3d') {
+      if (is2D || route === '/api/master/campanhas-3d') {
         if (!nome || nome.length > 100 || !['absoluto', 'espiral', 'ordem'].includes(body?.sistema)) {
           return send(400, { error: 'Informe um nome de campanha válido e um sistema.' });
         }
@@ -119,7 +123,8 @@ function createMasterAccounts({ ownerCode, signingSecret = randomBytes(32), code
         }
         const prefix = nome.normalize('NFD').replace(/[^a-z0-9]/gi, '').slice(0, 4).toUpperCase().padEnd(4, 'X');
         const codigo = personalizado || prefix + randomInt(100000, 1000000);
-        const campanha = await createCampaign3D({ nome, codigo, sistema: body.sistema, tabletop_tipo: '3d' });
+        const campanha = await createCampaign3D({ nome, codigo, sistema: body.sistema, tabletop_tipo: is2D ? '2d' : '3d',
+          ...(is2D && usuario.papel === 'mestre' ? { lobby_mestre: usuario.id } : {}) });
         return send(201, { campanha });
       }
       if (!nome || nome.length > 80) return send(400, { error: 'Informe um nome de até 80 caracteres.' });
@@ -131,6 +136,7 @@ function createMasterAccounts({ ownerCode, signingSecret = randomBytes(32), code
       }
       return send(503, { error: 'Não foi possível gerar o código. Tente novamente.' });
     } catch (error) {
+      if (route === '/api/mestres/campanhas-2d' && error.message.includes('23505')) return send(409, { error: 'Esse código de campanha já está em uso.' });
       if (route === creatureRoute) return send(502, { error: 'Não foi possível sincronizar as criaturas. Tente novamente.' });
       console.error('Contas de mestre:', error.message);
       return send(502, { error: 'Não foi possível consultar o serviço de contas. Tente novamente.' });

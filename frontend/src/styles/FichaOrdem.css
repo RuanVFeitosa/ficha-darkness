@@ -864,6 +864,14 @@
   align-items: start;
   gap: clamp(12px, 2.5vw, 45px);
 }
+.os-progression.os-survivor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.os-survivor label { display: grid; gap: 6px; min-width: 0; }
+.os-survivor select { width: 100%; min-width: 0; }
 .os-progression-panel {
   display: grid;
   gap: 14px;

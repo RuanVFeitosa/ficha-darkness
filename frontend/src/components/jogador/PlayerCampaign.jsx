@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import PlayerLobby, { LinkCharacter, lobbyPortrait } from './PlayerLobby';
+import { confirmarDialogo } from '../ui/DialogoGlobal';
 import { fichaHref, fichaKey } from '../../services/jogadorApi';
-import { buscarCampanhaPorCodigo, resolverCapaCampanha, vincularFicha } from '../../services/mesaApi';
+import { buscarCampanhaPorCodigo, membrosLobby, desvincularFicha, resolverCapaCampanha, vincularFicha } from '../../services/mesaApi';
+import { iniciarPollingVisivel, SYNC_INTERVALS } from '../../services/syncPolicy';
 import { campaignSystem, sheetSystem, systemLabel } from '../../utils/campaignSystem';
 import '../../styles/PlayerCampaign.css';
 
@@ -22,7 +25,12 @@ export function CampaignCards({ campaigns, count, onJoin, busy, onOpen, selected
       </form>
     </header>
     {!campaigns.length && <p>{busy ? 'Carregando campanhas…' : 'Você ainda não tem campanhas disponíveis.'}</p>}
-    <div className="pj-campaign-grid">
+    {children ? campaigns.length > 1 && <div className="pl-switch" role="group" aria-label="Selecionar campanha">
+      {campaigns.map(campaign => <button type="button" key={campaign.id}
+        aria-pressed={selectedCode === campaign.codigo} onClick={() => onOpen(campaign.codigo)}>
+        {campaign.nome}
+      </button>)}
+    </div> : <div className="pj-campaign-grid">
       {campaigns.map(campaign => <article key={campaign.id} className="pj-campaign-card">
         {campaign.capa_url && <img src={campaign.capa_url} alt="" />}
         <div>
@@ -32,12 +40,12 @@ export function CampaignCards({ campaigns, count, onJoin, busy, onOpen, selected
             onClick={() => onOpen(selectedCode === campaign.codigo ? null : campaign.codigo)}>Acessar campanha</button>
         </div>
       </article>)}
-    </div>
+    </div>}
     {children}
   </section>;
 }
 
-export default function PlayerCampaign({ code, invite, enrolled, sheets, playerCode, onOpen, onBack }) {
+export default function PlayerCampaign({ code, invite, enrolled, sheets, playerCode, playerName, onOpen, onBack, onLeave, onRoster }) {
   const [campaign, setCampaign] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,23 +61,48 @@ export default function PlayerCampaign({ code, invite, enrolled, sheets, playerC
 
   const system = campaignSystem(campaign);
   const compatible = sheets.filter(sheet => sheetSystem(sheet) === system);
-  const members = campaign?.membros ?? [];
+  const members = campaign?.membros;
+  const roster = members || [];
   const ownSheets = new Map(compatible.map(sheet => [String(campaignMemberId(sheet)), sheet]));
-  const linked = members.filter(member => ownSheets.has(String(member.ficha_id)));
+  const linked = roster.filter(member => ownSheets.has(String(member.ficha_id)));
+  const available = compatible.filter(sheet => !roster.some(member => String(member.ficha_id) === String(campaignMemberId(sheet))));
   const canView = enrolled || linked.length > 0;
+  const campaignId = campaign?.id;
+  useEffect(() => {
+    if (!campaignId || invite || !canView || busy || String(campaignId).startsWith('demo')) return;
+    let active = true;
+    let pending = false;
+    const stop = iniciarPollingVisivel(async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        const roster = await membrosLobby(campaignId, members);
+        if (active && roster) setCampaign(current => ({ ...current, membros: roster }));
+      } catch {
+        // Mantenha a última lista durante uma interrupção da conexão.
+      } finally { pending = false; }
+    }, SYNC_INTERVALS.mesaPersonagens);
+    return () => { active = false; stop(); };
+  }, [campaignId, invite, canView, busy, members]);
 
   async function accept(event) {
     event.preventDefault();
     if (busy) return;
-    const selected = new FormData(event.currentTarget).get('ficha');
+    const form = new FormData(event.currentTarget);
+    const selected = form.get('ficha');
     const sheet = compatible.find(item => fichaKey(item) === selected);
     if (!sheet) return;
     setBusy(true);
     setError('');
     try {
-      const member = await vincularFicha(campaign.id, campaignMemberId(sheet), { nome: sheet.nome });
+      const nickname = String(form.get('apelido') || '').trim();
+      const photo = form.has('retrato') && await lobbyPortrait(sheet.foto);
+      const member = await vincularFicha(campaign.id, campaignMemberId(sheet), {
+        nome: sheet.nome, ...(nickname && { lobby_jogador: nickname }), ...(photo && { lobby_retrato: photo }),
+      });
       if (invite) onOpen(campaign.codigo);
-      else setCampaign(previous => ({ ...previous, membros: [...(previous.membros ?? []), member] }));
+      else updateMembers([...roster.filter(item => item.ficha_id !== member.ficha_id), member]);
+      return true;
     } catch (failure) {
       setError(failure.message || 'Não foi possível entrar na campanha.');
     } finally {
@@ -77,49 +110,54 @@ export default function PlayerCampaign({ code, invite, enrolled, sheets, playerC
     }
   }
 
-  return <section className={`pj-campaigns pj-campaign-view${invite ? '' : ' pj-campaign-inline'}`} aria-label={invite ? 'Convite de campanha' : 'Campanha'}>
-    {(invite || !campaign) && <button type="button" onClick={onBack}>{invite ? '← Minhas campanhas' : 'Fechar detalhes'}</button>}
+  function updateMembers(next) {
+    setCampaign({ ...campaign, membros: next });
+    onRoster?.(campaign.id, next);
+  }
+
+  async function remove(items, leave = false) {
+    if (busy) return;
+    const message = leave
+      ? 'Sair desta campanha e desvincular todos os seus personagens? Suas fichas continuarão no perfil.'
+      : 'Desvincular ' + items[0].nome + ' da campanha? A ficha continuará no seu perfil.';
+    if (!await confirmarDialogo(message + ' Os tokens e as chaves dos vínculos removidos serão apagados.', {
+      titulo: leave ? 'Sair da campanha' : 'Desvincular ficha', confirmarTexto: leave ? 'Sair' : 'Desvincular', cancelarTexto: 'Cancelar',
+    })) return;
+    setBusy(true);
+    setError('');
+    let remaining = roster;
+    try {
+      for (const item of items) {
+        await desvincularFicha(campaign.id, item.ficha_id);
+        sessionStorage.removeItem(['lobby', campaign.id, playerCode, item.id].join(':'));
+        remaining = remaining.filter(other => other.id !== item.id);
+        updateMembers(remaining);
+      }
+      if (leave) await onLeave(campaign);
+      else if (!enrolled && !linked.some(item => remaining.includes(item))) onBack();
+    } catch (failure) {
+      setError(failure.message || 'Não foi possível concluir a saída.');
+    } finally { setBusy(false); }
+  }
+
+  if (campaign && !invite && canView) return <PlayerLobby campaign={campaign} ownSheets={ownSheets} linked={linked}
+    available={available} playerCode={playerCode} playerName={playerName} accept={accept} busy={busy} error={error}
+    onBack={onBack} onLeave={onLeave && (() => remove(linked, true))} onRemove={member => remove([member])} tabletopHref={playerTabletopHref} />;
+
+  return <section className="pj-campaigns pj-campaign-view" aria-label={invite ? 'Convite de campanha' : 'Campanha'}>
+    <button type="button" onClick={onBack}>← Minhas campanhas</button>
     {error && <p role="alert">{error}</p>}
     {!campaign && !error && <p role="status">Abrindo campanha…</p>}
     {campaign && <div className="pj-campaign-hero">
       {campaign.capa_url && <img src={campaign.capa_url} alt="" />}
       <div>
-      <header className="pj-campaign-detail-heading">
-        <div><small>{systemLabel(system)}</small><h2>{campaign.nome}</h2></div>
-        {!invite && <button type="button" onClick={onBack}>Fechar detalhes</button>}
-      </header>
-      {invite ? <>
-        <p>Deseja entrar nesta campanha?</p>
-        {linked.length ? <button type="button" onClick={() => onOpen(campaign.codigo)}>Acessar campanha</button>
-          : compatible.length ? <form onSubmit={accept}>
-            <label>Personagem<select name="ficha" required>{compatible.map(sheet => <option key={fichaKey(sheet)} value={fichaKey(sheet)}>{sheet.nome}</option>)}</select></label>
-            <button disabled={busy}>{busy ? 'Entrando…' : 'Entrar na campanha'}</button>
-          </form> : <p>Crie ou vincule uma ficha de {systemLabel(system)} no perfil para entrar.</p>}
-      </> : canView ? <>
-        {(campaign.descricao || campaign.sinopse) && <p>{campaign.descricao || campaign.sinopse}</p>}
-        {!linked.length && (compatible.length ? <form onSubmit={accept}>
-          <label>Personagem<select name="ficha" required>{compatible.map(sheet => <option key={fichaKey(sheet)} value={fichaKey(sheet)}>{sheet.nome}</option>)}</select></label>
-          <button disabled={busy}>{busy ? 'Vinculando…' : 'Vincular ficha para jogar'}</button>
-        </form> : <p>Para jogar no Tabletop, crie uma ficha de {systemLabel(system)} no perfil.</p>)}
-      </> : <p>Use o código na aba Campanhas para entrar.</p>}
+        <small>{systemLabel(system)}</small><h2>{campaign.nome}</h2>
+        {invite ? <>
+          <p>Deseja entrar nesta campanha?</p>
+          {linked.length ? <button type="button" onClick={() => onOpen(campaign.codigo)}>Acessar campanha</button>
+            : <LinkCharacter invite available={available} accept={accept} busy={busy} playerName={playerName} system={system} />}
+        </> : <p>Use o código na aba Campanhas para entrar.</p>}
       </div>
     </div>}
-    {campaign && !invite && canView && <>
-      <h3>Personagens da campanha</h3>
-      <div className="pj-campaign-grid">{members.map(member => {
-        const sheet = ownSheets.get(String(member.ficha_id));
-        const href = sheet && fichaHref({ ...sheet, jogadorOrigem: playerCode });
-        const name = member.nome || sheet?.nome || 'Personagem';
-        return <article key={member.id ?? member.ficha_id} className="pj-campaign-member">
-          {sheet?.foto ? <img src={sheet.foto} alt="" />
-            : <span className="pj-campaign-avatar" aria-hidden="true">{name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span>}
-          <div><h4>{name}</h4>
-          {sheet && <div className="pj-campaign-actions">
-            <a href={system === 'ordem' ? `${href}&mesa=${encodeURIComponent(campaign.codigo)}` : href}>Acessar ficha</a>
-            <a href={playerTabletopHref(campaign.codigo, system, String(member.ficha_id))}>Entrar no Tabletop</a>
-          </div>}</div>
-        </article>;
-      })}</div>
-    </>}
   </section>;
 }

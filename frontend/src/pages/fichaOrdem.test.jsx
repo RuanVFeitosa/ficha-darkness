@@ -48,6 +48,79 @@ test('Agatha registra um poder paranormal por marco de NEX do suplemento', () =>
   });
 });
 
+test.each([
+  ['Durão', 'Pancada Forte', 24],
+  ['Esperto', 'Entendido', 18],
+  ['Esotérico', 'Iniciado', 18],
+])('Sala de Operações evolui %s até o estágio 5 sem duplicar habilidades', (trail, fourth, pv) => {
+  const agent = { ...newOrdemSheet(), classe: 'Sobrevivente', nex: 0, level: 1,
+    horrorRules: { determination: true, experience: trail !== 'Durão' },
+    skills: { Atletismo: { rank: 5 } }, abilities: [{ name: 'Empenho', id: 'old' }] };
+  agent.resources.pv = { current: 8, max: 10, temp: 1 };
+  writeOrdemSheets([agent]);
+  const { unmount } = render(<FichaOrdem />);
+  fireEvent.click(screen.getByRole('button', { name: 'Sala de Operações' }));
+  const advance = stage => fireEvent.click(screen.getByRole('button', { name: 'Avançar para o estágio ' + stage }));
+  fireEvent.click(within(screen.getByRole('group', { name: 'Trilhas de Sobrevivente' })).getByText(trail));
+  const choose = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  if (trail === 'Esperto') choose('Treinar perícia', 'Acrobacia');
+  advance(2);
+  expect(readOrdemSheets()[0].abilities.map(entry => entry.name)).toEqual(['Empenho', trail]);
+  choose('Aumentar atributo em +1', trail === 'Esperto' ? 'INT' : 'PRE');
+  if (trail === 'Esperto') choose('Treinar perícia', 'Investigação');
+  advance(3);
+  if (trail === 'Esperto') {
+    choose('Entendido · primeira perícia', 'Atletismo');
+    choose('Entendido · segunda perícia', 'Acrobacia');
+  }
+  if (trail === 'Esotérico') choose('Ritual de 1º círculo', 'Esfolar');
+  advance(4);
+  advance(5);
+  expect(screen.getByText('Estágio máximo alcançado.')).toBeInTheDocument();
+  unmount();
+  render(<FichaOrdem />);
+  const saved = readOrdemSheets()[0];
+  const pd = trail === 'Esperto' ? 13 : 14;
+  expect(saved).toMatchObject({ survivorStage: 5, trilha: trail, nex: 0, level: 1, limitePe: 1,
+    resources: { pv: { current: pv - 2, max: pv, temp: 1 }, pd: { current: pd, max: pd } } });
+  expect(saved.abilities.map(entry => entry.name)).toEqual(['Empenho', trail, 'Aumento de Atributo', fourth, 'Cicatrizado']);
+  if (trail === 'Esotérico') expect(saved.rituals).toContain('Esfolar');
+  if (trail === 'Esperto') expect(saved.skills).toMatchObject({ Acrobacia: { rank: 5 }, Investigação: { rank: 5 } });
+});
+
+test('Sobrevivente com NEX zero recebe PD por estágio sem consumir SAN e PE', () => {
+  const agent = { ...newOrdemSheet(), classe: 'Sobrevivente', nex: 0 };
+  agent.resources.san = { current: 3, max: 5, temp: 0 };
+  agent.resources.pe = { current: 3, max: 3, temp: 0 };
+  writeOrdemSheets([agent]);
+  render(<FichaOrdem />);
+  fireEvent.click(screen.getByText('Sobrevivendo ao Horror'));
+  const toggle = screen.getByRole('switch', { name: 'Jogando sem Sanidade' });
+  fireEvent.click(toggle);
+  expect(screen.getByLabelText('Máx. PD')).toHaveValue(5);
+  const current = screen.getByLabelText('Valor atual de Determinação');
+  fireEvent.change(current, { target: { value: '0' } });
+  fireEvent.blur(current);
+  fireEvent.click(toggle);
+  fireEvent.click(toggle);
+  expect(screen.getByLabelText('Valor atual de Determinação')).toHaveValue(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Modo de edição' }));
+  fireEvent.change(screen.getByLabelText('Estágio'), { target: { value: '2' } });
+  expect(readOrdemSheets()[0].resources).toMatchObject({
+    pd: { max: 7, current: 2 }, san: agent.resources.san, pe: agent.resources.pe,
+  });
+});
+
+test('recupera PD 0/0 em ficha com Empenho e título personalizado no NEX zero', () => {
+  const agent = { ...newOrdemSheet(), classe: 'Título', nex: 0, level: 1,
+    abilities: [{ name: 'Empenho' }], horrorRules: { experience: true, determination: true } };
+  agent.resources.pd = { max: 0, current: 0, temp: 1 };
+  writeOrdemSheets([agent]);
+  render(<FichaOrdem />);
+  expect(screen.getByLabelText('Máx. PD')).toHaveValue(5);
+  expect(readOrdemSheets()[0].resources.pd).toEqual({ max: 5, current: 5, temp: 1 });
+});
+
 test('salva as regras de horror, separa nível de NEX e avança Determinação', () => {
   const agent = { ...newOrdemSheet(), nome: 'Lia', classe: 'Ocultista', nex: 5 };
   writeOrdemSheets([agent]);
@@ -731,4 +804,30 @@ test('filtra habilidades e rituais pelos banners de coleção', () => {
   expect(screen.queryByText(rituals[0].name)).not.toBeInTheDocument();
   fireEvent.click(filters.getByText('Livro Base'));
   expect(screen.getByText(rituals[0].name)).toBeInTheDocument();
+});
+
+test('adiciona conteúdos do suplemento pelas coleções de Ivete e Agatha', () => {
+  writeOrdemSheets([newOrdemSheet()]);
+  render(<FichaOrdem />);
+  function filterSource(label) {
+    fireEvent.click(within(screen.getByRole('group', { name: label })).getByRole('button', { name: 'Sobrevivendo ao Horror' }));
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Loja da Ivete' }));
+  filterSource('Coleções de equipamentos');
+  fireEvent.change(screen.getByLabelText('Buscar equipamento'), { target: { value: 'isqueiro' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Pegar Isqueiro' }));
+  expect(readOrdemSheets()[0].inventory[0]).toMatchObject({ spaces: 0.5, source: 'Sobrevivendo ao Horror' });
+  fireEvent.click(screen.getByRole('button', { name: /Voltar à ficha/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sala da Agatha' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Rituais' }));
+  filterSource('Coleções de rituais');
+  fireEvent.click(screen.getByText('Esfolar'));
+  fireEvent.click(screen.getByText('Adicionar à ficha'));
+  expect(readOrdemSheets()[0].rituals).toContain('Esfolar');
+  fireEvent.click(screen.getByRole('button', { name: 'Poderes Paranormais' }));
+  filterSource('Coleções de poderes');
+  fireEvent.click(screen.getByText('Poderes gerais'));
+  fireEvent.click(screen.getByText('Proativo'));
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar Proativo' }));
+  expect(readOrdemSheets()[0].abilities[0]).toMatchObject({ name: 'Proativo', source: 'Sobrevivendo ao Horror' });
 });

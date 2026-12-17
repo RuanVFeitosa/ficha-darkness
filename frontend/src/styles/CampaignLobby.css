@@ -1,0 +1,41 @@
+.campaign-lobby {
+  --lobby-accent: #edbd93;
+  --lobby-line: #ffffff24;
+  color: #f3efeb;
+  background: #121315;
+  border: 1px solid var(--lobby-line);
+  border-radius: 14px;
+  padding: clamp(14px, 3vw, 26px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.campaign-lobby[data-system="ordem"] { --lobby-accent: #92d9e7; background: #10171d; }
+.campaign-lobby, .campaign-lobby fieldset, .campaign-lobby form,
+.campaign-lobby .lobby-card, .campaign-lobby label {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.campaign-lobby fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.campaign-lobby .lobby-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.campaign-lobby .lobby-row > :is(strong,h3) { margin: 0 auto 0 0; }
+.campaign-lobby .lobby-card { padding: 14px; background: #ffffff08; border: 1px solid var(--lobby-line); border-radius: 10px; }
+.campaign-lobby details.lobby-card { display: block; }
+.campaign-lobby summary { cursor: pointer; font-weight: 600; }
+.campaign-lobby small { color: var(--lobby-accent); margin-right: 8px; text-transform: uppercase; letter-spacing: .08em; }
+.campaign-lobby .lobby-text { white-space: pre-wrap; line-height: 1.6; margin: 16px 0; }
+.campaign-lobby p, .campaign-lobby span { color: #c3c6cc; margin: 0; font-size: .9rem; }
+.campaign-lobby [role="alert"] { color: #ffafa7; }
+.campaign-lobby label { gap: 6px; font-size: .9rem; }
+.campaign-lobby :is(input,textarea,select,button) {
+  box-sizing: border-box; max-width: 100%; min-width: 0; padding: 10px 13px;
+  background: #1e232a; color: inherit; border: 1px solid var(--lobby-line);
+  border-radius: 7px; font: inherit; height: auto;
+}
+.campaign-lobby :is(input,textarea,select) { width: 100%; resize: vertical; }
+.campaign-lobby button { cursor: pointer; width: fit-content; font-size: .88rem; }
+.campaign-lobby button:is(:hover,[aria-pressed="true"]), .campaign-lobby form button:not([type]) {
+  color: #141518; background: var(--lobby-accent);
+}
+.campaign-lobby :focus-visible { outline: 2px solid var(--lobby-accent); outline-offset: 2px; }
+.campaign-lobby :disabled { cursor: wait; }

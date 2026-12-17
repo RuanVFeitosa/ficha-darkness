@@ -1,10 +1,40 @@
 import React from 'react';
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import OrdemThreats from './OrdemThreats';
+import { creatureRequest } from '../../services/masterAccounts';
+import { loadCreatures } from '../../services/ordemCustomCreatures';
+
+jest.mock('../../services/masterAccounts', () => ({ creatureRequest: jest.fn() }));
+
+test('importa a ficha antiga com imagens e mantém a cópia local se a sincronização falhar', async () => {
+  const key = 'ordem:criaturas:v1:legado';
+  const draft = { id: 'custom-a', name: 'Eco', element: 'Morte', attacks: [], actions: [], extras: [],
+    art: 'data:image/png;base64,AAAA', banner: 'data:image/png;base64,BBBB' };
+  localStorage.setItem(key, JSON.stringify([draft]));
+  creatureRequest.mockRejectedValueOnce(new Error('Sem rede'));
+  await expect(loadCreatures('legado')).rejects.toThrow('Sem rede');
+  expect(localStorage.getItem(key)).not.toBeNull();
+  creatureRequest.mockResolvedValueOnce({ existente: true })
+    .mockResolvedValueOnce({ criaturas: [], cursor: 'custom-0' })
+    .mockResolvedValueOnce({ criaturas: [{ ...draft, name: 'Eco atualizado' }] });
+  expect((await loadCreatures('legado'))[0].name).toBe('Eco atualizado');
+  expect(creatureRequest).toHaveBeenCalledWith('legado', expect.objectContaining({
+    body: expect.objectContaining({ importar: true, dados: expect.objectContaining({ art: draft.art, banner: draft.banner }) }),
+  }));
+  expect(localStorage.getItem(key)).toBeNull();
+});
 
 test('o mestre cria, consulta, edita e exclui a própria criatura sem alterar o catálogo de outra conta', async () => {
+  const database = new Map();
+  creatureRequest.mockImplementation(async (master, { method, body }) => {
+    if (!method) return { criaturas: database.get(master) || [] };
+    if (method === 'DELETE') database.delete(master);
+    else database.set(master, [{ ...body.dados, id: body.id, versao: 'v1' }]);
+    return { id: body.id, versao: 'v1' };
+  });
   const panel = id => <OrdemThreats mestreId={id} podeEditarImagem={false} />;
   const { unmount } = render(panel('teste-a'));
+  await waitFor(() => expect(screen.getByText('+ Nova criatura')).toBeEnabled());
   fireEvent.click(screen.getByText('+ Nova criatura'));
   const editor = within(screen.getByRole('dialog'));
   const fill = (label, value) => fireEvent.change(editor.getByLabelText(label), { target: { value } });
@@ -26,7 +56,7 @@ test('o mestre cria, consulta, edita e exclui a própria criatura sem alterar o 
   expect(sheet).not.toHaveTextContent('Livro de regras');
   unmount();
   const other = render(panel('teste-b'));
-  await screen.findByText('49 ameaças');
+  await waitFor(() => expect(screen.getByText('+ Nova criatura')).toBeEnabled());
   expect(screen.queryByText('Eco do Limiar')).toBeNull();
   other.unmount();
   render(panel('teste-a'));

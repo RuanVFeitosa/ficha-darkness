@@ -1,3 +1,4 @@
+import CollectionBanners from './CollectionBanners';
 import { AnimatedDetails } from './Disclosure';
 import React, { useEffect, useRef, useState } from 'react';
 import Icon from '@mdi/react';
@@ -90,7 +91,7 @@ function Field({ name, definition, draft, setField }) {
     onChange: event => setField(name, event.target.value) };
   return <label>{label}{Array.isArray(initial)
     ? <select {...props}>{initial.map(option => <option key={option}>{option}</option>)}</select>
-    : <input {...props} type={typeof initial === 'number' ? 'number' : 'text'} min={min} max={max}
+    : <input {...props} type={typeof initial === 'number' ? 'number' : 'text'} min={min} max={max} step={name === 'spaces' ? 0.25 : undefined}
         required={typeof initial === 'number' || name === 'damage'} />}</label>;
 }
 
@@ -200,6 +201,7 @@ function ItemEditor({ type, item, onSave, onClose }) {
 }
 
 export default function OrdemInventory({ sheet, onChange, onPrestige, onOpenCatalog }) {
+  const [source, setSource] = useState('Todas');
   const [query, setQuery] = useState('');
   const [editor, setEditor] = useState(null);
   const inventory = sheet.inventory;
@@ -214,10 +216,12 @@ export default function OrdemInventory({ sheet, onChange, onPrestige, onOpenCata
     counts[category] += quantity;
     load += spaces * quantity;
   }
-  const visible = inventory.filter(item => normalizeOrdem(item.name).includes(normalizeOrdem(query.trim())));
+  const visible = inventory.filter(item => (source === 'Todas' || (item.source || (item.catalogKey ? 'Livro Base' : 'Homebrew')) === source)
+    && normalizeOrdem(item.name).includes(normalizeOrdem(query.trim())));
 
   return <div className="os-inventory">
     <div className="os-work-heading"><h2>Inventário</h2><button type="button" onClick={onOpenCatalog}>Adicionar do catálogo</button></div>
+    <CollectionBanners label="Coleções do inventário" value={source} onChange={setSource} />
     <label>Filtrar itens<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
     <div className="os-inventory-stats">
       <label>Pontos de prestígio<input type="number" min="0" value={prestige}
@@ -254,6 +258,7 @@ export default function OrdemInventory({ sheet, onChange, onPrestige, onOpenCata
     })}
     {editor && <ItemEditor {...editor} onClose={() => setEditor(null)} onSave={item => {
       onChange(editor.item ? inventory.map(entry => entry.id === item.id ? item : entry) : [...inventory, item]);
+      setSource('Todas');
       setEditor(null);
     }} />}
   </div>;
