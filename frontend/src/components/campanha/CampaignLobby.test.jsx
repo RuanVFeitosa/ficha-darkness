@@ -13,6 +13,23 @@ const material = { id: 'eco', tipo: 'Homebrew', titulo: 'Eco', texto: 'Ouvir o p
 const original = global.fetch;
 afterEach(() => { global.fetch = original; sessionStorage.clear(); });
 
+test('mostra os itens antigos separados e preserva o original se a gravação estiver incompleta', async () => {
+  const old = { id:'anterior', tipo:'Homebrew', categoria:'Outros', fonte:'Itens.pdf', pagina:1,
+    titulo:'EQUIPAMENTOS', texto:'EQUIPAMENTOS\nGERAIS\nAcessórios\nCâmera. Grava imagens.\nRádio. Transmite voz.' };
+  const confirm = jest.spyOn(window,'confirm').mockReturnValue(true);
+  gerenciarLobby.mockResolvedValueOnce({ materiais:[old], acessos:[] })
+    .mockResolvedValueOnce({ materiais:[old], acessos:[], importados:0 });
+  render(<CampaignLobby master campaign={campaign} />);
+  fireEvent.click(await screen.findByText('Câmera'));
+  expect(screen.getByText('Rádio')).toBeVisible();
+  fireEvent.click(screen.getAllByRole('button',{name:'Salvar 2 cards separados'})[0]);
+  expect(await screen.findByRole('alert')).toHaveTextContent('original foi preservado');
+  expect(gerenciarLobby).toHaveBeenLastCalledWith(expect.objectContaining({ acao:'importar', itens:[
+    expect.objectContaining({titulo:'Câmera'}),expect.objectContaining({titulo:'Rádio'}),
+  ] }));
+  confirm.mockRestore();
+});
+
 test('exibe versões, ficha de poder e equipamento antigo sem mudar o texto da edição', async () => {
   const weapon = { ...material, id:'m', titulo:'Machete', categoria:'Outros', texto:'Categoria 0 · Dano 1d6 · Crítico 19 · Espaços 1' };
   gerenciarLobby.mockResolvedValueOnce({ acessos: [], materiais: [

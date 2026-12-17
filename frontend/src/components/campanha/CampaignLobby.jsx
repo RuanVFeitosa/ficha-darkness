@@ -3,7 +3,7 @@ import { gerenciarLobby, listarUsuarios } from '../../services/masterAccounts';
 import { urlApi } from '../../services/personagemApi';
 import { iniciarPollingVisivel, SYNC_INTERVALS } from '../../services/syncPolicy';
 import '../../styles/CampaignLobby.css';
-import { categories } from '../../services/materialParser';
+import { categories, expandImported } from '../../services/materialParser';
 import MaterialImport from './MaterialImport';
 import MaterialCard, { displayCategory } from './MaterialCard';
 
@@ -17,7 +17,8 @@ async function consultar(payload) {
   return data;
 }
 
-function Materials({ items, edit, remove, roll, result }) {
+function Materials({ items: source, edit, remove, split, roll, result }) {
+  const items = React.useMemo(() => source.flatMap(expandImported), [source]);
   const [filter, setFilter] = useState('');
   const [search, setSearch] = useState('');
   const visible = items.map(item => ({ ...item, categoria: displayCategory(item) })).filter(item => (!filter || item.tipo === filter) &&
@@ -36,7 +37,12 @@ function Materials({ items, edit, remove, roll, result }) {
       <div className="lib-grid" data-group={category}>
       {group.map(item => <MaterialCard key={item.id} item={item} category={category} manage={!!edit}>
       <div className="lobby-row">
-        {edit && <>
+        {edit && item.original && <>
+          <button type="button" onClick={() => split(item)}>Salvar {item.parts.length} cards separados</button>
+          <button type="button" onClick={() => edit(item.original)}>Editar original</button>
+          <button type="button" onClick={() => remove(item.original)}>Excluir conjunto</button>
+        </>}
+        {edit && !item.original && <>
           {item.dados && <strong>{item.dados}</strong>}
           <button type="button" onClick={() => edit(item)}>Editar</button>
           <button type="button" onClick={() => remove(item)}>Excluir</button>
@@ -165,6 +171,16 @@ function MasterLibrary({ campaign }) {
     finally { setBusy(false); }
   }
 
+  async function splitMaterial({ original, parts }) {
+    if (!window.confirm('Substituir “'+original.titulo+'” por '+parts.length+' cards independentes nesta campanha?')) return;
+    const saved = await run('importar', { itens: parts });
+    if (!saved) return;
+    const complete = parts.every(part => saved.materiais.some(row => row.id !== original.id &&
+      row.titulo === part.titulo && row.texto === part.texto && row.categoria === part.categoria && row.tipo === part.tipo));
+    if (complete) await run('excluir', { id:original.id });
+    else setError('Alguns cards diferem dos já salvos. O material original foi preservado.');
+  }
+
   async function loadMasters() {
     setBusy(true);
     try {
@@ -246,7 +262,7 @@ function MasterLibrary({ campaign }) {
         <div className="lobby-row"><button>{draft.id ? 'Salvar alterações' : 'Publicar na campanha'}</button>
           <button type="button" onClick={() => setDraft(null)}>Cancelar</button></div>
       </form>}
-      {!draft && <Materials items={data.materiais} edit={setDraft} remove={item => {
+      {!draft && <Materials items={data.materiais} edit={setDraft} split={splitMaterial} remove={item => {
         if (window.confirm('Excluir “' + item.titulo + '” desta campanha?')) run('excluir', { id: item.id });
       }} />}
     </>}
