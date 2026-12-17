@@ -3,7 +3,7 @@ services:
     name: ficha-darkness-backend
     runtime: node
     plan: free
-    buildCommand: npm install && npm run setup:cris
+    buildCommand: npm install
     startCommand: npm run backend
     healthCheckPath: /api/health
     envVars:

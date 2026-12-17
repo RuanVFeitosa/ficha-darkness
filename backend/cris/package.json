@@ -1,7 +1,7 @@
 {
   "name": "darkness-cris-reader",
   "private": true,
-  "optionalDependencies": {
+  "dependencies": {
     "@sparticuz/chromium": "141.0.0"
   }
 }

@@ -3,6 +3,24 @@ const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const { importCris, readAgent } = require('./index.cjs');
 const { fetchPortrait, allowedPortrait } = require('./portrait.cjs');
+const { announcedEndpoint } = require('./browser.cjs');
+const { shouldInstall } = require('./setup.cjs');
+
+test('instala o Chromium no build da API na Render sem afetar o frontend', () => {
+  assert.equal(shouldInstall({ RENDER: 'true', RENDER_SERVICE_TYPE: 'web' }, 'linux', true), true);
+  assert.equal(shouldInstall({ RENDER_SERVICE_ID: 'srv-test' }, 'linux', true), true);
+  assert.equal(shouldInstall({ RENDER: 'true', RENDER_SERVICE_TYPE: 'static' }, 'linux', true), false);
+  assert.equal(shouldInstall({ VERCEL: '1' }, 'linux', true), false);
+  assert.equal(shouldInstall({}, 'win32', true), false);
+  assert.equal(shouldInstall({}, 'linux', false), true);
+});
+
+test('reconhece o anúncio local completo do Headless Shell', () => {
+  const address = 'ws://127.0.0.1:43017/devtools/browser/abc-123';
+  assert.equal(announcedEndpoint('DevTools listening on ' + address + '\n'), address);
+  assert.equal(announcedEndpoint('DevTools listening on ' + address), undefined);
+  assert.equal(announcedEndpoint('DevTools listening on ws://example.org:80/devtools/browser/abc\n'), undefined);
+});
 
 test('restringe retratos às origens de imagens dos dois serviços', async () => {
   const src = 'https://cdn.erpg.app/users/u/character/a.webp';

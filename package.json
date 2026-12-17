@@ -10,7 +10,9 @@
     "backend"
   ],
   "scripts": {
-    "setup:cris": "npm install --prefix backend/cris --omit=dev --no-audit --no-fund",
+    "postinstall": "node backend/cris/setup.cjs --render",
+    "setup:cris": "node backend/cris/setup.cjs",
+    "check:cris": "node backend/cris/check.cjs",
     "start": "npm run start --workspace frontend",
     "dev": "node scripts/dev.js",
     "build": "npm run build --workspace frontend",

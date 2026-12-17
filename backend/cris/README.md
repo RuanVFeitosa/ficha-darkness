@@ -1,6 +1,8 @@
 # Importação de agentes públicos do CRIS
 
-No Windows, use Node 22 com o Edge ou Chrome instalado. Não é preciso instalar Playwright. Em Linux sem navegador, execute `npm run setup:cris` na raiz do projeto para instalar o Chromium. O Render Blueprint e o Dockerfile do backend já incluem a etapa. Em serviços Render configurados pelo painel, use `npm install && npm run setup:cris` como comando de build.
+No Windows, use Node 22 com o Edge ou Chrome instalado. Na Render, o comando `npm install` na raiz executa o `postinstall` que instala o Chromium e confirma a conexão com o navegador. Procure por `[CRIS] Navegador pronto` no log de build. Se os scripts de instalação estiverem desativados, use `npm install && npm run setup:cris`. O Dockerfile já executa essa etapa explicitamente.
+
+Para testar a inicialização sem consultar nenhuma ficha, execute `npm run check:cris`. Para instalar e testar em outro servidor Linux, execute `npm run setup:cris`.
 
 O leitor usa o Edge instalado no Windows, Chrome no macOS e Chromium do pacote @sparticuz/chromium no Linux. Para usar outro executável de Chromium, configure `CRIS_CHROME_PATH` no ambiente do servidor.
 

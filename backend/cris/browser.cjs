@@ -6,6 +6,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 
 async function browserConfig() {
   if (process.env.CRIS_CHROME_PATH) return { executable: process.env.CRIS_CHROME_PATH };
+  if (process.platform === 'linux' && (process.env.RENDER === 'true' || process.env.RENDER_SERVICE_ID)) return packagedChromium();
   const candidates = process.platform === 'win32'
     ? [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA]
       .filter(Boolean).flatMap(base => ['Microsoft/Edge/Application/msedge.exe', 'Google/Chrome/Application/chrome.exe'].map(file => path.join(base, file)))
@@ -13,16 +14,24 @@ async function browserConfig() {
   for (const file of candidates) {
     try { await fs.access(file); return { executable: file }; } catch {}
   }
-  if (process.platform === 'linux') {
-    const { default: chromium } = await import('@sparticuz/chromium');
-    return { executable: await chromium.executablePath(), args: chromium.args };
-  }
+  if (process.platform === 'linux') return packagedChromium();
   throw new Error('Instale o Edge ou Chrome no servidor ou configure CRIS_CHROME_PATH.');
+}
+
+async function packagedChromium() {
+  const { default: chromium } = await import('@sparticuz/chromium');
+  const executable = await chromium.executablePath();
+  return { executable, args: chromium.args, shell: true };
+}
+
+// Headless Shell may announce the socket only on stderr, without DevToolsActivePort.
+function announcedEndpoint(log) {
+  return log.match(/DevTools listening on (ws:\/\/127\.0\.0\.1:\d+\/devtools\/browser\/[\w-]+)(?=\s)/)?.[1];
 }
 
 // This browser belongs to the importer only. Never attach to the user's browsing session.
 async function openBrowser() {
-  const { executable, args = [] } = await browserConfig();
+  const { executable, args = [], shell } = await browserConfig();
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'ordem-cris-'));
   let child, socket, startupError, sequence = 0;
   const pending = new Map();
@@ -51,20 +60,28 @@ async function openBrowser() {
     await fs.rm(profile, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
   }
   try {
-    child = spawn(executable, [...args, '--headless=new', '--no-first-run', '--no-default-browser-check',
+    let startupLog = '', endpoint;
+    child = spawn(executable, [...args, ...(shell ? [] : ['--headless=new']), '--no-first-run', '--no-default-browser-check',
       '--disable-extensions', '--disable-background-networking', '--window-size=1440,1000',
       '--user-data-dir=' + profile, '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0', 'about:blank'],
-    { windowsHide: true, stdio: 'ignore' });
+    { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
     child.on('error', error => { startupError = error; });
-    let endpoint;
-    for (let i = 0; i < 100 && !endpoint; i++) {
-      if (startupError || child.exitCode !== null) throw startupError || new Error('O navegador encerrou durante a inicialização.');
+    child.stderr.setEncoding('utf8').on('data', chunk => {
+      if (endpoint) return;
+      startupLog = (startupLog + chunk).slice(-2048);
+      endpoint = announcedEndpoint(startupLog);
+    });
+    for (let i = 0; i < 150 && !endpoint; i++) {
+      if (startupError) throw startupError;
+      if (child.exitCode !== null || child.signalCode) {
+        throw new Error('Chromium encerrou (' + (child.signalCode || child.exitCode) + '). ' + startupLog.trim());
+      }
       const address = await fs.readFile(path.join(profile, 'DevToolsActivePort'), 'utf8').catch(() => '');
       const [port, route] = address.trim().split(/\r?\n/);
       if (/^\d+$/.test(port) && /^\/devtools\/browser\/[\w-]+$/.test(route)) endpoint = 'ws://127.0.0.1:' + port + route;
       else await delay(100);
     }
-    if (!endpoint) throw new Error('O navegador não iniciou a tempo.');
+    if (!endpoint) throw new Error('Chromium não iniciou em 15 s. ' + startupLog.trim());
     socket = new WebSocket(endpoint);
     socket.onclose = rejectPending;
     socket.onmessage = event => {
@@ -76,7 +93,7 @@ async function openBrowser() {
       else call.resolve(message.result);
     };
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Tempo de conexão esgotado.')), 5000);
+      const timer = setTimeout(() => reject(new Error('Tempo de conexão esgotado.')), 10000);
       socket.onopen = () => { clearTimeout(timer); resolve(); };
       socket.onerror = () => { clearTimeout(timer); reject(new Error('Falha ao conectar ao navegador local.')); };
     });
@@ -97,11 +114,11 @@ async function openBrowser() {
         return result.value;
       };
     }
-    return { visit, close };
+    return { visit, close, version: () => send('Browser.getVersion') };
   } catch (error) {
     await close();
     throw error;
   }
 }
 
-module.exports = { openBrowser, browserConfig };
+module.exports = { openBrowser, browserConfig, announcedEndpoint };
